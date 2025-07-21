@@ -37,7 +37,7 @@ onMounted(async () => {
 
   // 2. Three.js 초기화
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(70, 640 / 480, 0.1, 1000)
+  const camera = new THREE.PerspectiveCamera(60, 640 / 480, 0.1, 1000)
   camera.position.z = 2
 
   const canvas = threeCanvasRef.value!
@@ -45,27 +45,57 @@ onMounted(async () => {
   renderer.setSize(640, 480)
   renderer.setPixelRatio(window.devicePixelRatio)
 
+
+  const texture = new THREE.TextureLoader().load('/textures/tex_emoji.png')
+  const texture2 = new THREE.TextureLoader().load('/textures/tex_wood.jpg')
+
+
   // 3. 구체 추가
-  const geometry2 = new THREE.BoxGeometry(0.5, 0.5, 0.5);
-  const geometry = new THREE.SphereGeometry(0.5, 32, 32)
+  const geometry2 = new THREE.BoxGeometry(5, 0.1, 40);
+  const geometry = new THREE.SphereGeometry(0.2, 32, 32)
+  const geometry3 = new THREE.BoxGeometry(6, 10, 1);
   const material = new THREE.MeshStandardMaterial({ color: 0xff8855 })
-  const sphere = new THREE.Mesh(geometry2, material)
+  const material2 = new THREE.MeshStandardMaterial({color : 0xa5bff9});
+  const material3 = new THREE.MeshStandardMaterial({
+    map:texture,
+  })
+  const mat4 = new THREE.MeshStandardMaterial({
+    map : texture2
+  })
+  
+  const sphere = new THREE.Mesh(geometry, material3);
+  const land =  new THREE.Mesh(geometry2, mat4);
+  const wall = new THREE.Mesh(geometry3, material);
+  land.position.y = -5 
+  wall.position.z = -20
+
   scene.add(sphere)
+  scene.add(land)
+  scene.add(wall)
   
   // 4. 라이트
   const light = new THREE.PointLight(0xffffff, 1)
-  light.position.set(1, 1, 2)
+  light.position.set(0, 0, 2)
   scene.add(light)
-  
+
+  const dlight = new THREE.DirectionalLight(0xffffff, 4)
+  scene.add(dlight);
+
+
   // 5. 애니메이션 루프
   const animate = () => {
-    sphere.rotation.y += 0.01
-    camera.position.x += Math.cos(gameState.tick / 100) * 0.01;
+    sphere.rotation.y += 0.05
+    //sphere.position.x +=Math.cos(gameState.tick / 50) * 0.01;
+    //sphere.position.z += -0.001
+    sphere.position.z-= 0.05
+    camera.position.z = sphere.position.z + 2
+
+    dlight.position.set(0,10,10)
     gameState.tick ++;
     renderer.render(scene, camera)
     animationId = requestAnimationFrame(animate)
   }
-
+-
   animate()
 } 
   catch (err) {
