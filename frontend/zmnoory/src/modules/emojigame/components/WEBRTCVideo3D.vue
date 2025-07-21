@@ -80,6 +80,11 @@ onMounted(async () => {
 
   const dlight = new THREE.DirectionalLight(0xffffff, 4)
   scene.add(dlight);
+    dlight.position.set(0,10,10)
+ 
+    let knockbackTimer = 0;
+    let isKnockback = false;
+    const knockbackDuration = 90;
 
 
   // 5. 애니메이션 루프
@@ -87,10 +92,28 @@ onMounted(async () => {
     sphere.rotation.y += 0.05
     //sphere.position.x +=Math.cos(gameState.tick / 50) * 0.01;
     //sphere.position.z += -0.001
-    sphere.position.z-= 0.05
     camera.position.z = sphere.position.z + 2
 
-    dlight.position.set(0,10,10)
+    // 2. 충돌 판정
+    const box1 = new THREE.Box3().setFromObject(sphere)
+    const box2 = new THREE.Box3().setFromObject(wall)
+    if (box1.intersectsBox(box2)) {
+      console.log('충돌 발생!')
+      isKnockback = true;
+      // 예: 이동 중단, 색 바꾸기 등 처리
+    }
+
+    if(isKnockback && knockbackTimer < knockbackDuration){
+      knockbackTimer++;
+      sphere.position.z += 0.05
+    }
+    else if(isKnockback && knockbackTimer >= knockbackDuration){
+      knockbackTimer = 0;
+      isKnockback = false;
+    }
+    else{
+      sphere.position.z-= 0.05
+    }
     gameState.tick ++;
     renderer.render(scene, camera)
     animationId = requestAnimationFrame(animate)
