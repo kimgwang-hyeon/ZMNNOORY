@@ -1,7 +1,9 @@
+<!-- 이모지 게임이 띄워질 간단한 예시 뷰입니다. (실제 서비스에선 이거 쓰면 안됨) -->
 <template>
   <main class="emoji-game-view">
     <section class="video-section">
-      <WebRTCVideo />
+      <!-- <WebRTCVideo2D /> -->
+      <WEBRTCVideo3D/>
     </section>
 
     <section class="ui-section">
@@ -19,7 +21,8 @@
 </template>
 
 <script setup lang="ts">
-import WebRTCVideo from '@/modules/emojigame/components/WEBRTCVideo.vue'
+import WebRTCVideo2D from '@/modules/emojigame/components/WEBRTCVideo2D.vue'
+import WEBRTCVideo3D from '@/modules/emojigame/components/WEBRTCVideo3D.vue'
 
 function startGame() {
   console.log('게임 시작!')
