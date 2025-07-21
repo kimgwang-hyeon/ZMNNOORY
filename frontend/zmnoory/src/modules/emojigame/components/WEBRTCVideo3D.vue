@@ -52,7 +52,7 @@ onMounted(async () => {
 
   // 3. 구체 추가
   const geometry2 = new THREE.BoxGeometry(5, 0.1, 40);
-  const geometry = new THREE.SphereGeometry(0.2, 32, 32)
+  const geometry = new THREE.SphereGeometry(0.5, 32, 32)
   const geometry3 = new THREE.BoxGeometry(6, 10, 1);
   const material = new THREE.MeshStandardMaterial({ color: 0xff8855 })
   const material2 = new THREE.MeshStandardMaterial({color : 0xa5bff9});
@@ -86,14 +86,15 @@ onMounted(async () => {
     let isKnockback = false;
     const knockbackDuration = 90;
 
+  camera.position.x = 1.5
 
   // 5. 애니메이션 루프
   const animate = () => {
-    sphere.rotation.y += 0.05
+    sphere.rotation.y += 0.1
     //sphere.position.x +=Math.cos(gameState.tick / 50) * 0.01;
     //sphere.position.z += -0.001
-    camera.position.z = sphere.position.z + 2
-
+    camera.position.z = sphere.position.z + 3
+    camera.lookAt(sphere.position)
     // 2. 충돌 판정
     const box1 = new THREE.Box3().setFromObject(sphere)
     const box2 = new THREE.Box3().setFromObject(wall)
@@ -112,7 +113,7 @@ onMounted(async () => {
       isKnockback = false;
     }
     else{
-      sphere.position.z-= 0.05
+      sphere.position.z-= 0.1
     }
     gameState.tick ++;
     renderer.render(scene, camera)
