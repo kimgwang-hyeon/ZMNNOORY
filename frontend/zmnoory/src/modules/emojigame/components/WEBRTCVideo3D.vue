@@ -1,6 +1,6 @@
 <template>
   <div class="webrtc-container">
-    <video ref="videoRef" autoplay playsinline></video>
+    <video ref="videoRef" autoplay muted playsinline></video>
     <canvas ref="threeCanvasRef" class="three-canvas"></canvas>
       <!-- 종료 UI 오버레이 -->
     <div v-if="gameOver" class="game-over-overlay">
@@ -15,30 +15,6 @@
 import { onMounted, ref, onBeforeUnmount, reactive } from 'vue'
 import * as faceapi from 'face-api.js'
 import * as THREE from 'three'
-
-async function loadModels() {
-  const MODEL_URL = '/models'
-  await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL)
-  await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL)
-}
-
-async function startDetection() {
-  await loadModels()
-
-  setInterval(async () => {
-    const detections = await faceapi
-      .detectSingleFace(videoRef.value!, new faceapi.TinyFaceDetectorOptions())
-      .withFaceExpressions()
-
-    if (detections?.expressions) {
-      const expressions = detections.expressions
-      const topExpression = Object.entries(expressions).sort((a, b) => b[1] - a[1])[0][0]
-      console.log('현재 표정:', topExpression)
-
-      // 이모지 표정과 비교해서 통과 조건 확인
-    }
-  }, 300)  // 약 3FPS
-}
 
 type ObjectInfo = {
   object : THREE.Mesh
@@ -105,20 +81,6 @@ function setscene(): void{
   renderer.setPixelRatio(window.devicePixelRatio)
 }
 
-function makeObjectInfo(obj : THREE.Mesh, health : number,) : ObjectInfo{
-  const geo_tempwall = obj.geometry as THREE.BoxGeometry
-  const { width, height, depth }  = geo_tempwall.parameters
-  const size_tempwall =  new THREE.Vector3(width, height, depth)
-
-  return {
-    object : obj,
-    velocity : new THREE.Vector3(0,0,0),
-    size : size_tempwall,
-    scale : obj.scale.clone(),
-    health: health,
-    isActive : true
-  }
-}
 
 function awake(): void{
   const tex_emoji = new THREE.TextureLoader().load('/textures/tex_emoji.png')
@@ -198,29 +160,41 @@ function awake(): void{
 
 
 onMounted(async () => {
-    try {
+      // 1. 모델 로드
+    await Promise.all([
+      faceapi.nets.tinyFaceDetector.load('/models/'),
+      faceapi.nets.faceExpressionNet.load('/models/')
+    ])
+    console.log('모델 로드 완료?')
+
+      // 2. 웹캠 스트리밍
       stream = await navigator.mediaDevices.getUserMedia({
         video: { width: 640, height: 480 },
         audio: false,
           }
-    )
-      
-    if (videoRef.value) {
-      videoRef.value.srcObject = stream
+      )
+  if (videoRef.value) {
+    videoRef.value.srcObject = stream
+    videoRef.value.onloadeddata = () => {
+      detect()
     }
+  }
 
-  setscene(); 
-  awake();
+  //초기화 작업
+  setscene();   
+  awake();      
   initializePosition();
   initializeLight();
  
+
   let knockbackTimer = 0;
   let isKnockback = false;
   let agentSpeed = 0.2
   let agentCameraDistance = 12
   camera.position.x = 4
   
-  // 5. 애니메이션 루프
+
+  // 4. 애니메이션 루프
   const update = () => {
     cameraMove(agentCameraDistance);
 
@@ -262,19 +236,46 @@ onMounted(async () => {
          return;
       }
     }
-
-
     tick ++;
     renderer.render(scene, camera)
     updateId = requestAnimationFrame(update)
   }
+   // detect()
     update()
-  } 
-   catch (err) {
-      console.error('웹캠 접근 실패:', err)
-    }
   }
 )
+
+let expressdelta = 0;
+
+const detect = async () => {
+  if(expressdelta < 100){
+     expressdelta ++
+  } 
+  else{
+    if (!videoRef.value) return
+    const result = await faceapi.detectSingleFace(
+      videoRef.value,
+      new faceapi.TinyFaceDetectorOptions()
+    ).withFaceExpressions()
+
+    if (result) {
+      console.log('감지됨:', result.expressions)
+    }
+    expressdelta = 0
+  }
+  requestAnimationFrame(detect)
+}
+
+
+
+onBeforeUnmount(() => {
+  // 스트림 정리
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop())
+  }
+  cancelAnimationFrame(updateId)
+  renderer?.dispose()
+})
 
 function initializePosition(){
   camera.position.z = 2
@@ -361,14 +362,21 @@ function randomizeEmojiTexture(obj_emoji:THREE.Mesh){
 }
 
 
-onBeforeUnmount(() => {
-  // 스트림 정리
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop())
+function makeObjectInfo(obj : THREE.Mesh, health : number,) : ObjectInfo{
+  const geo_tempwall = obj.geometry as THREE.BoxGeometry
+  const { width, height, depth }  = geo_tempwall.parameters
+  const size_tempwall =  new THREE.Vector3(width, height, depth)
+
+  return {
+    object : obj,
+    velocity : new THREE.Vector3(0,0,0),
+    size : size_tempwall,
+    scale : obj.scale.clone(),
+    health: health,
+    isActive : true
   }
-  cancelAnimationFrame(updateId)
-  renderer?.dispose()
-})
+}
+
 </script>
 
 <style scoped>
