@@ -2,13 +2,43 @@
   <div class="webrtc-container">
     <video ref="videoRef" autoplay playsinline></video>
     <canvas ref="threeCanvasRef" class="three-canvas"></canvas>
+      <!-- 종료 UI 오버레이 -->
+    <div v-if="gameOver" class="game-over-overlay">
+      <h1>🎉 게임 종료 🎉</h1>
+      <p>도착을 축하합니다!</p>
+      <button @click="restart">다시 시작</button>
+    </div>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { onMounted, ref, onBeforeUnmount, reactive } from 'vue'
+import * as faceapi from 'face-api.js'
 import * as THREE from 'three'
 
+async function loadModels() {
+  const MODEL_URL = '/models'
+  await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL)
+  await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL)
+}
+
+async function startDetection() {
+  await loadModels()
+
+  setInterval(async () => {
+    const detections = await faceapi
+      .detectSingleFace(videoRef.value!, new faceapi.TinyFaceDetectorOptions())
+      .withFaceExpressions()
+
+    if (detections?.expressions) {
+      const expressions = detections.expressions
+      const topExpression = Object.entries(expressions).sort((a, b) => b[1] - a[1])[0][0]
+      console.log('현재 표정:', topExpression)
+
+      // 이모지 표정과 비교해서 통과 조건 확인
+    }
+  }, 300)  // 약 3FPS
+}
 
 type ObjectInfo = {
   object : THREE.Mesh
@@ -24,14 +54,18 @@ type GameData = {
   knockBackDuration : number
 }
 
+function restart() {
+  location.reload()  // 간단하게 새로고침
+}
+
 
 const videoRef = ref<HTMLVideoElement | null>(null)
+const gameOver = ref(false)
 let stream: MediaStream | null = null
 
 const threeCanvasRef = ref<HTMLCanvasElement | null>(null)
 let renderer: THREE.WebGLRenderer
 let updateId: number
-
 let scene:THREE.Scene;
 let camera:THREE.Camera
 
@@ -223,7 +257,8 @@ onMounted(async () => {
       if(obj_agent.position.z < group_finish.position.z){
           console.log("end the game")
           agentSpeed = 0;
-         cancelAnimationFrame(updateId)
+          cancelAnimationFrame(updateId)
+           gameOver.value = true
          return;
       }
     }
@@ -362,4 +397,21 @@ video {
   z-index : 2;
   pointer-events: none;
 }
+
+.game-over-overlay {
+  position: absolute;
+  top: 10%;
+  left: 10%;
+  width: 80%;
+  height: 80%;
+  background-color: rgba(0,0,0,0.6);
+  color: white;
+  font-size: 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+}
+
 </style>
