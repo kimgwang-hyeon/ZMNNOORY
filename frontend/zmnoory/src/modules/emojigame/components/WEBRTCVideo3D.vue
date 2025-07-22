@@ -9,6 +9,22 @@
 import { onMounted, ref, onBeforeUnmount, reactive } from 'vue'
 import * as THREE from 'three'
 
+
+type ObjectInfo = {
+  object : THREE.Mesh
+  velocity : THREE.Vector3
+  size : THREE.Vector3
+  scale : THREE.Vector3
+  health : number // -1은 Health가 없음
+  isActive: boolean
+}
+
+type GameData = {
+  mapRepeat : number//한 클러스터에 2개의 wall이 있기 때문에 테스트는 repeat*2번함
+  knockBackDuration : number
+}
+
+
 const videoRef = ref<HTMLVideoElement | null>(null)
 let stream: MediaStream | null = null
 
@@ -26,30 +42,25 @@ let obj_wall2 : THREE.Mesh
 let info_wall : ObjectInfo
 let info_wall2 : ObjectInfo
 let obj_emojiface : THREE.Mesh
-let group_landcluster : THREE.Group
+let obj_emojiface2 : THREE.Mesh
+let obj_finishland : THREE.Mesh
+let obj_finishline : THREE.Mesh
+let group_wall : THREE.Group
+let group_wall2 :THREE.Group
+let group_finish : THREE.Group
+
+let isFinish : boolean = false;
 
 const tex_emojiList : THREE.Texture[] = [];
 const gameData : GameData = {
-  mapRepeat : 3 
+  mapRepeat : 3, 
+  knockBackDuration : 60
 }
 
 let idx_emojiList = 0;
-
-type ObjectInfo = {
-  object : THREE.Mesh
-  velocity : THREE.Vector3
-  size : THREE.Vector3
-  scale : THREE.Vector3
-  health : number // -1은 Health가 없음
-}
-
-type GameData = {
-  mapRepeat : number//한 클러스터에 2개의 wall이 있기 때문에 테스트는 repeat*2번함
-}
-
-
 let tick: number = 0;
-let repeat: number = 0;
+let repeatCount: number = 0;
+let endlinePosition : THREE.Vector3 = new THREE.Vector3(0,0,0)
 
 function setscene(): void{
   scene = new THREE.Scene()
@@ -70,7 +81,8 @@ function makeObjectInfo(obj : THREE.Mesh, health : number,) : ObjectInfo{
     velocity : new THREE.Vector3(0,0,0),
     size : size_tempwall,
     scale : obj.scale.clone(),
-    health: health
+    health: health,
+    isActive : true
   }
 }
 
@@ -78,6 +90,7 @@ function awake(): void{
   const tex_emoji = new THREE.TextureLoader().load('/textures/tex_emoji.png')
   const tex_wood = new THREE.TextureLoader().load('/textures/tex_wood.jpg')
   const tex_emojiatlas =  new THREE.TextureLoader().load('/textures/tex_emojiatlas.png')
+  const tex_finishline = new THREE.TextureLoader().load('textures/tex_finishline.jpg')
   const cols = 6
   const rows = 4
   const cellWidth = 1/cols
@@ -96,11 +109,12 @@ function awake(): void{
   const geo_agent = new THREE.SphereGeometry(1, 32, 32)
   const geo_wall = new THREE.BoxGeometry(5, 10, 1);
   const geo_emojiFace = new THREE.CircleGeometry(1,32);
+  const geo_finishline = new THREE.BoxGeometry(10, 0.1, 2);
+  const geo_finishland = new THREE.BoxGeometry(10, 0.2, 20);
 
   const mat_wall = new THREE.MeshStandardMaterial({ 
     color: 0xff8855 
   })
-
   const mat_agent  =new THREE.MeshStandardMaterial({
     map:tex_emoji
   })
@@ -108,9 +122,11 @@ function awake(): void{
     map:tex_emojiList[0],
     transparent: true,
   })
-
   const mat_wood = new THREE.MeshStandardMaterial({
     map : tex_wood
+  })
+  const mat_finishline = new THREE.MeshStandardMaterial({
+    map : tex_finishline
   })
 
 
@@ -119,19 +135,31 @@ function awake(): void{
   obj_wall = new THREE.Mesh(geo_wall, mat_wall);
   obj_wall2 = obj_wall.clone();
   obj_emojiface = new THREE.Mesh(geo_emojiFace, mat_emoji);
+  obj_emojiface2 = obj_emojiface.clone();
+
+  obj_finishline = new THREE.Mesh(geo_finishline, mat_finishline);
+  obj_finishland = new THREE.Mesh(geo_finishland, mat_wood);
   
+  group_wall = new THREE.Group();
+  group_wall.add(obj_wall)
+  group_wall.add(obj_emojiface)
+  
+  group_wall2 = new THREE.Group();
+  group_wall2.add(obj_wall2)
+  group_wall2.add(obj_emojiface2)
+
+  group_finish = new THREE.Group();
+  group_finish.add(obj_finishland);
+  group_finish.add(obj_finishline);
+
   info_wall = makeObjectInfo(obj_wall, 3);
   info_wall2 = makeObjectInfo(obj_wall2, 3);
 
-  group_landcluster  = new THREE.Group()
-  group_landcluster.add(obj_wall);
-  group_landcluster.add(obj_wall2);
-
   scene.add(obj_agent)
   scene.add(obj_land)
-  scene.add(obj_wall)
-  scene.add(obj_wall2)
-  scene.add(obj_emojiface)
+  scene.add(group_wall)
+  scene.add(group_wall2)
+  scene.add(group_finish)
 }
 
 
@@ -146,86 +174,60 @@ onMounted(async () => {
     if (videoRef.value) {
       videoRef.value.srcObject = stream
     }
+
   setscene(); 
   awake();
-
-  camera.position.z = 2
-  obj_land.position.y = -5 
-  obj_wall.position.z = 0
-  obj_wall2.position.z = -10
-  obj_emojiface.position.y = 4
-  obj_emojiface.position.z = obj_wall.position.z + 1;
-
-
-  // 4. 라이트
-  const dlight = new THREE.DirectionalLight(0xffffff, 4)
-  scene.add(dlight);
-  dlight.position.set(0,10,10)
+  initializePosition();
+  initializeLight();
  
-    let knockbackTimer = 0;
-    let isKnockback = false;
-    const knockbackDuration = 90;
-
+  let knockbackTimer = 0;
+  let isKnockback = false;
+  let agentSpeed = 0.2
+  let agentCameraDistance = 12
   camera.position.x = 4
   
   // 5. 애니메이션 루프
   const update = () => {
-    obj_agent.rotation.y += 0.1
+    cameraMove(agentCameraDistance);
 
-    camera.position.z = obj_agent.position.z + 8
-    const lookposition : THREE.Vector3 = obj_agent.position
-
-    camera.lookAt(lookposition)
-    // 2. 충돌 판정
     const box_agent = new THREE.Box3().setFromObject(obj_agent)
     const box_wall = new THREE.Box3().setFromObject(obj_wall)
     const box_wall2 = new THREE.Box3().setFromObject(obj_wall2)
+    const offset = 20
 
-    if (box_agent.intersectsBox(box_wall) && !isKnockback) {
-      console.log('충돌 발생! ' + info_wall.health)
-      info_wall.health --;
-      if(info_wall.health == 0){
-        obj_wall.position.z = obj_wall2.position.z - 10;
-        info_wall.health =3
-        repeat ++;
-      }else{
-        isKnockback = true;
-      }
-    }
-    else if(box_agent.intersectsBox(box_wall2) && !isKnockback){
-      console.log('충돌 발생2');
-      info_wall2.health--;
-      if(info_wall2.health == 0){
-        obj_wall2.position.z = obj_wall.position.z - 10;
-        info_wall2.health = 3
-        obj_land.position.z -= 20
-        repeat++;
-      }
-      else{
-        isKnockback = true;
-      }
-    }
+    if(!isKnockback) isKnockback = collisionTest(box_agent, box_wall, group_wall, info_wall, obj_emojiface, offset, isKnockback);
+    if(!isKnockback) isKnockback = collisionTest(box_agent, box_wall2, group_wall2, info_wall2, obj_emojiface2, offset, isKnockback);
 
 
+    //console.log("카운트 : " + repeatCount);
 
-    if(isKnockback && knockbackTimer < knockbackDuration){
+    //knockbackTest
+    if(isKnockback && knockbackTimer < gameData.knockBackDuration){
       knockbackTimer++;
-      obj_agent.position.z += 0.05
+      obj_agent.position.z += 0.03
     }
-    else if(isKnockback && knockbackTimer >= knockbackDuration){
+    else if(isKnockback && knockbackTimer >= gameData.knockBackDuration){
       knockbackTimer = 0;
       isKnockback = false;
     }
     else{
-      obj_agent.position.z-= 0.1
+      obj_agent.position.z-= agentSpeed
     }
 
-    if(tick >= 60){
-      tick  =0;
-      const material = obj_emojiface.material as THREE.MeshStandardMaterial
-      material.map = tex_emojiList[(idx_emojiList++)%24];
-      material.needsUpdate = true;
+    if(!info_wall.isActive){
+      group_finish.position.z = obj_land.position.z - 20
+      group_finish.position.y = -4.5
+      obj_finishline.position.z = obj_finishland.position.z + 5
+      obj_finishline.position.y = obj_finishland.position.y + 0.125
+
+      if(obj_agent.position.z < group_finish.position.z){
+          console.log("end the game")
+          agentSpeed = 0;
+         cancelAnimationFrame(updateId)
+         return;
+      }
     }
+
 
     tick ++;
     renderer.render(scene, camera)
@@ -239,6 +241,89 @@ onMounted(async () => {
   }
 )
 
+function initializePosition(){
+  camera.position.z = 2
+  obj_agent.position.z = 3
+  obj_land.position.y = -5 
+  obj_wall.position.z = 0
+  obj_wall2.position.z = -10
+  obj_emojiface.position.y = 4
+  obj_emojiface.position.z = obj_wall.position.z + 1;
+  obj_emojiface2.position.y = 4
+  obj_emojiface2.position.z = obj_wall2.position.z + 1;
+
+  group_finish.position.y = 100
+  group_finish.position.z  = 100
+}
+
+function initializeLight(){
+  const dlight = new THREE.DirectionalLight(0xffffff, 4)
+  dlight.position.set(0,10,10)
+  scene.add(dlight);
+}
+
+
+function cameraMove(agentSpeed : number){
+    //velocity
+    camera.position.z = obj_agent.position.z + agentSpeed
+    const lookposition : THREE.Vector3 = obj_agent.position
+    camera.lookAt(lookposition)
+}
+
+function collisionTest(box_agent:THREE.Box3, box_wall:THREE.Box3, group_wall:THREE.Group, info_wall:ObjectInfo, obj_emojiface : THREE.Mesh, offset:number, isKnockback : boolean) : boolean {
+   let isCollision =  false;  
+
+   if (!isKnockback && info_wall.isActive == true && box_agent.intersectsBox(box_wall)) {
+      info_wall.health --;
+
+      if(info_wall.health == 0){
+          if(repeatCount < gameData.mapRepeat*2 - 2){
+            offsetWall(group_wall, info_wall, offset)
+            randomizeEmojiTexture(obj_emojiface)
+          }
+          else{
+            scene.remove(group_wall)
+            info_wall.isActive = false;
+          }
+          repeatCount++;
+      }
+      else{
+        isCollision = true;
+      }
+    }
+    //console.log("knockback? " + isCollision)
+    return isCollision;
+}
+
+function knockbackTest(isKnockback : Boolean, knockbackTimer : number ) {
+      if(isKnockback && knockbackTimer < gameData.knockBackDuration){
+      knockbackTimer++;
+      obj_agent.position.z += 0.03
+    }
+    else if(isKnockback && knockbackTimer >= gameData.knockBackDuration){
+      knockbackTimer = 0;
+      isKnockback = false;
+    }
+    else{
+      obj_agent.position.z-= 0.1
+    }
+}
+
+
+function offsetWall(wall : THREE.Group, info_wall: ObjectInfo ,offset:number){
+    wall.position.z = wall.position.z - 20;
+    endlinePosition = wall.position
+    info_wall.health = 3
+    obj_land.position.z -= offset/2
+}
+
+
+function randomizeEmojiTexture(obj_emoji:THREE.Mesh){
+  const material = obj_emoji.material as THREE.MeshStandardMaterial
+    let n :number =  Math.floor(Math.random() * 24)
+    material.map = tex_emojiList[n];
+    material.needsUpdate = true;
+}
 
 
 onBeforeUnmount(() => {
