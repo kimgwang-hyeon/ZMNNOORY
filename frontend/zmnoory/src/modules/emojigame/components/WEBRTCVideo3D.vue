@@ -21,15 +21,20 @@ type ObjectInfo = {
   velocity : THREE.Vector3
   size : THREE.Vector3
   scale : THREE.Vector3
-  health : number // -1은 Health가 없음
   isActive: boolean
-  emotionState : number
 }
 
 type GameData = {
   mapRepeat : number         // 한 클러스터에 2개의 wall이 있기 때문에 테스트는 repeat*2번함
   knockBackDuration : number // 넉백 지속시간 (단위 : 프레임)
   detectTick : number        // detection 연산 검증 틱
+}
+
+type EmojiState = {
+  emojiObj : THREE.Mesh
+  emojiobjID : number
+  emojistate :number
+  emojiStr : string
 }
 
 function restart() {
@@ -60,12 +65,14 @@ let obj_finishline : THREE.Mesh
 let group_wall : THREE.Group
 let group_wall2 :THREE.Group
 let group_finish : THREE.Group
+let state_emoji1 : EmojiState
+let state_emoji2 : EmojiState
 
 const emojiLabelList :number[] = [
   3, 3, 3, 3, 3, 6, 
   2, 4, 3, 3, 3, 3,
-  3, 3, 1, 3, 3, 5,
-  5, 5, 6, 4, 0, 0
+  3, 3, 1, 3, 4, 5,
+  5, 5, 6, 4, 5, 0
 ]
 
 const emotionState: Map<number, string> = new Map([
@@ -78,11 +85,23 @@ const emotionState: Map<number, string> = new Map([
   [6, 'surprised']
 ])
 
+const emotionTexState : Map<number, number> = new Map([
+  [0, 24],
+  [1, 15],
+  [2, 6],
+  [3, 0],
+  [4, 7],
+  [5, 19],
+  [6, 21]
+])
+
+const objectMap : Map<number, ObjectInfo> = new Map();
+
 const tex_emojiList : THREE.Texture[] = [];
 const gameData : GameData = {
   mapRepeat : 3, 
   knockBackDuration : 60, //(단위 : 프레임)
-  detectTick : 100  //(단위: 프레임)
+  detectTick : 60  //(단위: 프레임)
 }
 
 
@@ -121,7 +140,7 @@ function awake(): void{
   }
 
   const geo_land = new THREE.BoxGeometry(5, 0.1, 40);
-  const geo_agent = new THREE.SphereGeometry(1, 32, 32)
+  const geo_agent = new THREE.CircleGeometry(1, 32)
   const geo_wall = new THREE.BoxGeometry(5, 10, 1);
   const geo_emojiFace = new THREE.CircleGeometry(1,32);
   const geo_finishline = new THREE.BoxGeometry(10, 0.1, 2);
@@ -152,11 +171,12 @@ function awake(): void{
   obj_wall2 = obj_wall.clone();
 
   obj_emojiface = new THREE.Mesh(geo_emojiFace, mat_emoji);
-  let state = randomizeEmojiTexture(obj_emojiface);
-
+  console.log("id 1 : "+ obj_emojiface.id)
   obj_emojiface2 = obj_emojiface.clone();
-  let state2 = randomizeEmojiTexture(obj_emojiface2);
+  obj_emojiface2.material = mat_emoji.clone();
+  console.log("id 2 : "+ obj_emojiface2.id)
 
+  
   obj_finishline = new THREE.Mesh(geo_finishline, mat_finishline);
   obj_finishland = new THREE.Mesh(geo_finishland, mat_wood);
   
@@ -172,10 +192,28 @@ function awake(): void{
   group_finish.add(obj_finishland);
   group_finish.add(obj_finishline);
 
-  info_wall = makeObjectInfo(obj_wall, 3);
-  info_wall.emotionState = state
-  info_wall2 = makeObjectInfo(obj_wall2, 3);
-  info_wall2.emotionState = state2
+
+  let state = randomizeEmojiTexture(obj_emojiface);
+  let state2 = randomizeEmojiTexture(obj_emojiface2);
+
+  info_wall = makeObjectInfo(obj_wall);
+  state_emoji1 = {
+      emojiObj : obj_emojiface,
+      emojiobjID : obj_emojiface.id,
+      emojistate : state,
+      emojiStr : emotionState.get(state)!
+  }
+
+  console.log()
+
+
+  info_wall2 = makeObjectInfo(obj_wall2);
+  state_emoji2 = {
+    emojiObj : obj_emojiface2,
+    emojiobjID : obj_emojiface2.id,
+    emojistate : state2,
+    emojiStr : emotionState.get(state2)!
+  }
 
   scene.add(obj_agent)
   scene.add(obj_land)
@@ -228,20 +266,29 @@ onMounted(async () => {
     let flag =getCurrentEmotion();
     if(flag != -1){
       current_emotionState = flag;
+      let idx = emotionTexState.get(current_emotionState)!
+      changeTexture(obj_agent, tex_emojiList[idx]);
     }
-    console.log("상태 :" + current_emotionState)
+
+
+
     const box_agent = new THREE.Box3().setFromObject(obj_agent)
     const box_wall = new THREE.Box3().setFromObject(obj_wall)
     const box_wall2 = new THREE.Box3().setFromObject(obj_wall2)
     const offset = 20
 
     
-    if(!isKnockback) isKnockback = collisionTest(box_agent, box_wall, group_wall, info_wall, obj_emojiface, offset, isKnockback);
-    if(!isKnockback) isKnockback = collisionTest(box_agent, box_wall2, group_wall2, info_wall2, obj_emojiface2, offset, isKnockback);
-
-
-
-    //console.log("카운트 : " + repeatCount);
+    if(!isKnockback && repeatCount % 2== 0) {
+      isKnockback = collisionTest(box_agent, box_wall, group_wall, info_wall, obj_emojiface, offset, isKnockback, state_emoji1);
+      console.log("현재 상태1 :" + current_emotionState + ", 정답 상태 : " + state_emoji1.emojistate + ", id : " + state_emoji1.emojiobjID)
+      console.log("정답 상태 " + state_emoji1.emojiStr)
+    }
+    else if(!isKnockback && repeatCount % 2 == 1) {
+      isKnockback = collisionTest(box_agent, box_wall2, group_wall2, info_wall2, obj_emojiface2, offset, isKnockback, state_emoji2);
+      console.log("현재 상태2 :" + current_emotionState + ",  정답 상태 :  " + state_emoji2.emojistate+ ", id : " + state_emoji2.emojiobjID)
+      console.log("정답 상태 " + state_emoji2.emojiStr)
+    }
+    
 
     //knockbackTest
     if(isKnockback && knockbackTimer < gameData.knockBackDuration){
@@ -320,13 +367,15 @@ onBeforeUnmount(() => {
 function initializePosition(){
   camera.position.z = 2
   obj_agent.position.z = 3
+  //obj_agent.lookAt(camera.position)
   obj_land.position.y = -5 
   obj_wall.position.z = 0
   obj_wall2.position.z = -10
-  obj_emojiface.position.y = 4
+  obj_emojiface.position.y = 2
   obj_emojiface.position.z = obj_wall.position.z + 1;
   obj_emojiface2.position.y = 4
   obj_emojiface2.position.z = obj_wall2.position.z + 1;
+
 
   group_finish.position.y = 100
   group_finish.position.z  = 100
@@ -368,29 +417,24 @@ function getCurrentEmotion(){
 }
 
 
-function collisionTest(box_agent:THREE.Box3, box_wall:THREE.Box3, group_wall:THREE.Group, info_wall:ObjectInfo, obj_emojiface : THREE.Mesh, offset:number, isKnockback : boolean) : boolean {
+function collisionTest(box_temp_agent:THREE.Box3, box_temp_wall:THREE.Box3, group_temp_wall:THREE.Group, info_temp_wall:ObjectInfo, obj_temp_emojiface : THREE.Mesh, offset:number, isKnockback : boolean, state_temp_emoji : EmojiState) : boolean {
    let isCollision =  false;  
 
-   if (!isKnockback && info_wall.isActive == true && box_agent.intersectsBox(box_wall)) {
-      info_wall.health --;
-
-      console.log(info_wall.emotionState + " " + current_emotionState)
-
-      if(info_wall.emotionState == current_emotionState){
+   if (!isKnockback && info_temp_wall.isActive == true && box_temp_agent.intersectsBox(box_temp_wall)) {
+      if(state_temp_emoji.emojistate == current_emotionState){
           if(repeatCount < gameData.mapRepeat*2 - 2){
-            offsetWall(group_wall, info_wall, offset)
-            const state = randomizeEmojiTexture(obj_emojiface)
-            info_wall.emotionState = state;
-            
-            //console.log(" emmotion wall : " + emotionState.get(state));
+            offsetWall(group_temp_wall, offset)
+            const state = randomizeEmojiTexture(obj_temp_emojiface)
+            state_temp_emoji.emojistate = state
+            state_temp_emoji.emojiStr = emotionState.get(state)!
           }
           else{
-            scene.remove(group_wall)
-            info_wall.isActive = false;
+            scene.remove(group_temp_wall)
+            info_temp_wall.isActive = false;
           }
           repeatCount++;
       }
-      else{
+      else {
         isCollision = true;
       }
     }
@@ -398,41 +442,29 @@ function collisionTest(box_agent:THREE.Box3, box_wall:THREE.Box3, group_wall:THR
     return isCollision;
 }
 
-function knockbackTest(isKnockback : Boolean, knockbackTimer : number ) {
-      if(isKnockback && knockbackTimer < gameData.knockBackDuration){
-      knockbackTimer++;
-      obj_agent.position.z += 0.03
-    }
-    else if(isKnockback && knockbackTimer >= gameData.knockBackDuration){
-      knockbackTimer = 0;
-      isKnockback = false;
-    }
-    else{
-      obj_agent.position.z-= 0.1
-    }
-}
-
-
-function offsetWall(wall : THREE.Group, info_wall: ObjectInfo ,offset:number){
+function offsetWall(wall : THREE.Group ,offset:number){
     wall.position.z = wall.position.z - 20;
-    info_wall.health = 3
     obj_land.position.z -= offset/2
 }
 
-
-function randomizeEmojiTexture(obj_emoji:THREE.Mesh) : number{
-  const material = obj_emoji.material as THREE.MeshStandardMaterial
+/// 
+function randomizeEmojiTexture(obj_temp_emoji:THREE.Mesh) : number{
     let idx :number =  Math.floor(Math.random() * 24)
-    material.map = tex_emojiList[idx];
-    material.needsUpdate = true;
+    changeTexture(obj_temp_emoji, tex_emojiList[idx]);
 
     let label = emojiLabelList[idx];
-    
+    console.log("random emoji! " + obj_temp_emoji.id + " " + "emojiidx : " + idx  + " label :  " + label + " " + emotionState.get(label));
     return label;
 }
 
+function changeTexture(obj : THREE.Mesh, tex : THREE.Texture){
+  const material  = obj.material as THREE.MeshStandardMaterial
+  material.map = tex;
+  material.needsUpdate = true;
+}
 
-function makeObjectInfo(obj : THREE.Mesh, health : number,) : ObjectInfo{
+
+function makeObjectInfo(obj : THREE.Mesh) : ObjectInfo{
   const geo_tempwall = obj.geometry as THREE.BoxGeometry
   const { width, height, depth }  = geo_tempwall.parameters
   const size_tempwall =  new THREE.Vector3(width, height, depth)
@@ -442,9 +474,7 @@ function makeObjectInfo(obj : THREE.Mesh, health : number,) : ObjectInfo{
     velocity : new THREE.Vector3(0,0,0),
     size : size_tempwall,
     scale : obj.scale.clone(),
-    health: health,
     isActive : true,
-    emotionState : -1
   }
 }
 
