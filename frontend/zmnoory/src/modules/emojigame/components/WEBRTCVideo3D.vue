@@ -8,6 +8,11 @@
       <p>도착을 축하합니다!</p>
       <button @click="restart">다시 시작</button>
     </div>
+
+      <div v-if="capturedImage" class="captured-preview">
+        <h3>캡처된 이미지:</h3>
+        <img :src="capturedImage" alt="Captured face" />
+      </div>
   </div>
 </template>
 
@@ -43,14 +48,16 @@ function restart() {
 
 
 const videoRef = ref<HTMLVideoElement | null>(null)
+const capturedImage = ref<string| null> (null)
 const gameOver = ref(false)
 let stream: MediaStream | null = null
-
 const threeCanvasRef = ref<HTMLCanvasElement | null>(null)
+
 let renderer: THREE.WebGLRenderer
 let updateId: number
 let scene:THREE.Scene;
 let camera:THREE.Camera
+let canvas:HTMLCanvasElement
 
 let obj_agent : THREE.Mesh
 let obj_land : THREE.Mesh
@@ -113,7 +120,7 @@ let current_emotionState = 0;
 function setscene(): void{
   scene = new THREE.Scene()
   camera = new THREE.PerspectiveCamera(60, 640 / 480, 0.1, 1000)
-  const canvas = threeCanvasRef.value!
+  canvas = threeCanvasRef.value!
   renderer = new THREE.WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
   renderer.setSize(640, 480)
   renderer.setPixelRatio(window.devicePixelRatio)
@@ -171,10 +178,8 @@ function awake(): void{
   obj_wall2 = obj_wall.clone();
 
   obj_emojiface = new THREE.Mesh(geo_emojiFace, mat_emoji);
-  console.log("id 1 : "+ obj_emojiface.id)
   obj_emojiface2 = obj_emojiface.clone();
   obj_emojiface2.material = mat_emoji.clone();
-  console.log("id 2 : "+ obj_emojiface2.id)
 
   
   obj_finishline = new THREE.Mesh(geo_finishline, mat_finishline);
@@ -280,13 +285,13 @@ onMounted(async () => {
     
     if(!isKnockback && repeatCount % 2== 0) {
       isKnockback = collisionTest(box_agent, box_wall, group_wall, info_wall, obj_emojiface, offset, isKnockback, state_emoji1);
-      console.log("현재 상태1 :" + current_emotionState + ", 정답 상태 : " + state_emoji1.emojistate + ", id : " + state_emoji1.emojiobjID)
-      console.log("정답 상태 " + state_emoji1.emojiStr)
+     // console.log("현재 상태1 :" + current_emotionState + ", 정답 상태 : " + state_emoji1.emojistate + ", id : " + state_emoji1.emojiobjID)
+     // console.log("정답 상태 " + state_emoji1.emojiStr)
     }
     else if(!isKnockback && repeatCount % 2 == 1) {
       isKnockback = collisionTest(box_agent, box_wall2, group_wall2, info_wall2, obj_emojiface2, offset, isKnockback, state_emoji2);
-      console.log("현재 상태2 :" + current_emotionState + ",  정답 상태 :  " + state_emoji2.emojistate+ ", id : " + state_emoji2.emojiobjID)
-      console.log("정답 상태 " + state_emoji2.emojiStr)
+    //  console.log("현재 상태2 :" + current_emotionState + ",  정답 상태 :  " + state_emoji2.emojistate+ ", id : " + state_emoji2.emojiobjID)
+    //  console.log("정답 상태 " + state_emoji2.emojiStr)
     }
     
 
@@ -421,12 +426,20 @@ function collisionTest(box_temp_agent:THREE.Box3, box_temp_wall:THREE.Box3, grou
    let isCollision =  false;  
 
    if (!isKnockback && info_temp_wall.isActive == true && box_temp_agent.intersectsBox(box_temp_wall)) {
-      if(state_temp_emoji.emojistate == current_emotionState){
+      console.log("현재 상태1 :" + current_emotionState + ", 정답 상태 : " + state_emoji1.emojistate + ", id : " + state_emoji1.emojiobjID)
+      console.log("정답 상태 " + state_emoji1.emojiStr)
+    if(state_temp_emoji.emojistate == current_emotionState){
+          if(videoRef.value){
+            capturedImage.value = cropImage(state_temp_emoji);
+            console.log("캡처 완료:", capturedImage.value) // ✅ 출력 확인
+          }
+
           if(repeatCount < gameData.mapRepeat*2 - 2){
             offsetWall(group_temp_wall, offset)
             const state = randomizeEmojiTexture(obj_temp_emojiface)
             state_temp_emoji.emojistate = state
             state_temp_emoji.emojiStr = emotionState.get(state)!
+            
           }
           else{
             scene.remove(group_temp_wall)
@@ -434,6 +447,7 @@ function collisionTest(box_temp_agent:THREE.Box3, box_temp_wall:THREE.Box3, grou
           }
           repeatCount++;
       }
+
       else {
         isCollision = true;
       }
@@ -441,6 +455,29 @@ function collisionTest(box_temp_agent:THREE.Box3, box_temp_wall:THREE.Box3, grou
     //console.log("knockback? " + isCollision)
     return isCollision;
 }
+
+function cropImage(temp_state_emoji : EmojiState){
+  let video : HTMLVideoElement = videoRef.value!
+  if(video == null){
+    console.log("멸망");
+  }
+
+  const temp_canvas = document.createElement('canvas')
+  console.log( video.videoHeight + " " + video.videoWidth)
+  temp_canvas.height = video.videoHeight
+  temp_canvas.width = video.videoWidth
+
+  const ctx = temp_canvas.getContext('2d')!
+  if(!ctx){
+    console.error("2d context가 없다 아이가")
+    return ''
+  }
+  
+  console.log(temp_state_emoji.emojistate  + " 캡처 완료")
+  ctx.drawImage(video, 0,0, temp_canvas.width, temp_canvas.height)
+  return temp_canvas.toDataURL('image/png')
+}
+
 
 function offsetWall(wall : THREE.Group ,offset:number){
     wall.position.z = wall.position.z - 20;
@@ -522,5 +559,24 @@ video {
   align-items: center;
   z-index: 10;
 }
+
+.captured-preview {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 8px;
+  z-index: 150; /* <video>와 <canvas> 위로 */
+  border-radius: 8px;
+}
+
+.captured-preview img {
+  width: 120px;
+  height : auto;
+  border: 2px solid #333;
+  z-index : 150;
+  background-color: aqua;
+}
+
 
 </style>
