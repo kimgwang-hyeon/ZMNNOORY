@@ -12,7 +12,7 @@
 </template>
 
 <script lang="ts" setup>
-import { onMounted, ref, onBeforeUnmount, reactive } from 'vue'
+import { onMounted, ref, onBeforeUnmount } from 'vue'
 import * as faceapi from 'face-api.js'
 import * as THREE from 'three'
 
@@ -23,11 +23,13 @@ type ObjectInfo = {
   scale : THREE.Vector3
   health : number // -1은 Health가 없음
   isActive: boolean
+  emotionState : number
 }
 
 type GameData = {
-  mapRepeat : number//한 클러스터에 2개의 wall이 있기 때문에 테스트는 repeat*2번함
-  knockBackDuration : number
+  mapRepeat : number         // 한 클러스터에 2개의 wall이 있기 때문에 테스트는 repeat*2번함
+  knockBackDuration : number // 넉백 지속시간 (단위 : 프레임)
+  detectTick : number        // detection 연산 검증 틱
 }
 
 function restart() {
@@ -59,18 +61,35 @@ let group_wall : THREE.Group
 let group_wall2 :THREE.Group
 let group_finish : THREE.Group
 
-let isFinish : boolean = false;
+const emojiLabelList :number[] = [
+  3, 3, 3, 3, 3, 6, 
+  2, 4, 3, 3, 3, 3,
+  3, 3, 1, 3, 3, 5,
+  5, 5, 6, 4, 0, 0
+]
+
+const emotionState: Map<number, string> = new Map([
+  [0, 'angry'],
+  [1, 'disgusted'],
+  [2, 'fearful'],
+  [3, 'happy'],
+  [4, 'neutral'],
+  [5, 'sad'],
+  [6, 'surprised']
+])
 
 const tex_emojiList : THREE.Texture[] = [];
 const gameData : GameData = {
   mapRepeat : 3, 
-  knockBackDuration : 60
+  knockBackDuration : 60, //(단위 : 프레임)
+  detectTick : 100  //(단위: 프레임)
 }
 
-let idx_emojiList = 0;
+
 let tick: number = 0;
 let repeatCount: number = 0;
-let endlinePosition : THREE.Vector3 = new THREE.Vector3(0,0,0)
+let current_emotionState = 0;
+
 
 function setscene(): void{
   scene = new THREE.Scene()
@@ -128,10 +147,15 @@ function awake(): void{
 
   obj_agent = new THREE.Mesh(geo_agent, mat_agent);
   obj_land =  new THREE.Mesh(geo_land, mat_wood);
+
   obj_wall = new THREE.Mesh(geo_wall, mat_wall);
   obj_wall2 = obj_wall.clone();
+
   obj_emojiface = new THREE.Mesh(geo_emojiFace, mat_emoji);
+  let state = randomizeEmojiTexture(obj_emojiface);
+
   obj_emojiface2 = obj_emojiface.clone();
+  let state2 = randomizeEmojiTexture(obj_emojiface2);
 
   obj_finishline = new THREE.Mesh(geo_finishline, mat_finishline);
   obj_finishland = new THREE.Mesh(geo_finishland, mat_wood);
@@ -149,7 +173,9 @@ function awake(): void{
   group_finish.add(obj_finishline);
 
   info_wall = makeObjectInfo(obj_wall, 3);
+  info_wall.emotionState = state
   info_wall2 = makeObjectInfo(obj_wall2, 3);
+  info_wall2.emotionState = state2
 
   scene.add(obj_agent)
   scene.add(obj_land)
@@ -198,13 +224,21 @@ onMounted(async () => {
   const update = () => {
     cameraMove(agentCameraDistance);
 
+
+    let flag =getCurrentEmotion();
+    if(flag != -1){
+      current_emotionState = flag;
+    }
+    console.log("상태 :" + current_emotionState)
     const box_agent = new THREE.Box3().setFromObject(obj_agent)
     const box_wall = new THREE.Box3().setFromObject(obj_wall)
     const box_wall2 = new THREE.Box3().setFromObject(obj_wall2)
     const offset = 20
 
+    
     if(!isKnockback) isKnockback = collisionTest(box_agent, box_wall, group_wall, info_wall, obj_emojiface, offset, isKnockback);
     if(!isKnockback) isKnockback = collisionTest(box_agent, box_wall2, group_wall2, info_wall2, obj_emojiface2, offset, isKnockback);
+
 
 
     //console.log("카운트 : " + repeatCount);
@@ -246,9 +280,12 @@ onMounted(async () => {
 )
 
 let expressdelta = 0;
+let expressions : faceapi.FaceExpressions
+let dirtycheck =  false;
+
 
 const detect = async () => {
-  if(expressdelta < 100){
+  if(expressdelta < gameData.detectTick){
      expressdelta ++
   } 
   else{
@@ -259,13 +296,14 @@ const detect = async () => {
     ).withFaceExpressions()
 
     if (result) {
-      console.log('감지됨:', result.expressions)
+     // console.log('감지됨:', result.expressions)
+      expressions = result.expressions
+      dirtycheck = true;
     }
     expressdelta = 0
   }
   requestAnimationFrame(detect)
 }
-
 
 
 onBeforeUnmount(() => {
@@ -276,6 +314,8 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(updateId)
   renderer?.dispose()
 })
+
+
 
 function initializePosition(){
   camera.position.z = 2
@@ -306,16 +346,43 @@ function cameraMove(agentSpeed : number){
     camera.lookAt(lookposition)
 }
 
+
+function getCurrentEmotion(){
+    let max = -1;
+    let maxidx = -1;
+      
+    if(dirtycheck){
+        const arr:number[] = [expressions.angry, expressions.disgusted, expressions.fearful, expressions.happy, expressions.neutral, expressions.sad, expressions.surprised]
+        for(let i=0; i<arr.length; i++){
+          if(max<arr[i]){
+            max = arr[i];
+            maxidx = i;
+          }
+        }
+      console.log(emotionState.get(maxidx) + " " + max + " " + maxidx);
+      current_emotionState = maxidx;
+      dirtycheck  = false;
+    }
+
+    return maxidx;
+}
+
+
 function collisionTest(box_agent:THREE.Box3, box_wall:THREE.Box3, group_wall:THREE.Group, info_wall:ObjectInfo, obj_emojiface : THREE.Mesh, offset:number, isKnockback : boolean) : boolean {
    let isCollision =  false;  
 
    if (!isKnockback && info_wall.isActive == true && box_agent.intersectsBox(box_wall)) {
       info_wall.health --;
 
-      if(info_wall.health == 0){
+      console.log(info_wall.emotionState + " " + current_emotionState)
+
+      if(info_wall.emotionState == current_emotionState){
           if(repeatCount < gameData.mapRepeat*2 - 2){
             offsetWall(group_wall, info_wall, offset)
-            randomizeEmojiTexture(obj_emojiface)
+            const state = randomizeEmojiTexture(obj_emojiface)
+            info_wall.emotionState = state;
+            
+            //console.log(" emmotion wall : " + emotionState.get(state));
           }
           else{
             scene.remove(group_wall)
@@ -348,17 +415,20 @@ function knockbackTest(isKnockback : Boolean, knockbackTimer : number ) {
 
 function offsetWall(wall : THREE.Group, info_wall: ObjectInfo ,offset:number){
     wall.position.z = wall.position.z - 20;
-    endlinePosition = wall.position
     info_wall.health = 3
     obj_land.position.z -= offset/2
 }
 
 
-function randomizeEmojiTexture(obj_emoji:THREE.Mesh){
+function randomizeEmojiTexture(obj_emoji:THREE.Mesh) : number{
   const material = obj_emoji.material as THREE.MeshStandardMaterial
-    let n :number =  Math.floor(Math.random() * 24)
-    material.map = tex_emojiList[n];
+    let idx :number =  Math.floor(Math.random() * 24)
+    material.map = tex_emojiList[idx];
     material.needsUpdate = true;
+
+    let label = emojiLabelList[idx];
+    
+    return label;
 }
 
 
@@ -373,7 +443,8 @@ function makeObjectInfo(obj : THREE.Mesh, health : number,) : ObjectInfo{
     size : size_tempwall,
     scale : obj.scale.clone(),
     health: health,
-    isActive : true
+    isActive : true,
+    emotionState : -1
   }
 }
 
