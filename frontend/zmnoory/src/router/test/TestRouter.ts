@@ -1,4 +1,4 @@
-// src/router/index.ts
+// [FILEPATH] src/router/test/TestRouter.ts
 import { createRouter, createWebHistory } from 'vue-router';
 import TestView from '@/common/test/TestView.vue';
 
