@@ -7,7 +7,7 @@
       <Logo />
       <LoginForm />
       <Stamp />
-      <Footer />
+      <LoginFooter />
     </div>
   </div>
 </template>
@@ -17,7 +17,7 @@
 import Logo from '@common/components/login/Logo.vue';
 import LoginForm from '@common/components/login/LoginForm.vue';
 import Stamp from '@common/components/login/Stamp.vue';
-import Footer from '@common/components/login/Footer.vue';
+import LoginFooter from '@/common/components/login/LoginFooter.vue';
 </script>
 
 <style scoped>

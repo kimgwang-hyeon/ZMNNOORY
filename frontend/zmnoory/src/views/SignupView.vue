@@ -1,4 +1,3 @@
-<!-- [FILEPATH] src/views/SignupView.vue -->
 <template>
   <MainLayout>
     <SignupForm />
@@ -6,6 +5,6 @@
 </template>
 
 <script setup>
-import MainLayout from '@/layouts/MainLayout.vue';
-import SignupForm from '@/common/components/signup/SignupForm.vue';
+import MainLayout from '@/layouts/MainLayout.vue'
+import SignupForm from '@/common/components/signup/SignupForm.vue'
 </script>
