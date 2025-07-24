@@ -274,7 +274,7 @@ onMounted(async () => {
       // 2. 웹캠 스트리밍
       stream = await navigator.mediaDevices.getUserMedia({
         video: { width: 640, height: 480 },
-        audio: false,
+        audio: true,
           }
       )
   if (videoRef.value) {
@@ -289,13 +289,18 @@ onMounted(async () => {
   awake();      
   initializePosition();
   initializeLight();
- 
+  let frameRate = 50;
   //onMounted 내 추가
   function startRecording() {
     recordedChunks = []
 
-    const stream = mergeCanvas.captureStream(30) // FPS 설정
-    mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' })
+    const videoStream = mergeCanvas.captureStream(frameRate) // FPS 설정
+    const audioTracks = stream?.getAudioTracks() || []
+    for(const track of audioTracks){
+      videoStream.addTrack(track)
+    }
+
+    mediaRecorder = new MediaRecorder(videoStream, { mimeType: 'video/webm' })
 
     mediaRecorder.ondataavailable = (e) => {
       if (e.data.size > 0) recordedChunks.push(e.data)
