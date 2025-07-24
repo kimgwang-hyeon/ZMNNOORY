@@ -1,6 +1,6 @@
 // src/router/index.ts
 import { createRouter, createWebHistory } from 'vue-router';
-import TestView from '@/common/test/TestView.vue';
+import TestView from '@/common/testcomponent/TestView.vue';
 
 const routes = [
   {
