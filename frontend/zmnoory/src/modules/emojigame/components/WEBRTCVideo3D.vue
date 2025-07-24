@@ -1,4 +1,7 @@
 <template>
+
+
+  
   <div class="webrtc-container">
     <video ref="videoRef" autoplay muted playsinline></video>
     <canvas ref="threeCanvasRef" class="three-canvas"></canvas>
@@ -14,15 +17,17 @@
         <img :src="capturedImage" alt="Captured face" />
       </div>
   </div>
+
+    <div v-if="recordedVideoUrl" class="captured-preview">
+    <h3>녹화된 영상:</h3>
+    <video :src="recordedVideoUrl" controls autoplay loop></video>
+  </div>
 </template>
 
 <script lang="ts" setup>
 import { onMounted, ref, onBeforeUnmount } from 'vue'
-// import * as faceapi from 'face-api.js'
-// import * as THREE from 'three'
 import type * as THREETYPE from 'three'
 import type * as FACEAPITYPE from 'face-api.js'
-import { string } from 'three/tsl'
 
 let THREE: typeof import('three')
 let faceapi: typeof import('face-api.js')
@@ -90,6 +95,15 @@ let state_emoji1 : EmojiState
 let state_emoji2 : EmojiState
 
 
+//녹화 기능 테스트
+const mergeCanvas = document.createElement('canvas')
+mergeCanvas.width = 640
+mergeCanvas.height = 480
+const mergeCtx = mergeCanvas.getContext('2d')!
+
+let mediaRecorder: MediaRecorder
+let recordedChunks: Blob[] = []
+const recordedVideoUrl = ref<string | null>(null)
 
 
 const emojiLabelList :number[] = [
@@ -276,6 +290,26 @@ onMounted(async () => {
   initializePosition();
   initializeLight();
  
+  //onMounted 내 추가
+  function startRecording() {
+    recordedChunks = []
+
+    const stream = mergeCanvas.captureStream(30) // FPS 설정
+    mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' })
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data.size > 0) recordedChunks.push(e.data)
+    }
+
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordedChunks, { type: 'video/webm' })
+      recordedVideoUrl.value = URL.createObjectURL(blob)
+    }
+
+    mediaRecorder.start()
+  }
+
+  startRecording()
 
   let knockbackTimer = 0;
   let isKnockback = false;
@@ -328,16 +362,27 @@ onMounted(async () => {
       obj_finishline.position.z = obj_finishland.position.z + 5
       obj_finishline.position.y = obj_finishland.position.y + 0.125
 
-      if(obj_agent.position.z < group_finish.position.z){
-          console.log("end the game")
-          agentSpeed = 0;
-          cancelAnimationFrame(updateId)
-           gameOver.value = true
+    if(obj_agent.position.z < group_finish.position.z){
+        console.log("end the game")
+        agentSpeed = 0;
+
+
+        cancelAnimationFrame(updateId)
+        StopRecording();
+        gameOver.value = true
          return;
       }
     }
     tick ++;
     renderer.render(scene, camera)
+
+    //녹화 테스트
+    // 얼굴 영상 + Three.js 캔버스를 mergeCanvas에 합성
+    if (videoRef.value) {
+      mergeCtx.drawImage(videoRef.value, 0, 0, mergeCanvas.width, mergeCanvas.height)
+    }
+    mergeCtx.drawImage(renderer.domElement, 0, 0, mergeCanvas.width, mergeCanvas.height)
+
     updateId = requestAnimationFrame(update)
   }
    // detect()
@@ -382,6 +427,11 @@ onBeforeUnmount(() => {
 })
 
 
+function StopRecording(){
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop()
+  }
+}
 
 function initializePosition(){
   obj_agent.position.z = 5
@@ -539,11 +589,11 @@ function makeObjectInfo(obj : THREETYPE.Mesh) : ObjectInfo{
 }
 
 
-async function uploadAllCapturedImage(){
-  for(const base64 of capturedImages.value){
+// async function uploadAllCapturedImage(){
+//   for(const base64 of capturedImages.value){
 
-  }
-}
+//   }
+// }
 
 
 
@@ -610,5 +660,11 @@ video {
   background-color: aqua;
 }
 
+.captured-preview video {
+  width: 640px;
+  height: auto;
+  margin-top: 10px;
+  border: 2px solid #333;
+}
 
 </style>
