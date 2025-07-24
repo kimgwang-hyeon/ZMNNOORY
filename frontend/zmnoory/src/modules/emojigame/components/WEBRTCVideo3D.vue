@@ -1,7 +1,4 @@
 <template>
-
-
-  
   <div class="webrtc-container">
     <video ref="videoRef" autoplay muted playsinline></video>
     <canvas ref="threeCanvasRef" class="three-canvas"></canvas>
@@ -29,9 +26,23 @@ import { onMounted, ref, onBeforeUnmount } from 'vue'
 import type * as THREETYPE from 'three'
 import type * as FACEAPITYPE from 'face-api.js'
 
-let THREE: typeof import('three')
+// let THREE: typeof import('three')
 let faceapi: typeof import('face-api.js')
 
+import {
+  Scene,
+  PerspectiveCamera,
+  WebGLRenderer,
+  DirectionalLight,
+  TextureLoader,
+  Mesh,
+  BoxGeometry,
+  CircleGeometry,
+  MeshStandardMaterial,
+  Vector3,
+  Box3,
+  Group
+} from 'three'
 
 
 type ObjectInfo = {
@@ -147,20 +158,20 @@ let current_emotionState = 0;
 
 
 function setscene(): void{
-  scene = new THREE.Scene()
-  camera = new THREE.PerspectiveCamera(60, 640 / 480, 0.1, 1000)
+  scene = new Scene()
+  camera = new PerspectiveCamera(60, 640 / 480, 0.1, 1000)
   canvas = threeCanvasRef.value!
-  renderer = new THREE.WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
+  renderer = new WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
   renderer.setSize(640, 480)
   renderer.setPixelRatio(window.devicePixelRatio)
 }
 
 
 function awake(): void{
-  const tex_emoji = new THREE.TextureLoader().load('/textures/tex_emoji.png')
-  const tex_wood = new THREE.TextureLoader().load('/textures/tex_wood.jpg')
-  const tex_emojiatlas =  new THREE.TextureLoader().load('/textures/tex_emojiatlas.png')
-  const tex_finishline = new THREE.TextureLoader().load('textures/tex_finishline.jpg')
+  const tex_emoji = new TextureLoader().load('/textures/tex_emoji.png')
+  const tex_wood = new TextureLoader().load('/textures/tex_wood.jpg')
+  const tex_emojiatlas =  new TextureLoader().load('/textures/tex_emojiatlas.png')
+  const tex_finishline = new TextureLoader().load('textures/tex_finishline.jpg')
   const cols = 6
   const rows = 4
   const cellWidth = 1/cols
@@ -175,54 +186,54 @@ function awake(): void{
     }
   }
 
-  const geo_land = new THREE.BoxGeometry(5, 0.1, 40);
-  const geo_agent = new THREE.CircleGeometry(1, 32)
-  const geo_wall = new THREE.BoxGeometry(5, 10, 1);
-  const geo_emojiFace = new THREE.CircleGeometry(1,32);
-  const geo_finishline = new THREE.BoxGeometry(10, 0.1, 2);
-  const geo_finishland = new THREE.BoxGeometry(10, 0.2, 20);
+  const geo_land = new BoxGeometry(5, 0.1, 40);
+  const geo_agent = new CircleGeometry(1, 32)
+  const geo_wall = new BoxGeometry(5, 10, 1);
+  const geo_emojiFace = new CircleGeometry(1,32);
+  const geo_finishline = new BoxGeometry(10, 0.1, 2);
+  const geo_finishland = new BoxGeometry(10, 0.2, 20);
 
-  const mat_wall = new THREE.MeshStandardMaterial({ 
+  const mat_wall = new MeshStandardMaterial({ 
     color: 0xff8855 
   })
-  const mat_agent  =new THREE.MeshStandardMaterial({
+  const mat_agent  =new MeshStandardMaterial({
     map:tex_emoji
   })
-  const mat_emoji = new THREE.MeshStandardMaterial({
+  const mat_emoji = new MeshStandardMaterial({
     map:tex_emojiList[0],
     transparent: true,
   })
-  const mat_wood = new THREE.MeshStandardMaterial({
+  const mat_wood = new MeshStandardMaterial({
     map : tex_wood
   })
-  const mat_finishline = new THREE.MeshStandardMaterial({
+  const mat_finishline = new MeshStandardMaterial({
     map : tex_finishline
   })
 
 
-  obj_agent = new THREE.Mesh(geo_agent, mat_agent);
-  obj_land =  new THREE.Mesh(geo_land, mat_wood);
+  obj_agent = new Mesh(geo_agent, mat_agent);
+  obj_land =  new Mesh(geo_land, mat_wood);
 
-  obj_wall = new THREE.Mesh(geo_wall, mat_wall);
+  obj_wall = new Mesh(geo_wall, mat_wall);
   obj_wall2 = obj_wall.clone();
 
-  obj_emojiface = new THREE.Mesh(geo_emojiFace, mat_emoji);
+  obj_emojiface = new Mesh(geo_emojiFace, mat_emoji);
   obj_emojiface2 = obj_emojiface.clone();
   obj_emojiface2.material = mat_emoji.clone();
 
   
-  obj_finishline = new THREE.Mesh(geo_finishline, mat_finishline);
-  obj_finishland = new THREE.Mesh(geo_finishland, mat_wood);
+  obj_finishline = new Mesh(geo_finishline, mat_finishline);
+  obj_finishland = new Mesh(geo_finishland, mat_wood);
   
-  group_wall = new THREE.Group();
+  group_wall = new Group();
   group_wall.add(obj_wall)
   group_wall.add(obj_emojiface)
   
-  group_wall2 = new THREE.Group();
+  group_wall2 = new Group();
   group_wall2.add(obj_wall2)
   group_wall2.add(obj_emojiface2)
 
-  group_finish = new THREE.Group();
+  group_finish = new Group();
   group_finish.add(obj_finishland);
   group_finish.add(obj_finishline);
 
@@ -259,8 +270,7 @@ function awake(): void{
 
 onMounted(async () => {
     //0. lazy import
-    [THREE, faceapi] = await Promise.all([
-    import('three'),
+    [faceapi] = await Promise.all([
     import('face-api.js')
   ])
 
@@ -334,9 +344,9 @@ onMounted(async () => {
       changeTexture(obj_agent, tex_emojiList[idx]);
     }
 
-    const box_agent = new THREE.Box3().setFromObject(obj_agent)
-    const box_wall = new THREE.Box3().setFromObject(obj_wall)
-    const box_wall2 = new THREE.Box3().setFromObject(obj_wall2)
+    const box_agent = new Box3().setFromObject(obj_agent)
+    const box_wall = new Box3().setFromObject(obj_wall)
+    const box_wall2 = new Box3().setFromObject(obj_wall2)
     const offset = 20
 
     
@@ -382,7 +392,7 @@ onMounted(async () => {
     renderer.render(scene, camera)
 
     //녹화 테스트
-    // 얼굴 영상 + Three.js 캔버스를 mergeCanvas에 합성
+    // 얼굴 영상 + js 캔버스를 mergeCanvas에 합성
     if (videoRef.value) {
       mergeCtx.drawImage(videoRef.value, 0, 0, mergeCanvas.width, mergeCanvas.height)
     }
@@ -456,7 +466,7 @@ function initializePosition(){
 }
 
 function initializeLight(){
-  const dlight = new THREE.DirectionalLight(0xffffff, 4)
+  const dlight = new DirectionalLight(0xffffff, 4)
   dlight.position.set(0,10,10)
   scene.add(dlight);
 }
@@ -582,11 +592,11 @@ function changeTexture(obj : THREETYPE.Mesh, tex : THREETYPE.Texture){
 function makeObjectInfo(obj : THREETYPE.Mesh) : ObjectInfo{
   const geo_tempwall = obj.geometry as THREETYPE.BoxGeometry
   const { width, height, depth }  = geo_tempwall.parameters
-  const size_tempwall =  new THREE.Vector3(width, height, depth)
+  const size_tempwall =  new Vector3(width, height, depth)
 
   return {
     object : obj,
-    velocity : new THREE.Vector3(0,0,0),
+    velocity : new Vector3(0,0,0),
     size : size_tempwall,
     scale : obj.scale.clone(),
     isActive : true,
