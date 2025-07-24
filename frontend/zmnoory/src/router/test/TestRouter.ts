@@ -1,7 +1,6 @@
 // src/router/index.ts
 import { createRouter, createWebHistory } from 'vue-router';
 import TestView from '@/common/test/TestView.vue';
-import EmojiGameView from '@/views/emoji/EmojiGameView.vue';
 
 const routes = [
   {
@@ -12,7 +11,7 @@ const routes = [
   {
     path: '/emoji',
     name : 'EmojiGameView',
-    component: EmojiGameView
+    component: () => import('@/views/emoji/EmojiGameView.vue')
   }
   // ...기존 라우트들
 ];

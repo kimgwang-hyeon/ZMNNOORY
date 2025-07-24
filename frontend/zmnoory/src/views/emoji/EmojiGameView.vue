@@ -21,8 +21,11 @@
 </template>
 
 <script setup lang="ts">
-import WebRTCVideo2D from '@/modules/emojigame/components/WEBRTCVideo2D.vue'
-import WEBRTCVideo3D from '@/modules/emojigame/components/WEBRTCVideo3D.vue'
+import { defineAsyncComponent } from 'vue'
+
+const WEBRTCVideo3D = defineAsyncComponent(() =>
+  import('@/modules/emojigame/components/WEBRTCVideo3D.vue')
+)
 
 function startGame() {
   console.log('게임 시작!')

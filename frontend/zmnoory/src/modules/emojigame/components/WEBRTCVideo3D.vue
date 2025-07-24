@@ -18,14 +18,22 @@
 
 <script lang="ts" setup>
 import { onMounted, ref, onBeforeUnmount } from 'vue'
-import * as faceapi from 'face-api.js'
-import * as THREE from 'three'
+// import * as faceapi from 'face-api.js'
+// import * as THREE from 'three'
+import type * as THREETYPE from 'three'
+import type * as FACEAPITYPE from 'face-api.js'
+import { string } from 'three/tsl'
+
+let THREE: typeof import('three')
+let faceapi: typeof import('face-api.js')
+
+
 
 type ObjectInfo = {
-  object : THREE.Mesh
-  velocity : THREE.Vector3
-  size : THREE.Vector3
-  scale : THREE.Vector3
+  object : THREETYPE.Mesh
+  velocity : THREETYPE.Vector3
+  size : THREETYPE.Vector3
+  scale :THREETYPE.Vector3
   isActive: boolean
 }
 
@@ -36,10 +44,15 @@ type GameData = {
 }
 
 type EmojiState = {
-  emojiObj : THREE.Mesh
+  emojiObj : THREETYPE.Mesh
   emojiobjID : number
   emojistate :number
   emojiStr : string
+}
+
+type EmojiImageInfo = {
+  image : string
+  imageName : string
 }
 
 function restart() {
@@ -49,31 +62,35 @@ function restart() {
 
 const videoRef = ref<HTMLVideoElement | null>(null)
 const capturedImage = ref<string| null> (null)
+const capturedImages = ref<EmojiImageInfo[]> ([])
 const gameOver = ref(false)
 let stream: MediaStream | null = null
 const threeCanvasRef = ref<HTMLCanvasElement | null>(null)
 
-let renderer: THREE.WebGLRenderer
+let renderer: THREETYPE.WebGLRenderer
 let updateId: number
-let scene:THREE.Scene;
-let camera:THREE.Camera
+let scene:THREETYPE.Scene;
+let camera:THREETYPE.Camera
 let canvas:HTMLCanvasElement
 
-let obj_agent : THREE.Mesh
-let obj_land : THREE.Mesh
-let obj_wall : THREE.Mesh
-let obj_wall2 : THREE.Mesh
+let obj_agent : THREETYPE.Mesh
+let obj_land : THREETYPE.Mesh
+let obj_wall : THREETYPE.Mesh
+let obj_wall2 : THREETYPE.Mesh
 let info_wall : ObjectInfo
 let info_wall2 : ObjectInfo
-let obj_emojiface : THREE.Mesh
-let obj_emojiface2 : THREE.Mesh
-let obj_finishland : THREE.Mesh
-let obj_finishline : THREE.Mesh
-let group_wall : THREE.Group
-let group_wall2 :THREE.Group
-let group_finish : THREE.Group
+let obj_emojiface : THREETYPE.Mesh
+let obj_emojiface2 : THREETYPE.Mesh
+let obj_finishland : THREETYPE.Mesh
+let obj_finishline : THREETYPE.Mesh
+let group_wall : THREETYPE.Group
+let group_wall2 :THREETYPE.Group
+let group_finish : THREETYPE.Group
 let state_emoji1 : EmojiState
 let state_emoji2 : EmojiState
+
+
+
 
 const emojiLabelList :number[] = [
   3, 3, 3, 3, 3, 6, 
@@ -102,13 +119,11 @@ const emotionTexState : Map<number, number> = new Map([
   [6, 5]  //surprise
 ])
 
-const objectMap : Map<number, ObjectInfo> = new Map();
-
-const tex_emojiList : THREE.Texture[] = [];
+const tex_emojiList : THREETYPE.Texture[] = [];
 const gameData : GameData = {
-  mapRepeat : 3, 
+  mapRepeat : 3,          
   knockBackDuration : 60, //(단위 : 프레임)
-  detectTick : 60  //(단위: 프레임)
+  detectTick : 60         //(단위 : 프레임)
 }
 
 
@@ -229,6 +244,12 @@ function awake(): void{
 
 
 onMounted(async () => {
+    //0. lazy import
+    [THREE, faceapi] = await Promise.all([
+    import('three'),
+    import('face-api.js')
+  ])
+
       // 1. 모델 로드
     await Promise.all([
       faceapi.nets.tinyFaceDetector.load('/models/'),
@@ -259,7 +280,7 @@ onMounted(async () => {
   let knockbackTimer = 0;
   let isKnockback = false;
   let agentSpeed = 0.2
-  let agentCameraDistance = 10
+  let agentCameraDistance = 15
   camera.position.x = 4
   
 
@@ -282,13 +303,9 @@ onMounted(async () => {
     
     if(!isKnockback && repeatCount % 2== 0) {
       isKnockback = collisionTest(box_agent, box_wall, group_wall, info_wall, obj_emojiface, offset, isKnockback, state_emoji1);
-     // console.log("현재 상태1 :" + current_emotionState + ", 정답 상태 : " + state_emoji1.emojistate + ", id : " + state_emoji1.emojiobjID)
-     // console.log("정답 상태 " + state_emoji1.emojiStr)
     }
     else if(!isKnockback && repeatCount % 2 == 1) {
       isKnockback = collisionTest(box_agent, box_wall2, group_wall2, info_wall2, obj_emojiface2, offset, isKnockback, state_emoji2);
-    //  console.log("현재 상태2 :" + current_emotionState + ",  정답 상태 :  " + state_emoji2.emojistate+ ", id : " + state_emoji2.emojiobjID)
-    //  console.log("정답 상태 " + state_emoji2.emojiStr)
     }
     
 
@@ -329,7 +346,7 @@ onMounted(async () => {
 )
 
 let expressdelta = 0;
-let expressions : faceapi.FaceExpressions
+let expressions : FACEAPITYPE.FaceExpressions
 let dirtycheck =  false;
 
 
@@ -367,9 +384,9 @@ onBeforeUnmount(() => {
 
 
 function initializePosition(){
-  camera.position.z = 3
-  obj_agent.position.z = 3
-  //obj_agent.lookAt(camera.position)
+  obj_agent.position.z = 5
+  camera.position.z = obj_agent.position.z 
+  obj_agent.lookAt(camera.position)
   obj_land.position.y = -5 
   obj_wall.position.z = 0
   obj_wall2.position.z = -10
@@ -393,7 +410,8 @@ function initializeLight(){
 function cameraMove(agentSpeed : number){
     //velocity
     camera.position.z = obj_agent.position.z + agentSpeed
-    const lookposition : THREE.Vector3 = obj_agent.position
+    const lookposition : THREETYPE.Vector3 = obj_agent.position.clone();
+    lookposition.x -= 7
     camera.lookAt(lookposition)
 }
 
@@ -419,7 +437,7 @@ function getCurrentEmotion(){
 }
 
 
-function collisionTest(box_temp_agent:THREE.Box3, box_temp_wall:THREE.Box3, group_temp_wall:THREE.Group, info_temp_wall:ObjectInfo, obj_temp_emojiface : THREE.Mesh, offset:number, isKnockback : boolean, state_temp_emoji : EmojiState) : boolean {
+function collisionTest(box_temp_agent:THREETYPE.Box3, box_temp_wall:THREETYPE.Box3, group_temp_wall:THREETYPE.Group, info_temp_wall:ObjectInfo, obj_temp_emojiface : THREETYPE.Mesh, offset:number, isKnockback : boolean, state_temp_emoji : EmojiState) : boolean {
    let isCollision =  false;  
 
    if (!isKnockback && info_temp_wall.isActive == true && box_temp_agent.intersectsBox(box_temp_wall)) {
@@ -427,7 +445,9 @@ function collisionTest(box_temp_agent:THREE.Box3, box_temp_wall:THREE.Box3, grou
       console.log("정답 상태 " + state_emoji1.emojiStr)
     if(state_temp_emoji.emojistate == current_emotionState){
           if(videoRef.value){
-            capturedImage.value = cropImage(state_temp_emoji);
+            let ImageInfo : EmojiImageInfo = cropImage(state_temp_emoji);
+            capturedImage.value = ImageInfo.image
+            capturedImages.value.push(ImageInfo)
             console.log("캡처 완료:", capturedImage.value) // ✅ 출력 확인
           }
 
@@ -453,7 +473,7 @@ function collisionTest(box_temp_agent:THREE.Box3, box_temp_wall:THREE.Box3, grou
     return isCollision;
 }
 
-function cropImage(temp_state_emoji : EmojiState){
+function cropImage(temp_state_emoji : EmojiState) : EmojiImageInfo{
   let video : HTMLVideoElement = videoRef.value!
   if(video == null){
     console.log("멸망");
@@ -467,22 +487,28 @@ function cropImage(temp_state_emoji : EmojiState){
   const ctx = temp_canvas.getContext('2d')!
   if(!ctx){
     console.error("2d context가 없다 아이가")
-    return ''
+    return {
+      image : '',
+      imageName : ''
+    }
   }
   
-  console.log(temp_state_emoji.emojistate  + " 캡처 완료")
+  console.log(temp_state_emoji.emojiStr  + " 캡처 완료!!")
   ctx.drawImage(video, 0,0, temp_canvas.width, temp_canvas.height)
-  return temp_canvas.toDataURL('image/png')
+  return {
+    image :  temp_canvas.toDataURL('image/png'),
+    imageName : temp_state_emoji.emojiStr + repeatCount
+  }
 }
 
 
-function offsetWall(wall : THREE.Group ,offset:number){
+function offsetWall(wall : THREETYPE.Group ,offset:number){
     wall.position.z = wall.position.z - 20;
     obj_land.position.z -= offset/2
 }
 
 /// 
-function randomizeEmojiTexture(obj_temp_emoji:THREE.Mesh) : number{
+function randomizeEmojiTexture(obj_temp_emoji:THREETYPE.Mesh) : number{
     let idx :number =  Math.floor(Math.random() * 24)
     changeTexture(obj_temp_emoji, tex_emojiList[idx]);
 
@@ -491,15 +517,15 @@ function randomizeEmojiTexture(obj_temp_emoji:THREE.Mesh) : number{
     return label;
 }
 
-function changeTexture(obj : THREE.Mesh, tex : THREE.Texture){
-  const material  = obj.material as THREE.MeshStandardMaterial
+function changeTexture(obj : THREETYPE.Mesh, tex : THREETYPE.Texture){
+  const material  = obj.material as THREETYPE.MeshStandardMaterial
   material.map = tex;
   material.needsUpdate = true;
 }
 
 
-function makeObjectInfo(obj : THREE.Mesh) : ObjectInfo{
-  const geo_tempwall = obj.geometry as THREE.BoxGeometry
+function makeObjectInfo(obj : THREETYPE.Mesh) : ObjectInfo{
+  const geo_tempwall = obj.geometry as THREETYPE.BoxGeometry
   const { width, height, depth }  = geo_tempwall.parameters
   const size_tempwall =  new THREE.Vector3(width, height, depth)
 
@@ -511,6 +537,15 @@ function makeObjectInfo(obj : THREE.Mesh) : ObjectInfo{
     isActive : true,
   }
 }
+
+
+async function uploadAllCapturedImage(){
+  for(const base64 of capturedImages.value){
+
+  }
+}
+
+
 
 </script>
 
