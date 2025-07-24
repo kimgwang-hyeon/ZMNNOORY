@@ -93,13 +93,13 @@ const emotionState: Map<number, string> = new Map([
 ])
 
 const emotionTexState : Map<number, number> = new Map([
-  [0, 24],
-  [1, 15],
-  [2, 6],
-  [3, 0],
-  [4, 7],
-  [5, 19],
-  [6, 21]
+  [0, 23],//angry
+  [1, 14],//disgusted
+  [2, 6], //fearful
+  [3, 0], //happy
+  [4, 7], //neutral
+  [5, 19],//sad
+  [6, 5]  //surprise
 ])
 
 const objectMap : Map<number, ObjectInfo> = new Map();
@@ -259,7 +259,7 @@ onMounted(async () => {
   let knockbackTimer = 0;
   let isKnockback = false;
   let agentSpeed = 0.2
-  let agentCameraDistance = 12
+  let agentCameraDistance = 10
   camera.position.x = 4
   
 
@@ -267,15 +267,12 @@ onMounted(async () => {
   const update = () => {
     cameraMove(agentCameraDistance);
 
-
     let flag =getCurrentEmotion();
     if(flag != -1){
       current_emotionState = flag;
       let idx = emotionTexState.get(current_emotionState)!
       changeTexture(obj_agent, tex_emojiList[idx]);
     }
-
-
 
     const box_agent = new THREE.Box3().setFromObject(obj_agent)
     const box_wall = new THREE.Box3().setFromObject(obj_wall)
@@ -370,7 +367,7 @@ onBeforeUnmount(() => {
 
 
 function initializePosition(){
-  camera.position.z = 2
+  camera.position.z = 3
   obj_agent.position.z = 3
   //obj_agent.lookAt(camera.position)
   obj_land.position.y = -5 
