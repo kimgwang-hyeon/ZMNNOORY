@@ -1,6 +1,4 @@
 # [FILEPATH] add_comment.py
-#!/usr/bin/env python3
-# add_comment.py
 
 import os
 import re
