@@ -3,11 +3,18 @@
     <div class = "UIoverlay">
       <div id = "time-display">{{ formatTime }}</div>
       <div id = "temp"> {{ temp }} </div>
+
     </div>
 
     <video ref="videoRef" autoplay muted playsinline></video>
     <canvas ref="threeCanvasRef" class="three-canvas"></canvas>
     
+    <div v-if="!isFaceDetected" class="game-over-overlay">
+    <p>😃 {{ recognizeStr }}</p>
+    </div>
+    <div v-if="countdown !== null" class="countdown-overlay">
+      <p style="font-size: 48px; font-weight: bold;">{{ countdown }}</p>
+    </div>
 
       <!-- 종료 UI 오버레이 -->
     <div v-if="gameOver" class="game-over-overlay">
@@ -101,7 +108,11 @@ const threeCanvasRef = ref<HTMLCanvasElement | null>(null)
 const formatTime = ref("00:00")
 const temp = ref();
 const clock =  new Clock();
+const isFaceDetected = ref(false)
+const countdown =  ref<number| null>(null)
 
+
+const recognizeStr  = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
 
 let renderer: WebGLRenderer
 let updateId: number
@@ -213,9 +224,9 @@ for (let y = 0; y < rows; y++) {
   }
 }
 
-  const geo_land = new BoxGeometry(5.5, 0.1, 40);
+  const geo_land = new BoxGeometry(6, 0.1, 40);
   const geo_agent = new CylinderGeometry(1.5, 1.5, 1, 32)
-  const geo_wall = new BoxGeometry(5.5, 10, 2);
+  const geo_wall = new BoxGeometry(6, 10, 2);
   const geo_emojiFace = new CircleGeometry(1,32);
   const geo_finishline = new BoxGeometry(10, 0.1, 2);
   const geo_finishland = new BoxGeometry(10, 0.2, 20);
@@ -338,11 +349,91 @@ onMounted(async () => {
   awake();      
   initializePosition();
   initializeLight();
-  let frameRate = 50;
   //onMounted 내 추가
-  function startRecording() {
-    recordedChunks = []
+}
+)
 
+let expressdelta = 0;
+let expressions : FACEAPITYPE.FaceExpressions
+let dirtycheck =  false;
+let overtick = 0;
+let overId = 0;
+let overTickFrame = 120
+
+async function GameOver(){
+  overtick++;
+ // console.log(" finish : " + overtick)
+  if(overtick > overTickFrame){
+    StopRecording();
+    await uploadCapturedImages()
+    await uploadRecordedVideo()
+    cancelAnimationFrame(overId);
+    cancelAnimationFrame(updateId)
+      console.log(" finish!! : " )
+    return;
+  }
+  overId = requestAnimationFrame(GameOver)
+}
+
+let gameStart = false;
+const detect = async () => {
+  if(expressdelta < gameData.detectTick){
+     expressdelta ++
+  } 
+  else{
+    if (!videoRef.value) return
+    const result = await faceapi.detectSingleFace(
+      videoRef.value,
+      new faceapi.TinyFaceDetectorOptions()
+    ).withFaceExpressions()
+
+    if (result) {
+     // console.log('감지됨:', result.expressions)
+      expressions = result.expressions
+      dirtycheck = true;
+
+      if(!isFaceDetected.value && !gameStart){
+        isFaceDetected.value = true
+        gameStart = true
+        console.log('얼굴 감지 됨!')
+        startCountdown()
+      }
+      else if(!isFaceDetected.value){
+        isFaceDetected.value = true
+      }
+    }
+    else{
+      isFaceDetected.value = false;
+      recognizeStr.value = "어디 가셨나요??? 빨리 돌아와~~~!!"
+      console.log("어디갓노??")
+    }
+
+
+    expressdelta = 0
+  }
+  requestAnimationFrame(detect)
+}
+
+
+function startCountdown(){
+  countdown.value = 3
+  const interval = setInterval(() => {
+    if (countdown.value !== null) {
+      countdown.value--
+
+      if (countdown.value === 0) {
+        clearInterval(interval)
+        countdown.value = null
+        startGameLoop()  // ⏰ 게임 시작
+      }
+    }
+  }, 1000)
+}
+
+function startGameLoop(){
+    function startRecording() {
+    recordedChunks = []
+    let frameRate = 50;
     const videoStream = mergeCanvas.captureStream(frameRate) // FPS 설정
     const audioTracks = stream?.getAudioTracks() || []
     for(const track of audioTracks){
@@ -453,51 +544,6 @@ onMounted(async () => {
   }
    // detect()
     update()
-  }
-)
-
-let expressdelta = 0;
-let expressions : FACEAPITYPE.FaceExpressions
-let dirtycheck =  false;
-let overtick = 0;
-let overId = 0;
-let overTickFrame = 120
-
-async function GameOver(){
-  overtick++;
- // console.log(" finish : " + overtick)
-  if(overtick > overTickFrame){
-    StopRecording();
-    await uploadCapturedImages()
-    await uploadRecordedVideo()
-    cancelAnimationFrame(overId);
-    cancelAnimationFrame(updateId)
-      console.log(" finish!! : " )
-    return;
-  }
-  overId = requestAnimationFrame(GameOver)
-}
-
-
-const detect = async () => {
-  if(expressdelta < gameData.detectTick){
-     expressdelta ++
-  } 
-  else{
-    if (!videoRef.value) return
-    const result = await faceapi.detectSingleFace(
-      videoRef.value,
-      new faceapi.TinyFaceDetectorOptions()
-    ).withFaceExpressions()
-
-    if (result) {
-     // console.log('감지됨:', result.expressions)
-      expressions = result.expressions
-      dirtycheck = true;
-    }
-    expressdelta = 0
-  }
-  requestAnimationFrame(detect)
 }
 
 
@@ -520,7 +566,7 @@ function StopRecording(){
 function initializePosition(){
   obj_agent.position.z = 5
   camera.position.z = obj_agent.position.z 
-  obj_land.position.y = -5 
+  obj_land.position.y = -5
   obj_wall.position.z = 0
   obj_wall2.position.z = -10
   obj_emojiface.position.y = 4
@@ -554,9 +600,9 @@ function initializeLight(){
 function cameraMove(agentSpeed : number){
     //velocity
     camera.position.z = obj_agent.position.z + agentSpeed
-    camera.position.y = obj_agent.position.y + 2.5
+    camera.position.y = obj_agent.position.y + 5
     const lookposition : Vector3 = obj_agent.position.clone();
-    lookposition.x -= 9
+    lookposition.x -= 10
     camera.lookAt(lookposition)
 }
 
@@ -790,6 +836,16 @@ video {
   background: rgba(0, 0, 0, 0.4);
   padding: 8px 12px;
   border-radius: 8px;
+}
+
+.countdown-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 5rem;
+  color: white;
+  z-index: 999;
 }
 
 </style>
