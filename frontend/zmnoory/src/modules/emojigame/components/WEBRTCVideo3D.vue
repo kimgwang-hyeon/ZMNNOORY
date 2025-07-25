@@ -55,7 +55,8 @@ import {
   Camera,
   Texture,
   Clock,
-  CylinderGeometry
+  CylinderGeometry,
+  Vector2
 } from 'three'
 
 // let THREE: typeof import('three')
@@ -128,8 +129,8 @@ let state_emoji2 : EmojiState
 
 //녹화 기능 테스트
 const mergeCanvas = document.createElement('canvas')
-mergeCanvas.width = 640
-mergeCanvas.height = 480
+mergeCanvas.width = 790
+mergeCanvas.height = 560
 const mergeCtx = mergeCanvas.getContext('2d')!
 
 let mediaRecorder: MediaRecorder
@@ -138,10 +139,7 @@ const recordedVideoUrl = ref<string | null>(null)
 
 
 const emojiLabelList :number[] = [
-  3, 3, 3, 3, 3, 6, 
-  2, 4, 3, 3, 3, 3,
-  3, 3, 1, 3, 4, 5,
-  5, 5, 6, 4, 5, 0
+  0,1,2,3,4,5,6
 ]
 
 const emotionState: Map<number, string> = new Map([
@@ -155,13 +153,13 @@ const emotionState: Map<number, string> = new Map([
 ])
 
 const emotionTexState : Map<number, number> = new Map([
-  [0, 23],//angry
-  [1, 14],//disgusted
-  [2, 6], //fearful
-  [3, 0], //happy
-  [4, 7], //neutral
-  [5, 19],//sad
-  [6, 5]  //surprise
+  [0, 0],//angry
+  [1, 1],//disgusted
+  [2, 2], //fearful
+  [3, 3], //happy
+  [4, 4], //neutral
+  [5, 5],//sad
+  [6, 6]  //surprise
 ])
 
 const tex_emojiList : Texture[] = [];
@@ -179,10 +177,10 @@ let current_emotionState = 0;
 
 function setscene(): void{
   scene = new Scene()
-  camera = new PerspectiveCamera(60, 640 / 480, 0.1, 1000)
+  camera = new PerspectiveCamera(60, 790 / 560, 0.1, 1000)
   canvas = threeCanvasRef.value!
   renderer = new WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
-  renderer.setSize(640, 480)
+  renderer.setSize(790, 560)
   renderer.setPixelRatio(window.devicePixelRatio)
 }
 
@@ -190,32 +188,44 @@ function setscene(): void{
 function awake(): void{
   const tex_emoji = new TextureLoader().load('/textures/tex_emoji.png')
   const tex_wood = new TextureLoader().load('/textures/tex_wood.jpg')
-  const tex_emojiatlas =  new TextureLoader().load('/textures/tex_emojiatlas.png')
+  const tex_road = new TextureLoader().load('/textures/tex_road.png')
+  const tex_normal_road = new TextureLoader().load('/textures/tex_normal_road.png')
+  const tex_emojiatlas =  new TextureLoader().load('/textures/tex_emoji_atlas.png')
   const tex_finishline = new TextureLoader().load('textures/tex_finishline.jpg')
-  const cols = 6
-  const rows = 4
-  const cellWidth = 1/cols
-  const cellHeight = 1/rows
+  const tex_wall = new TextureLoader().load('textures/tex_wall.png')
+  const tex_normal_wall = new TextureLoader().load('textures/tex_normal_wall.png')
+  
+const cols = 7
+const rows = 1
+const baseWidth = 1 / cols
+const baseHeight = 1 / rows
+const margin = 0.002  // 좌우 여백 (UV 기준, 약 0.2%씩 안쪽에서 자름)
 
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const tex = tex_emojiatlas.clone()
-      tex.repeat.set(cellWidth, cellHeight) //이미지 분할
-      tex.offset.set(x * cellWidth, 1 - (y + 1) * cellHeight) //이미지 위치 선택
-      tex_emojiList.push(tex) 
-    }
+for (let y = 0; y < rows; y++) {
+  for (let x = 0; x < cols; x++) {
+    const tex = tex_emojiatlas.clone()
+
+    tex.repeat.set(baseWidth - margin * 2, baseHeight)
+    tex.offset.set(x * baseWidth + margin, 1 - (y + 1) * baseHeight)
+
+    tex.needsUpdate = true
+    tex_emojiList.push(tex)
   }
+}
 
-  const geo_land = new BoxGeometry(5, 0.1, 40);
+  const geo_land = new BoxGeometry(5.5, 0.1, 40);
   const geo_agent = new CylinderGeometry(1.5, 1.5, 1, 32)
-  const geo_wall = new BoxGeometry(5, 10, 2);
+  const geo_wall = new BoxGeometry(5.5, 10, 2);
   const geo_emojiFace = new CircleGeometry(1,32);
   const geo_finishline = new BoxGeometry(10, 0.1, 2);
   const geo_finishland = new BoxGeometry(10, 0.2, 20);
 
   const mat_wall = new MeshStandardMaterial({ 
-    color: 0xff8855 
+    map:tex_wall,
+    normalMap:tex_normal_wall,
+    roughness : 1.0 
   })
+  mat_wall.normalScale = new Vector2(0.5,0.5);
   const mat_agent  =new MeshStandardMaterial({
     map:tex_emoji
   })
@@ -230,13 +240,19 @@ function awake(): void{
     map : tex_finishline
   })
 
+  const mat_road = new MeshStandardMaterial({
+    map : tex_road,
+    normalMap : tex_normal_road,
+  })
+
+
   
   obj_agent = new Mesh(geo_agent, mat_agent);
   let poss = obj_agent.position.clone()
   poss.y = 10
   obj_agent.lookAt(poss)
   obj_agent.rotateY(1.55)
-  obj_land =  new Mesh(geo_land, mat_wood);
+  obj_land =  new Mesh(geo_land, mat_road);
 
   obj_wall = new Mesh(geo_wall, mat_wall);
   obj_wall2 = obj_wall.clone();
@@ -371,10 +387,13 @@ onMounted(async () => {
     if(!gameOver.value && !failOver.value){
       updateTime();
     }
+
+    //emotion change
     let flag =getCurrentEmotion();
     if(flag != -1){
       current_emotionState = flag;
       let idx = emotionTexState.get(current_emotionState)!
+      console.log("emtion change!!!!!!! " + flag + " " + idx)
       changeTexture(obj_agent, tex_emojiList[idx]);
     }
 
@@ -533,8 +552,9 @@ function initializeLight(){
 function cameraMove(agentSpeed : number){
     //velocity
     camera.position.z = obj_agent.position.z + agentSpeed
+    camera.position.y = obj_agent.position.y + 2.5
     const lookposition : Vector3 = obj_agent.position.clone();
-    lookposition.x -= 7
+    lookposition.x -= 9
     camera.lookAt(lookposition)
 }
 
@@ -579,7 +599,6 @@ function collisionTest(box_temp_agent:Box3, box_temp_wall:Box3, group_temp_wall:
             const state = randomizeEmojiTexture(obj_temp_emojiface)
             state_temp_emoji.emojistate = state
             state_temp_emoji.emojiStr = emotionState.get(state)!
-            
           }
           else{
             scene.remove(group_temp_wall)
@@ -632,7 +651,7 @@ function offsetWall(wall : Group ,offset:number){
 
 /// 
 function randomizeEmojiTexture(obj_temp_emoji:Mesh) : number{
-    let idx :number =  Math.floor(Math.random() * 24)
+    let idx :number =  Math.floor(Math.random() * emojiLabelList.length)
     changeTexture(obj_temp_emoji, tex_emojiList[idx]);
 
     let label = emojiLabelList[idx];
@@ -675,8 +694,8 @@ function makeObjectInfo(obj : Mesh) : ObjectInfo{
 <style scoped>
 .webrtc-container {
   position: relative;
-  width: 640px;
-  height: 480px;
+  width: 790px;
+  height: 560px;
   overflow: hidden;
   border-radius: 8px;
   background-color: black;
@@ -743,9 +762,9 @@ video {
 .UIoverlay {
   position: absolute;
   top: 20px;
-  right: 30px;
+  right: 20px;
   color: white;
-  font-size: 24px;
+  font-size: 20px;
   font-family: 'Arial', sans-serif;
   z-index: 10;
   background: rgba(0, 0, 0, 0.4);
