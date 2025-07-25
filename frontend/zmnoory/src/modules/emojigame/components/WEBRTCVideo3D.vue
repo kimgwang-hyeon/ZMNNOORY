@@ -23,7 +23,6 @@
 
 <script lang="ts" setup>
 import { onMounted, ref, onBeforeUnmount } from 'vue'
-import type * as THREETYPE from 'three'
 import type * as FACEAPITYPE from 'face-api.js'
 
 // let THREE: typeof import('three')
@@ -41,15 +40,17 @@ import {
   MeshStandardMaterial,
   Vector3,
   Box3,
-  Group
+  Group,
+  Camera,
+  Texture
 } from 'three'
 
 
 type ObjectInfo = {
-  object : THREETYPE.Mesh
-  velocity : THREETYPE.Vector3
-  size : THREETYPE.Vector3
-  scale :THREETYPE.Vector3
+  object : Mesh
+  velocity : Vector3
+  size : Vector3
+  scale :Vector3
   isActive: boolean
 }
 
@@ -60,7 +61,7 @@ type GameData = {
 }
 
 type EmojiState = {
-  emojiObj : THREETYPE.Mesh
+  emojiObj : Mesh
   emojiobjID : number
   emojistate :number
   emojiStr : string
@@ -83,25 +84,25 @@ const gameOver = ref(false)
 let stream: MediaStream | null = null
 const threeCanvasRef = ref<HTMLCanvasElement | null>(null)
 
-let renderer: THREETYPE.WebGLRenderer
+let renderer: WebGLRenderer
 let updateId: number
-let scene:THREETYPE.Scene;
-let camera:THREETYPE.Camera
+let scene:Scene;
+let camera:Camera
 let canvas:HTMLCanvasElement
 
-let obj_agent : THREETYPE.Mesh
-let obj_land : THREETYPE.Mesh
-let obj_wall : THREETYPE.Mesh
-let obj_wall2 : THREETYPE.Mesh
+let obj_agent : Mesh
+let obj_land : Mesh
+let obj_wall : Mesh
+let obj_wall2 : Mesh
 let info_wall : ObjectInfo
 let info_wall2 : ObjectInfo
-let obj_emojiface : THREETYPE.Mesh
-let obj_emojiface2 : THREETYPE.Mesh
-let obj_finishland : THREETYPE.Mesh
-let obj_finishline : THREETYPE.Mesh
-let group_wall : THREETYPE.Group
-let group_wall2 :THREETYPE.Group
-let group_finish : THREETYPE.Group
+let obj_emojiface : Mesh
+let obj_emojiface2 : Mesh
+let obj_finishland : Mesh
+let obj_finishline : Mesh
+let group_wall : Group
+let group_wall2 :Group
+let group_finish : Group
 let state_emoji1 : EmojiState
 let state_emoji2 : EmojiState
 
@@ -144,7 +145,7 @@ const emotionTexState : Map<number, number> = new Map([
   [6, 5]  //surprise
 ])
 
-const tex_emojiList : THREETYPE.Texture[] = [];
+const tex_emojiList : Texture[] = [];
 const gameData : GameData = {
   mapRepeat : 3,          
   knockBackDuration : 60, //(단위 : 프레임)
@@ -475,7 +476,7 @@ function initializeLight(){
 function cameraMove(agentSpeed : number){
     //velocity
     camera.position.z = obj_agent.position.z + agentSpeed
-    const lookposition : THREETYPE.Vector3 = obj_agent.position.clone();
+    const lookposition : Vector3 = obj_agent.position.clone();
     lookposition.x -= 7
     camera.lookAt(lookposition)
 }
@@ -502,7 +503,7 @@ function getCurrentEmotion(){
 }
 
 
-function collisionTest(box_temp_agent:THREETYPE.Box3, box_temp_wall:THREETYPE.Box3, group_temp_wall:THREETYPE.Group, info_temp_wall:ObjectInfo, obj_temp_emojiface : THREETYPE.Mesh, offset:number, isKnockback : boolean, state_temp_emoji : EmojiState) : boolean {
+function collisionTest(box_temp_agent:Box3, box_temp_wall:Box3, group_temp_wall:Group, info_temp_wall:ObjectInfo, obj_temp_emojiface : Mesh, offset:number, isKnockback : boolean, state_temp_emoji : EmojiState) : boolean {
    let isCollision =  false;  
 
    if (!isKnockback && info_temp_wall.isActive == true && box_temp_agent.intersectsBox(box_temp_wall)) {
@@ -567,13 +568,13 @@ function cropImage(temp_state_emoji : EmojiState) : EmojiImageInfo{
 }
 
 
-function offsetWall(wall : THREETYPE.Group ,offset:number){
+function offsetWall(wall : Group ,offset:number){
     wall.position.z = wall.position.z - 20;
     obj_land.position.z -= offset/2
 }
 
 /// 
-function randomizeEmojiTexture(obj_temp_emoji:THREETYPE.Mesh) : number{
+function randomizeEmojiTexture(obj_temp_emoji:Mesh) : number{
     let idx :number =  Math.floor(Math.random() * 24)
     changeTexture(obj_temp_emoji, tex_emojiList[idx]);
 
@@ -582,15 +583,15 @@ function randomizeEmojiTexture(obj_temp_emoji:THREETYPE.Mesh) : number{
     return label;
 }
 
-function changeTexture(obj : THREETYPE.Mesh, tex : THREETYPE.Texture){
-  const material  = obj.material as THREETYPE.MeshStandardMaterial
+function changeTexture(obj : Mesh, tex : Texture){
+  const material  = obj.material as MeshStandardMaterial
   material.map = tex;
   material.needsUpdate = true;
 }
 
 
-function makeObjectInfo(obj : THREETYPE.Mesh) : ObjectInfo{
-  const geo_tempwall = obj.geometry as THREETYPE.BoxGeometry
+function makeObjectInfo(obj : Mesh) : ObjectInfo{
+  const geo_tempwall = obj.geometry as BoxGeometry
   const { width, height, depth }  = geo_tempwall.parameters
   const size_tempwall =  new Vector3(width, height, depth)
 
