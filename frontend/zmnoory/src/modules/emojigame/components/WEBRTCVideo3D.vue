@@ -56,7 +56,6 @@ import {
   Texture,
   Clock,
   CylinderGeometry,
-  Vector2
 } from 'three'
 
 // let THREE: typeof import('three')
@@ -139,7 +138,7 @@ const recordedVideoUrl = ref<string | null>(null)
 
 
 const emojiLabelList :number[] = [
-  0,1,2,3,4,5,6
+  0,0,0,3,4,5,6
 ]
 
 const emotionState: Map<number, string> = new Map([
@@ -172,7 +171,7 @@ const gameData : GameData = {
 
 let tick: number = 0;
 let repeatCount: number = 0;
-let current_emotionState = 0;
+let current_emotionState = -1;
 
 
 function setscene(): void{
@@ -182,6 +181,7 @@ function setscene(): void{
   renderer = new WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
   renderer.setSize(790, 560)
   renderer.setPixelRatio(window.devicePixelRatio)
+  renderer.shadowMap.enabled = true
 }
 
 
@@ -225,7 +225,6 @@ for (let y = 0; y < rows; y++) {
     normalMap:tex_normal_wall,
     roughness : 1.0 
   })
-  mat_wall.normalScale = new Vector2(0.5,0.5);
   const mat_agent  =new MeshStandardMaterial({
     map:tex_emoji
   })
@@ -463,11 +462,14 @@ let dirtycheck =  false;
 let overtick = 0;
 let overId = 0;
 let overTickFrame = 120
-function GameOver(){
+
+async function GameOver(){
   overtick++;
  // console.log(" finish : " + overtick)
   if(overtick > overTickFrame){
     StopRecording();
+    await uploadCapturedImages()
+    await uploadRecordedVideo()
     cancelAnimationFrame(overId);
     cancelAnimationFrame(updateId)
       console.log(" finish!! : " )
@@ -532,7 +534,7 @@ function initializePosition(){
 }
 
 let elapsed = 100
-let overTime = 90
+let overTime = 70
 function updateTime(){
   elapsed = overTime - clock.getElapsedTime()
   const minutes = Math.floor(elapsed / 60)
@@ -585,7 +587,7 @@ function collisionTest(box_temp_agent:Box3, box_temp_wall:Box3, group_temp_wall:
 
    if (!isKnockback && info_temp_wall.isActive == true && box_temp_agent.intersectsBox(box_temp_wall)) {
       console.log("현재 상태1 :" + current_emotionState + ", 정답 상태 : " + state_emoji1.emojistate + ", id : " + state_emoji1.emojiobjID)
-      console.log("정답 상태 " + state_emoji1.emojiStr)
+      console.log("현재 상태 : " + emotionState.get(current_emotionState) + " " + "정답 상태 " + state_emoji1.emojiStr)
     if(state_temp_emoji.emojistate == current_emotionState){
           if(videoRef.value){
             let ImageInfo : EmojiImageInfo = cropImage(state_temp_emoji);
@@ -681,11 +683,29 @@ function makeObjectInfo(obj : Mesh) : ObjectInfo{
 }
 
 
-// async function uploadAllCapturedImage(){
-//   for(const base64 of capturedImages.value){
 
-//   }
-// }
+import { uploadImage, uploadVideo } from '@/services/emojigame/upload'
+
+async function uploadCapturedImages() {
+  for (const imageInfo of capturedImages.value) {
+    try {
+      const res = await uploadImage(imageInfo)
+      console.log('이미지 업로드 성공:', res.data)
+    } catch (err) {
+      console.error('이미지 업로드 실패:', err)
+    }
+  }
+}
+
+async function uploadRecordedVideo() {
+  if (!recordedVideoUrl.value) return
+  try {
+    const res = await uploadVideo(recordedVideoUrl.value)
+    console.log('영상 업로드 성공:', res.data)
+  } catch (err) {
+    console.error('영상 업로드 실패:', err)
+  }
+}
 
 
 
