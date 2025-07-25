@@ -1,7 +1,14 @@
 <template>
   <div class="webrtc-container">
+    <div class = "UIoverlay">
+      <div id = "time-display">{{ formatTime }}</div>
+      <div id = "temp"> {{ temp }} </div>
+    </div>
+
     <video ref="videoRef" autoplay muted playsinline></video>
     <canvas ref="threeCanvasRef" class="three-canvas"></canvas>
+    
+
       <!-- 종료 UI 오버레이 -->
     <div v-if="gameOver" class="game-over-overlay">
       <h1>🎉 게임 종료 🎉</h1>
@@ -18,16 +25,13 @@
     <div v-if="recordedVideoUrl" class="captured-preview">
     <h3>녹화된 영상:</h3>
     <video :src="recordedVideoUrl" controls autoplay loop></video>
-  </div>
+   </div>
+
 </template>
 
 <script lang="ts" setup>
 import { onMounted, ref, onBeforeUnmount } from 'vue'
 import type * as FACEAPITYPE from 'face-api.js'
-
-// let THREE: typeof import('three')
-let faceapi: typeof import('face-api.js')
-
 import {
   Scene,
   PerspectiveCamera,
@@ -42,8 +46,12 @@ import {
   Box3,
   Group,
   Camera,
-  Texture
+  Texture,
+  Clock
 } from 'three'
+
+// let THREE: typeof import('three')
+let faceapi: typeof import('face-api.js')
 
 
 type ObjectInfo = {
@@ -83,6 +91,10 @@ const capturedImages = ref<EmojiImageInfo[]> ([])
 const gameOver = ref(false)
 let stream: MediaStream | null = null
 const threeCanvasRef = ref<HTMLCanvasElement | null>(null)
+const formatTime = ref("00:00")
+const temp = ref();
+const clock =  new Clock();
+
 
 let renderer: WebGLRenderer
 let updateId: number
@@ -336,8 +348,15 @@ onMounted(async () => {
 
   // 4. 애니메이션 루프
   const update = () => {
+    if(elapsed <= 1 && !gameOver.value){
+      cancelAnimationFrame(updateId)
+      StopRecording()
+      gameOver.value  = true;
+      return;
+    }
+1
     cameraMove(agentCameraDistance);
-
+    updateTime();
     let flag =getCurrentEmotion();
     if(flag != -1){
       current_emotionState = flag;
@@ -378,15 +397,14 @@ onMounted(async () => {
       obj_finishline.position.z = obj_finishland.position.z + 5
       obj_finishline.position.y = obj_finishland.position.y + 0.125
 
-    if(obj_agent.position.z < group_finish.position.z){
+    if(obj_agent.position.z < group_finish.position.z && !gameOver.value){
         console.log("end the game")
         agentSpeed = 0;
-
-
-        cancelAnimationFrame(updateId)
-        StopRecording();
+        temp.value = "dd";
+        // StopRecording();
         gameOver.value = true
-         return;
+        GameOver();
+        //return;
       }
     }
     tick ++;
@@ -409,6 +427,21 @@ onMounted(async () => {
 let expressdelta = 0;
 let expressions : FACEAPITYPE.FaceExpressions
 let dirtycheck =  false;
+let overtick = 0;
+
+let overId = 0;
+function GameOver(){
+  overtick++;
+ // console.log(" finish : " + overtick)
+  if(overtick > 150){
+    StopRecording();
+    cancelAnimationFrame(overId);
+            cancelAnimationFrame(updateId)
+      console.log(" finish!! : " )
+    return;
+  }
+  overId = requestAnimationFrame(GameOver)
+}
 
 
 const detect = async () => {
@@ -465,6 +498,17 @@ function initializePosition(){
   group_finish.position.y = 100
   group_finish.position.z  = 100
 }
+
+let elapsed = 100
+let overTime = 70
+function updateTime(){
+  elapsed = overTime - clock.getElapsedTime()
+  const minutes = Math.floor(elapsed / 60)
+  const seconds = Math.floor(elapsed % 60)
+  formatTime.value = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+  //temp.value = elapsed
+}
+
 
 function initializeLight(){
   const dlight = new DirectionalLight(0xffffff, 4)
@@ -681,6 +725,19 @@ video {
   height: auto;
   margin-top: 10px;
   border: 2px solid #333;
+}
+
+.UIoverlay {
+  position: absolute;
+  top: 20px;
+  right: 30px;
+  color: white;
+  font-size: 24px;
+  font-family: 'Arial', sans-serif;
+  z-index: 10;
+  background: rgba(0, 0, 0, 0.4);
+  padding: 8px 12px;
+  border-radius: 8px;
 }
 
 </style>
