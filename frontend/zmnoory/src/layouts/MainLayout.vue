@@ -1,4 +1,4 @@
-<!-- src/layouts/MainLayout.vue -->
+<!-- [FILEPATH] src/layouts/MainLayout.vue -->
 <template>
   <div class="main-layout">
     <AppHeader />
