@@ -1,4 +1,4 @@
-<!-- src/modules/games/components/GameFilterBar.vue -->
+<!-- [FILEPATH] src/modules/games/components/GameFilterBar.vue -->
 <template>
   <div class="filter-wrap">
     <!-- 검색어 -->
