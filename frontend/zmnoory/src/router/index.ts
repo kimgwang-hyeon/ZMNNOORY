@@ -34,6 +34,11 @@ const router = createRouter({
       component: () => import('@/modules/games/views/GameDetailView.vue'),
       // URL의 :id 값을 컴포넌트의 props로 전달합니다.
       props: true
+    },
+    {
+      path: '/emoji',
+      name : 'EmojiGameView',
+      component: () => import('@/views/emoji/EmojiGameView.vue')
     }
   ]
 })
