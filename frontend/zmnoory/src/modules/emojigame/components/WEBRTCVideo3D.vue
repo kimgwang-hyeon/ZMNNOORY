@@ -16,6 +16,13 @@
       <button @click="restart">다시 시작</button>
     </div>
 
+          <!-- 종료 UI 오버레이 -->
+    <div v-if="failOver" class="game-over-overlay">
+      <h1> 실패 ㅠㅠ </h1>
+      <p>시간초과 되셨습니다!</p>
+      <button @click="restart">다시 시작</button>
+    </div>
+
       <div v-if="capturedImage" class="captured-preview">
         <h3>캡처된 이미지:</h3>
         <img :src="capturedImage" alt="Captured face" />
@@ -47,12 +54,12 @@ import {
   Group,
   Camera,
   Texture,
-  Clock
+  Clock,
+  CylinderGeometry
 } from 'three'
 
 // let THREE: typeof import('three')
 let faceapi: typeof import('face-api.js')
-
 
 type ObjectInfo = {
   object : Mesh
@@ -84,11 +91,11 @@ function restart() {
   location.reload()  // 간단하게 새로고침
 }
 
-
 const videoRef = ref<HTMLVideoElement | null>(null)
 const capturedImage = ref<string| null> (null)
 const capturedImages = ref<EmojiImageInfo[]> ([])
 const gameOver = ref(false)
+const failOver = ref(false)
 let stream: MediaStream | null = null
 const threeCanvasRef = ref<HTMLCanvasElement | null>(null)
 const formatTime = ref("00:00")
@@ -200,8 +207,8 @@ function awake(): void{
   }
 
   const geo_land = new BoxGeometry(5, 0.1, 40);
-  const geo_agent = new CircleGeometry(1, 32)
-  const geo_wall = new BoxGeometry(5, 10, 1);
+  const geo_agent = new CylinderGeometry(1.5, 1.5, 1, 32)
+  const geo_wall = new BoxGeometry(5, 10, 2);
   const geo_emojiFace = new CircleGeometry(1,32);
   const geo_finishline = new BoxGeometry(10, 0.1, 2);
   const geo_finishland = new BoxGeometry(10, 0.2, 20);
@@ -223,8 +230,12 @@ function awake(): void{
     map : tex_finishline
   })
 
-
+  
   obj_agent = new Mesh(geo_agent, mat_agent);
+  let poss = obj_agent.position.clone()
+  poss.y = 10
+  obj_agent.lookAt(poss)
+  obj_agent.rotateY(1.55)
   obj_land =  new Mesh(geo_land, mat_wood);
 
   obj_wall = new Mesh(geo_wall, mat_wall);
@@ -348,15 +359,18 @@ onMounted(async () => {
 
   // 4. 애니메이션 루프
   const update = () => {
-    if(elapsed <= 1 && !gameOver.value){
+    if(elapsed <= 1 && !gameOver.value && !failOver.value){
       cancelAnimationFrame(updateId)
       StopRecording()
-      gameOver.value  = true;
+      //gameOver.value  = true;
+      failOver.value = true;
       return;
     }
 1
     cameraMove(agentCameraDistance);
-    updateTime();
+    if(!gameOver.value && !failOver.value){
+      updateTime();
+    }
     let flag =getCurrentEmotion();
     if(flag != -1){
       current_emotionState = flag;
@@ -428,15 +442,15 @@ let expressdelta = 0;
 let expressions : FACEAPITYPE.FaceExpressions
 let dirtycheck =  false;
 let overtick = 0;
-
 let overId = 0;
+let overTickFrame = 120
 function GameOver(){
   overtick++;
  // console.log(" finish : " + overtick)
-  if(overtick > 150){
+  if(overtick > overTickFrame){
     StopRecording();
     cancelAnimationFrame(overId);
-            cancelAnimationFrame(updateId)
+    cancelAnimationFrame(updateId)
       console.log(" finish!! : " )
     return;
   }
@@ -485,14 +499,13 @@ function StopRecording(){
 function initializePosition(){
   obj_agent.position.z = 5
   camera.position.z = obj_agent.position.z 
-  obj_agent.lookAt(camera.position)
   obj_land.position.y = -5 
   obj_wall.position.z = 0
   obj_wall2.position.z = -10
-  obj_emojiface.position.y = 2
-  obj_emojiface.position.z = obj_wall.position.z + 1;
+  obj_emojiface.position.y = 4
+  obj_emojiface.position.z = obj_wall.position.z + 2;
   obj_emojiface2.position.y = 4
-  obj_emojiface2.position.z = obj_wall2.position.z + 1;
+  obj_emojiface2.position.z = obj_wall2.position.z + 2;
 
 
   group_finish.position.y = 100
@@ -500,7 +513,7 @@ function initializePosition(){
 }
 
 let elapsed = 100
-let overTime = 70
+let overTime = 90
 function updateTime(){
   elapsed = overTime - clock.getElapsedTime()
   const minutes = Math.floor(elapsed / 60)
