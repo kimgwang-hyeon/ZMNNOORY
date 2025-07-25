@@ -4,9 +4,9 @@
     <AppHeader />
 
     <main class="container">
-      <h1 v-if="difficultyLabel" class="page-title">
+      <!-- <h1 v-if="difficultyLabel" class="page-title">
       {{ difficultyLabel }}
-      </h1>
+      </h1> -->
 
       <GameFilterBar
         v-model:keyword="filters.keyword"

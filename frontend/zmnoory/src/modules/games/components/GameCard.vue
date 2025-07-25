@@ -1,95 +1,87 @@
-<!-- [FILEPATH] src/modules/games/components/GameCard.vue -->
 <template>
-  <div class="game-card">
-    <img
-      :src="game.thumbnailUrl || defaultThumb"
-      :alt="game.title"
-      @error="onImgError"
-      class="thumbnail"
-    />
-    <div class="content">
-      <h3 class="title">{{ game.title }}</h3>
-      <p class="category">{{ game.category }}</p>
-      <span
-        class="status"
-        :class="{
-          completed: game.status === 'completed',
-          pending:   game.status === 'pending',
-          reviewing: game.status === 'reviewing'
-        }"
-      >
-        {{ statusLabel }}
-      </span>
+  <router-link :to="{ name: 'GameDetail', params: { id: game.id } }" class="game-card-link">
+    <div class="game-card">
+      <img :src="getGameImage(game.imageKey)" :alt="game.title" class="card-thumbnail" />
+      <div class="card-info">
+        <span class="card-category">{{ game.category }}</span>
+        <h3 class="card-title">{{ game.title }}</h3>
+        <div class="card-footer">
+          <span>보상: {{ game.reward }}P</span>
+          <span :class="['status-badge', game.status]">{{ game.status }}</span>
+        </div>
+      </div>
     </div>
-  </div>
+  </router-link>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import defaultThumb from '@/assets/default-thumbnail.png'
 import type { Game } from '@/services/games'
+import { getGameImage } from '@/assets/gameImages'
 
-const props = defineProps<{ game: Game & { thumbnailUrl?: string } }>()
-
-function onImgError(e: Event) {
-  const img = e.target as HTMLImageElement
-  img.src = defaultThumb
-}
-
-const statusLabel = computed(() => {
-  switch (props.game.status) {
-    case 'completed': return '참여완료'
-    case 'pending':   return '미참여'
-    case 'reviewing': return '심사중'
-    default:          return ''
-  }
-})
+defineProps<{
+  game: Game
+}>()
 </script>
 
+
 <style scoped>
+/* [수정] a 태그의 기본 스타일을 제거합니다 */
+.game-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  transition: transform 0.2s ease-in-out;
+}
+.game-card-link:hover {
+  transform: translateY(-5px);
+}
+
 .game-card {
-  width: 289px;
-  background: #ffffff;
-  box-shadow: 0px 5px 30px rgba(0, 0, 0, 0.2);
-  border-radius: 6px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.thumbnail {
   width: 100%;
-  height: 193px;
-  object-fit: cover;
-  background: #f5f5f5;
-}
-.content {
-  padding: 16px;
-  box-sizing: border-box;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.title {
-  font-size: 20px;
-  font-weight: 600;
-  color: #2E2E2E;
-  margin: 0 0 8px;
-}
-.category {
-  font-size: 12px;
-  color: #2E2E2E;
-  margin: 0;
-}
-.status {
-  align-self: flex-end;
-  padding: 4px 8px;
+  border: 1px solid #e0e0e0;
   border-radius: 8px;
-  font-size: 12px;
-  color: #ffffff;
-  text-align: center;
+  overflow: hidden;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
 }
-.status.completed   { background: #00d722; }
-.status.pending     { background: #e81313; }
-.status.reviewing   { background: #ffca10; }
+
+.card-thumbnail {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background-color: #f0f0f0;
+}
+
+.card-info {
+  padding: 16px;
+}
+
+.card-category {
+  font-size: 12px;
+  color: #666;
+}
+
+.card-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 4px 0 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+.status-badge.참여완료 { background-color: #e0f2f1; color: #00796b; }
+.status-badge.미참여 { background-color: #fce4ec; color: #c2185b; }
+.status-badge.심사중 { background-color: #fff3e0; color: #f57c00; }
 </style>
