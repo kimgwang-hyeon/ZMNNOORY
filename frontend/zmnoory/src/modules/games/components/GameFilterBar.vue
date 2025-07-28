@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/modules/games/components/GameFilterBar.vue -->
 <template>
   <div class="filter-wrap">
     <div class="search-segment">

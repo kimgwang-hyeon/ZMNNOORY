@@ -1,11 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LoginView from '../views/LoginView.vue'
 import TermsAgreementView from '../views/TermsAgreementView.vue'
-import SignupView from '../views/SignUpView.vue'
+import SignupView from '../views/SignupView.vue'
+import MainView from '../views/MainView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    {
+      path: '/main',
+      name: 'main',
+      component: MainView
+    },
     {
       path: '/login',
       name: 'login',
@@ -39,6 +45,9 @@ const router = createRouter({
       path: '/emoji',
       name : 'EmojiGameView',
       component: () => import('@/views/emoji/EmojiGameView.vue')
+      path: '/games',
+      name: 'games',
+      component: () => import('@/modules/games/views/GameListView.vue')
     }
   ]
 })
