@@ -67,6 +67,7 @@ import {
 import { uploadImage, uploadVideo } from '@/services/emojigame/upload'
 import type { ObjectInfo, GameData, EmojiState, EmojiImageInfo } from '@/modules/emojigame/types/types'
 import type { FaceExpressions, TinyFaceDetectorOptions } from 'face-api.js'
+import { deltaTime } from 'three/tsl'
 
 // let THREE: typeof import('three')
 let faceapi: typeof import('face-api.js')
@@ -437,13 +438,17 @@ function startGameLoop(){
 
   let knockbackTimer = 0;
   let isKnockback = false;
-  let agentSpeed = 0.4
+  let agentSpeed = 9
   let agentCameraDistance = 15
+  let agentKnockbackSpeed = 4
   camera.position.x = 4
   
 
   // 4. 애니메이션 루프
   const update = () => {
+    const clock_delta = clock.getDelta();
+
+
     if(elapsed <= 1 && !gameOver.value && !failOver.value){
       cancelAnimationFrame(updateId)
       StopRecording()
@@ -483,16 +488,16 @@ function startGameLoop(){
     //knockbackTest
     if(isKnockback && knockbackTimer < gameData.knockBackDuration){
       knockbackTimer++;
-      obj_agent.position.z += 0.12
+      obj_agent.position.z += agentKnockbackSpeed * clock_delta;
     }
     else if(isKnockback && knockbackTimer >= gameData.knockBackDuration){
       knockbackTimer = 0;
       isKnockback = false;
     }
     else{
-      obj_agent.position.z-= agentSpeed
+      obj_agent.position.z-= agentSpeed * clock_delta;
     }
-
+    console.log(clock_delta)
     if(!info_wall.isActive){
       group_finish.position.z = obj_land.position.z - 20
       group_finish.position.y = -4.5
