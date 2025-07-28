@@ -6,14 +6,14 @@
 
     </div>
 
-    <video ref="videoRef" autoplay muted playsinline></video>
+    <video ref="ref_video" autoplay muted playsinline></video>
     <canvas ref="threeCanvasRef" class="three-canvas"></canvas>
     
     <div v-if="!isFaceDetected" class="game-over-overlay">
     <p>😃 {{ recognizeStr }}</p>
     </div>
-    <div v-if="countdown !== null" class="countdown-overlay">
-      <p style="font-size: 48px; font-weight: bold;">{{ countdown }}</p>
+    <div v-if="ref_countdown !== null" class="countdown-overlay">
+      <p style="font-size: 48px; font-weight: bold;">{{ ref_countdown }}</p>
     </div>
 
       <!-- 종료 UI 오버레이 -->
@@ -45,7 +45,7 @@
 
 <script lang="ts" setup>
 import { onMounted, ref, onBeforeUnmount } from 'vue'
-import type * as FACEAPITYPE from 'face-api.js'
+// import type * as FACEAPITYPE from 'face-api.js'
 import {
   Scene,
   PerspectiveCamera,
@@ -64,41 +64,20 @@ import {
   Clock,
   CylinderGeometry,
 } from 'three'
+import { uploadImage, uploadVideo } from '@/services/emojigame/upload'
+import type { ObjectInfo, GameData, EmojiState, EmojiImageInfo } from '@/modules/emojigame/types/types'
+import type { FaceExpressions, TinyFaceDetectorOptions } from 'face-api.js'
 
 // let THREE: typeof import('three')
 let faceapi: typeof import('face-api.js')
 
-type ObjectInfo = {
-  object : Mesh
-  velocity : Vector3
-  size : Vector3
-  scale :Vector3
-  isActive: boolean
-}
 
-type GameData = {
-  mapRepeat : number         // 한 클러스터에 2개의 wall이 있기 때문에 테스트는 repeat*2번함
-  knockBackDuration : number // 넉백 지속시간 (단위 : 프레임)
-  detectTick : number        // detection 연산 검증 틱
-}
-
-type EmojiState = {
-  emojiObj : Mesh
-  emojiobjID : number
-  emojistate :number
-  emojiStr : string
-}
-
-type EmojiImageInfo = {
-  image : string
-  imageName : string
-}
 
 function restart() {
   location.reload()  // 간단하게 새로고침
 }
 
-const videoRef = ref<HTMLVideoElement | null>(null)
+const ref_video = ref<HTMLVideoElement | null>(null)
 const capturedImage = ref<string| null> (null)
 const capturedImages = ref<EmojiImageInfo[]> ([])
 const gameOver = ref(false)
@@ -109,7 +88,7 @@ const formatTime = ref("00:00")
 const temp = ref();
 const clock =  new Clock();
 const isFaceDetected = ref(false)
-const countdown =  ref<number| null>(null)
+const ref_countdown =  ref<number| null>(null)
 
 
 const recognizeStr  = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
@@ -136,6 +115,19 @@ let group_finish : Group
 let state_emoji1 : EmojiState
 let state_emoji2 : EmojiState
 
+let tick: number = 0;
+let repeatCount: number = 0;
+let current_emotionState = -1;
+
+
+let expressdelta = 0;
+let expressions : FaceExpressions
+let dirtycheck =  false;
+let overtick = 0;
+let overId = 0;
+let overTickFrame = 120
+let elapsed = 100
+let overTime = 70
 
 //녹화 기능 테스트
 const mergeCanvas = document.createElement('canvas')
@@ -175,14 +167,11 @@ const emotionTexState : Map<number, number> = new Map([
 const tex_emojiList : Texture[] = [];
 const gameData : GameData = {
   mapRepeat : 3,          
-  knockBackDuration : 60, //(단위 : 프레임)
+  knockBackDuration : 40, //(단위 : 프레임)
   detectTick : 60         //(단위 : 프레임)
 }
 
 
-let tick: number = 0;
-let repeatCount: number = 0;
-let current_emotionState = -1;
 
 
 function setscene(): void{
@@ -206,23 +195,23 @@ function awake(): void{
   const tex_wall = new TextureLoader().load('textures/tex_wall.png')
   const tex_normal_wall = new TextureLoader().load('textures/tex_normal_wall.png')
   
-const cols = 7
-const rows = 1
-const baseWidth = 1 / cols
-const baseHeight = 1 / rows
-const margin = 0.002  // 좌우 여백 (UV 기준, 약 0.2%씩 안쪽에서 자름)
+  const cols = 7
+  const rows = 1
+  const baseWidth = 1 / cols
+  const baseHeight = 1 / rows
+  const margin = 0.002  // 좌우 여백 (UV 기준, 약 0.2%씩 안쪽에서 자름)
 
-for (let y = 0; y < rows; y++) {
-  for (let x = 0; x < cols; x++) {
-    const tex = tex_emojiatlas.clone()
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const tex = tex_emojiatlas.clone()
 
-    tex.repeat.set(baseWidth - margin * 2, baseHeight)
-    tex.offset.set(x * baseWidth + margin, 1 - (y + 1) * baseHeight)
+      tex.repeat.set(baseWidth - margin * 2, baseHeight)
+      tex.offset.set(x * baseWidth + margin, 1 - (y + 1) * baseHeight)
 
-    tex.needsUpdate = true
-    tex_emojiList.push(tex)
+      tex.needsUpdate = true
+      tex_emojiList.push(tex)
+    }
   }
-}
 
   const geo_land = new BoxGeometry(6, 0.1, 40);
   const geo_agent = new CylinderGeometry(1.5, 1.5, 1, 32)
@@ -299,9 +288,6 @@ for (let y = 0; y < rows; y++) {
       emojiStr : emotionState.get(state)!
   }
 
-  console.log()
-
-
   info_wall2 = makeObjectInfo(obj_wall2);
   state_emoji2 = {
     emojiObj : obj_emojiface2,
@@ -337,9 +323,9 @@ onMounted(async () => {
         audio: true,
           }
       )
-  if (videoRef.value) {
-    videoRef.value.srcObject = stream
-    videoRef.value.onloadeddata = () => {
+  if (ref_video.value) {
+    ref_video.value.srcObject = stream
+    ref_video.value.onloadeddata = () => {
       detect()
     }
   }
@@ -352,13 +338,6 @@ onMounted(async () => {
   //onMounted 내 추가
 }
 )
-
-let expressdelta = 0;
-let expressions : FACEAPITYPE.FaceExpressions
-let dirtycheck =  false;
-let overtick = 0;
-let overId = 0;
-let overTickFrame = 120
 
 async function GameOver(){
   overtick++;
@@ -381,9 +360,9 @@ const detect = async () => {
      expressdelta ++
   } 
   else{
-    if (!videoRef.value) return
+    if (!ref_video.value) return
     const result = await faceapi.detectSingleFace(
-      videoRef.value,
+      ref_video.value,
       new faceapi.TinyFaceDetectorOptions()
     ).withFaceExpressions()
 
@@ -416,14 +395,14 @@ const detect = async () => {
 
 
 function startCountdown(){
-  countdown.value = 3
+  ref_countdown.value = 3
   const interval = setInterval(() => {
-    if (countdown.value !== null) {
-      countdown.value--
+    if (ref_countdown.value !== null) {
+      ref_countdown.value--
 
-      if (countdown.value === 0) {
+      if (ref_countdown.value === 0) {
         clearInterval(interval)
-        countdown.value = null
+        ref_countdown.value = null
         startGameLoop()  // ⏰ 게임 시작
       }
     }
@@ -458,7 +437,7 @@ function startGameLoop(){
 
   let knockbackTimer = 0;
   let isKnockback = false;
-  let agentSpeed = 0.2
+  let agentSpeed = 0.4
   let agentCameraDistance = 15
   camera.position.x = 4
   
@@ -504,7 +483,7 @@ function startGameLoop(){
     //knockbackTest
     if(isKnockback && knockbackTimer < gameData.knockBackDuration){
       knockbackTimer++;
-      obj_agent.position.z += 0.03
+      obj_agent.position.z += 0.12
     }
     else if(isKnockback && knockbackTimer >= gameData.knockBackDuration){
       knockbackTimer = 0;
@@ -535,8 +514,8 @@ function startGameLoop(){
 
     //녹화 테스트
     // 얼굴 영상 + js 캔버스를 mergeCanvas에 합성
-    if (videoRef.value) {
-      mergeCtx.drawImage(videoRef.value, 0, 0, mergeCanvas.width, mergeCanvas.height)
+    if (ref_video.value) {
+      mergeCtx.drawImage(ref_video.value, 0, 0, mergeCanvas.width, mergeCanvas.height)
     }
     mergeCtx.drawImage(renderer.domElement, 0, 0, mergeCanvas.width, mergeCanvas.height)
 
@@ -579,8 +558,7 @@ function initializePosition(){
   group_finish.position.z  = 100
 }
 
-let elapsed = 100
-let overTime = 70
+
 function updateTime(){
   elapsed = overTime - clock.getElapsedTime()
   const minutes = Math.floor(elapsed / 60)
@@ -635,7 +613,7 @@ function collisionTest(box_temp_agent:Box3, box_temp_wall:Box3, group_temp_wall:
       console.log("현재 상태1 :" + current_emotionState + ", 정답 상태 : " + state_emoji1.emojistate + ", id : " + state_emoji1.emojiobjID)
       console.log("현재 상태 : " + emotionState.get(current_emotionState) + " " + "정답 상태 " + state_emoji1.emojiStr)
     if(state_temp_emoji.emojistate == current_emotionState){
-          if(videoRef.value){
+          if(ref_video.value){
             let ImageInfo : EmojiImageInfo = cropImage(state_temp_emoji);
             capturedImage.value = ImageInfo.image
             capturedImages.value.push(ImageInfo)
@@ -664,7 +642,7 @@ function collisionTest(box_temp_agent:Box3, box_temp_wall:Box3, group_temp_wall:
 }
 
 function cropImage(temp_state_emoji : EmojiState) : EmojiImageInfo{
-  let video : HTMLVideoElement = videoRef.value!
+  let video : HTMLVideoElement = ref_video.value!
   if(video == null){
     console.log("멸망");
   }
@@ -729,8 +707,6 @@ function makeObjectInfo(obj : Mesh) : ObjectInfo{
 }
 
 
-
-import { uploadImage, uploadVideo } from '@/services/emojigame/upload'
 
 async function uploadCapturedImages() {
   for (const imageInfo of capturedImages.value) {
