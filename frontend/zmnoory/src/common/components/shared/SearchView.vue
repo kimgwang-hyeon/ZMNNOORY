@@ -96,12 +96,14 @@
   const hoverIndex = ref<number | null>(null)
   const activeIndex = ref<number | null>(null)
 
-  const props = defineProps({
-    filters: Array,
-    first_options: Array,
-    second_options: Array,
-    isRange: String,
-  })
+  interface Props {
+    filters: string[]
+    first_options: string[]
+    second_options: string[]
+    isRange: boolean
+  }
+
+  const props = defineProps<Props>()
 
   const onSelectFirst = function (value: string) {
     firstLabel.value = value
