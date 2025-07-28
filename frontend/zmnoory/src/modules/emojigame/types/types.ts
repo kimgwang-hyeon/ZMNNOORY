@@ -26,3 +26,14 @@ export type EmojiImageInfo = {
   image: string
   imageName: string
 }
+
+export type ScreenInfo = {
+  width : number,
+  height : number
+}
+
+export type Type_FormatTime = {
+  hour : number,
+  minute : number,
+  second : number
+}

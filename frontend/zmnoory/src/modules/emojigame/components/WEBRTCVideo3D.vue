@@ -1,16 +1,16 @@
 <template>
   <div class="webrtc-container">
     <div class = "UIoverlay">
-      <div id = "time-display">{{ formatTime }}</div>
+      <div id = "time-display">{{ ref_formatTime }}</div>
       <div id = "temp"> {{ temp }} </div>
 
     </div>
 
     <video ref="ref_video" autoplay muted playsinline></video>
-    <canvas ref="threeCanvasRef" class="three-canvas"></canvas>
+    <canvas ref="ref_threeCanvas" class="three-canvas"></canvas>
     
-    <div v-if="!isFaceDetected" class="game-over-overlay">
-    <p>😃 {{ recognizeStr }}</p>
+    <div v-if="!ref_isFaceDetected" class="game-over-overlay">
+    <p>😃 {{ ref_recognizeText }}</p>
     </div>
     <div v-if="ref_countdown !== null" class="countdown-overlay">
       <p style="font-size: 48px; font-weight: bold;">{{ ref_countdown }}</p>
@@ -24,21 +24,21 @@
     </div>
 
           <!-- 종료 UI 오버레이 -->
-    <div v-if="failOver" class="game-over-overlay">
+    <div v-if="ref_failOver" class="game-over-overlay">
       <h1> 실패 ㅠㅠ </h1>
       <p>시간초과 되셨습니다!</p>
       <button @click="restart">다시 시작</button>
     </div>
 
-      <div v-if="capturedImage" class="captured-preview">
+      <div v-if="ref_capturedImage" class="captured-preview">
         <h3>캡처된 이미지:</h3>
-        <img :src="capturedImage" alt="Captured face" />
+        <img :src="ref_capturedImage" alt="Captured face" />
       </div>
   </div>
 
-    <div v-if="recordedVideoUrl" class="captured-preview">
+    <div v-if="ref_recordedVideoURL" class="captured-preview">
     <h3>녹화된 영상:</h3>
-    <video :src="recordedVideoUrl" controls autoplay loop></video>
+    <video :src="ref_recordedVideoURL" controls autoplay loop></video>
    </div>
 
 </template>
@@ -61,128 +61,142 @@ import {
   Group,
   Camera,
   Texture,
-  Clock,
   CylinderGeometry,
 } from 'three'
-import { uploadImage, uploadVideo } from '@/services/emojigame/upload'
 import type { ObjectInfo, GameData, EmojiState, EmojiImageInfo } from '@/modules/emojigame/types/types'
-import type { FaceExpressions, TinyFaceDetectorOptions } from 'face-api.js'
-import { deltaTime } from 'three/tsl'
+import type { FaceExpressions} from 'face-api.js'
+import { CameraManager } from '../class/CameraManager'
+import { GameUtils } from '../class/GameUtils'
+import { PlayerManager } from '../class/PlayerManager'
 
-// let THREE: typeof import('three')
 let faceapi: typeof import('face-api.js')
 
-
-
-function restart() {
-  location.reload()  // 간단하게 새로고침
-}
-
+/* ----------------------------------- */
+// 🎥 비디오/캔버스
 const ref_video = ref<HTMLVideoElement | null>(null)
-const capturedImage = ref<string| null> (null)
-const capturedImages = ref<EmojiImageInfo[]> ([])
+const ref_threeCanvas = ref<HTMLCanvasElement | null>(null)
+
+// ⏱ 시간/텍스트 관련
+const ref_formatTime = ref("00:00")
+const temp = ref()
+const ref_countdown = ref<number | null>(null)
+
+// 📷 이미지 / 영상 기록
+const ref_capturedImage = ref<string | null>(null)
+const ref_capturedImages = ref<EmojiImageInfo[]>([])
+const ref_recordedVideoURL = ref<string | null>(null)
+
+// 🎮 게임 상태
 const gameOver = ref(false)
-const failOver = ref(false)
-let stream: MediaStream | null = null
-const threeCanvasRef = ref<HTMLCanvasElement | null>(null)
-const formatTime = ref("00:00")
-const temp = ref();
-const clock =  new Clock();
-const isFaceDetected = ref(false)
-const ref_countdown =  ref<number| null>(null)
+const ref_failOver = ref(false)
+const ref_isFaceDetected = ref(false)
 
+// 🧠 UX 메시지
+const ref_recognizeText = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
 
-const recognizeStr  = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
+// 🧠 감정 매핑
+const emojiLabelList: number[] = [0, 0, 0, 3, 4, 5, 6]
 
-let renderer: WebGLRenderer
-let updateId: number
-let scene:Scene;
-let camera:Camera
-let canvas:HTMLCanvasElement
-
-let obj_agent : Mesh
-let obj_land : Mesh
-let obj_wall : Mesh
-let obj_wall2 : Mesh
-let info_wall : ObjectInfo
-let info_wall2 : ObjectInfo
-let obj_emojiface : Mesh
-let obj_emojiface2 : Mesh
-let obj_finishland : Mesh
-let obj_finishline : Mesh
-let group_wall : Group
-let group_wall2 :Group
-let group_finish : Group
-let state_emoji1 : EmojiState
-let state_emoji2 : EmojiState
-
-let tick: number = 0;
-let repeatCount: number = 0;
-let current_emotionState = -1;
-
-
-let expressdelta = 0;
-let expressions : FaceExpressions
-let dirtycheck =  false;
-let overtick = 0;
-let overId = 0;
-let overTickFrame = 120
-let elapsed = 100
-let overTime = 70
-
-//녹화 기능 테스트
-const mergeCanvas = document.createElement('canvas')
-mergeCanvas.width = 790
-mergeCanvas.height = 560
-const mergeCtx = mergeCanvas.getContext('2d')!
-
-let mediaRecorder: MediaRecorder
-let recordedChunks: Blob[] = []
-const recordedVideoUrl = ref<string | null>(null)
-
-
-const emojiLabelList :number[] = [
-  0,0,0,3,4,5,6
-]
-
-const emotionState: Map<number, string> = new Map([
+const emotionState = new Map<number, string>([
   [0, 'angry'],
   [1, 'disgusted'],
   [2, 'fearful'],
   [3, 'happy'],
   [4, 'neutral'],
   [5, 'sad'],
-  [6, 'surprised']
+  [6, 'surprised'],
 ])
 
-const emotionTexState : Map<number, number> = new Map([
-  [0, 0],//angry
-  [1, 1],//disgusted
-  [2, 2], //fearful
-  [3, 3], //happy
-  [4, 4], //neutral
-  [5, 5],//sad
-  [6, 6]  //surprise
+const emotionTexState = new Map<number, number>([
+  [0, 0], [1, 1], [2, 2], [3, 3],
+  [4, 4], [5, 5], [6, 6],
 ])
 
-const tex_emojiList : Texture[] = [];
-const gameData : GameData = {
-  mapRepeat : 3,          
-  knockBackDuration : 40, //(단위 : 프레임)
-  detectTick : 60         //(단위 : 프레임)
+// 🗺️ 게임 설정
+const gameData: GameData = {
+  mapRepeat: 3,
+  knockBackDuration: 40,
+  detectTick: 60,
 }
 
+// 🎨 텍스처 목록
+const tex_emojiList: Texture[] = []
 
+// 🎥 캔버스 (merge용)
+const mergeCanvas = document.createElement('canvas')
+const mergeCtx = mergeCanvas.getContext('2d')!
+
+// 📷 WebRTC / Media
+let stream: MediaStream | null = null
+let mediaRecorder: MediaRecorder
+let recordedChunks: Blob[] = []
+
+// 🎮 Three.js 기본 구성
+let scene: Scene
+let camera: Camera
+let renderer: WebGLRenderer
+let canvas: HTMLCanvasElement
+
+
+// 🧍‍♂️ 게임 오브젝트
+let obj_agent: Mesh
+let obj_land: Mesh
+let obj_wall: Mesh
+let obj_wall2: Mesh
+let obj_emojiface: Mesh
+let obj_emojiface2: Mesh
+let obj_finishline: Mesh
+let obj_finishland: Mesh
+
+// 🧱 그룹 오브젝트
+let group_wall: Group
+let group_wall2: Group
+let group_finish: Group
+
+// 📦 오브젝트 정보
+let info_wall: ObjectInfo
+let info_wall2: ObjectInfo
+let state_emoji1: EmojiState
+let state_emoji2: EmojiState
+
+// 🎮 게임 상태 변수
+let tick: number = 0
+let repeatCount: number = 0
+let current_emotionState = -1
+let expressdelta = 0
+let expressions: FaceExpressions
+let dirtycheck = false
+let overtick = 0
+let overId = 0
+let overTickFrame = 120
+let elapsed = 100
+let overTime = 70
+let gameStart = false
+
+// 🧍‍♂️ 에이전트 상태
+let isKnockback = false
+let agentCameraDistance = 15
+let updateId = 0
+let cameraManager : CameraManager
+let playerManager : PlayerManager
+/* -----------------------------------*/
+
+
+function restart() {
+  location.reload()  // 간단하게 새로고침
+}
 
 
 function setscene(): void{
   scene = new Scene()
   camera = new PerspectiveCamera(60, 790 / 560, 0.1, 1000)
-  canvas = threeCanvasRef.value!
+  canvas = ref_threeCanvas.value!
   renderer = new WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
   renderer.setSize(790, 560)
   renderer.setPixelRatio(window.devicePixelRatio)
   renderer.shadowMap.enabled = true
+
+  cameraManager =  new CameraManager(camera);
 }
 
 
@@ -296,7 +310,6 @@ function awake(): void{
     emojistate : state2,
     emojiStr : emotionState.get(state2)!
   }
-
   scene.add(obj_agent)
   scene.add(obj_land)
   scene.add(group_wall)
@@ -336,17 +349,31 @@ onMounted(async () => {
   awake();      
   initializePosition();
   initializeLight();
+  cameraSetting();
   //onMounted 내 추가
+  playerManager = new PlayerManager(obj_agent);
+  playerManager.speed = -11
+  playerManager.knockbackTime = 0.8;
+  playerManager.knockbackSpeed = 6;
+
 }
+
 )
+function cameraSetting(){
+    cameraManager.isLookAt = true;
+    cameraManager.followTarget = obj_agent;
+    cameraManager.followOffset = new Vector3(3, 5, agentCameraDistance)
+    cameraManager.lookOffset =  new Vector3(-10, 0, 0);
+}
+
 
 async function GameOver(){
   overtick++;
  // console.log(" finish : " + overtick)
   if(overtick > overTickFrame){
     StopRecording();
-    await uploadCapturedImages()
-    await uploadRecordedVideo()
+    // await uploadref_capturedImages()
+    // await uploadRecordedVideo()
     cancelAnimationFrame(overId);
     cancelAnimationFrame(updateId)
       console.log(" finish!! : " )
@@ -355,7 +382,6 @@ async function GameOver(){
   overId = requestAnimationFrame(GameOver)
 }
 
-let gameStart = false;
 const detect = async () => {
   if(expressdelta < gameData.detectTick){
      expressdelta ++
@@ -372,23 +398,21 @@ const detect = async () => {
       expressions = result.expressions
       dirtycheck = true;
 
-      if(!isFaceDetected.value && !gameStart){
-        isFaceDetected.value = true
+      if(!ref_isFaceDetected.value && !gameStart){
+        ref_isFaceDetected.value = true
         gameStart = true
         console.log('얼굴 감지 됨!')
         startCountdown()
       }
-      else if(!isFaceDetected.value){
-        isFaceDetected.value = true
+      else if(!ref_isFaceDetected.value){
+        ref_isFaceDetected.value = true
       }
     }
     else{
-      isFaceDetected.value = false;
-      recognizeStr.value = "어디 가셨나요??? 빨리 돌아와~~~!!"
+      ref_isFaceDetected.value = false;
+      ref_recognizeText.value = "어디 가셨나요??? 빨리 돌아와~~~!!"
       console.log("어디갓노??")
     }
-
-
     expressdelta = 0
   }
   requestAnimationFrame(detect)
@@ -428,37 +452,30 @@ function startGameLoop(){
 
     mediaRecorder.onstop = () => {
       const blob = new Blob(recordedChunks, { type: 'video/webm' })
-      recordedVideoUrl.value = URL.createObjectURL(blob)
+      ref_recordedVideoURL.value = URL.createObjectURL(blob)
     }
 
     mediaRecorder.start()
   }
 
   startRecording()
-
-  let knockbackTimer = 0;
-  let isKnockback = false;
-  let agentSpeed = 9
-  let agentCameraDistance = 15
-  let agentKnockbackSpeed = 4
   camera.position.x = 4
   
 
   // 4. 애니메이션 루프
   const update = () => {
-    const clock_delta = clock.getDelta();
+    GameUtils.timeDirtyChcek = true;
 
-
-    if(elapsed <= 1 && !gameOver.value && !failOver.value){
+    if(elapsed <= 1 && !gameOver.value && !ref_failOver.value){
       cancelAnimationFrame(updateId)
       StopRecording()
       //gameOver.value  = true;
-      failOver.value = true;
+      ref_failOver.value = true;
       return;
     }
-1
-    cameraMove(agentCameraDistance);
-    if(!gameOver.value && !failOver.value){
+
+    cameraManager.following();
+    if(!gameOver.value && !ref_failOver.value){
       updateTime();
     }
 
@@ -477,27 +494,16 @@ function startGameLoop(){
     const offset = 20
 
     
-    if(!isKnockback && repeatCount % 2== 0) {
-      isKnockback = collisionTest(box_agent, box_wall, group_wall, info_wall, obj_emojiface, offset, isKnockback, state_emoji1);
+    if(!playerManager.isKnockback && repeatCount % 2== 0) {
+      playerManager.isKnockback = collisionTest(box_agent, box_wall, group_wall, info_wall, obj_emojiface, offset, isKnockback, state_emoji1);
     }
-    else if(!isKnockback && repeatCount % 2 == 1) {
-      isKnockback = collisionTest(box_agent, box_wall2, group_wall2, info_wall2, obj_emojiface2, offset, isKnockback, state_emoji2);
+    else if(!playerManager.isKnockback && repeatCount % 2 == 1) {
+      playerManager.isKnockback = collisionTest(box_agent, box_wall2, group_wall2, info_wall2, obj_emojiface2, offset, isKnockback, state_emoji2);
     }
     
+    playerManager.update();
 
-    //knockbackTest
-    if(isKnockback && knockbackTimer < gameData.knockBackDuration){
-      knockbackTimer++;
-      obj_agent.position.z += agentKnockbackSpeed * clock_delta;
-    }
-    else if(isKnockback && knockbackTimer >= gameData.knockBackDuration){
-      knockbackTimer = 0;
-      isKnockback = false;
-    }
-    else{
-      obj_agent.position.z-= agentSpeed * clock_delta;
-    }
-    console.log(clock_delta)
+    
     if(!info_wall.isActive){
       group_finish.position.z = obj_land.position.z - 20
       group_finish.position.y = -4.5
@@ -506,7 +512,7 @@ function startGameLoop(){
 
     if(obj_agent.position.z < group_finish.position.z && !gameOver.value){
         console.log("end the game")
-        agentSpeed = 0;
+        playerManager.stop();
         temp.value = "dd";
         // StopRecording();
         gameOver.value = true
@@ -557,19 +563,14 @@ function initializePosition(){
   obj_emojiface.position.z = obj_wall.position.z + 2;
   obj_emojiface2.position.y = 4
   obj_emojiface2.position.z = obj_wall2.position.z + 2;
-
-
   group_finish.position.y = 100
   group_finish.position.z  = 100
 }
 
 
 function updateTime(){
-  elapsed = overTime - clock.getElapsedTime()
-  const minutes = Math.floor(elapsed / 60)
-  const seconds = Math.floor(elapsed % 60)
-  formatTime.value = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-  //temp.value = elapsed
+  var typeTime = GameUtils.updateTime(overTime);
+  ref_formatTime.value = `${String(typeTime.minute).padStart(2, '0')}:${String(typeTime.second).padStart(2, '0')}`
 }
 
 
@@ -578,17 +579,6 @@ function initializeLight(){
   dlight.position.set(0,10,10)
   scene.add(dlight);
 }
-
-
-function cameraMove(agentSpeed : number){
-    //velocity
-    camera.position.z = obj_agent.position.z + agentSpeed
-    camera.position.y = obj_agent.position.y + 5
-    const lookposition : Vector3 = obj_agent.position.clone();
-    lookposition.x -= 10
-    camera.lookAt(lookposition)
-}
-
 
 function getCurrentEmotion(){
     let max = -1;
@@ -620,9 +610,9 @@ function collisionTest(box_temp_agent:Box3, box_temp_wall:Box3, group_temp_wall:
     if(state_temp_emoji.emojistate == current_emotionState){
           if(ref_video.value){
             let ImageInfo : EmojiImageInfo = cropImage(state_temp_emoji);
-            capturedImage.value = ImageInfo.image
-            capturedImages.value.push(ImageInfo)
-            console.log("캡처 완료:", capturedImage.value) // ✅ 출력 확인
+            ref_capturedImage.value = ImageInfo.image
+            ref_capturedImages.value.push(ImageInfo)
+            console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
           }
 
           if(repeatCount < gameData.mapRepeat*2 - 2){
@@ -713,26 +703,26 @@ function makeObjectInfo(obj : Mesh) : ObjectInfo{
 
 
 
-async function uploadCapturedImages() {
-  for (const imageInfo of capturedImages.value) {
-    try {
-      const res = await uploadImage(imageInfo)
-      console.log('이미지 업로드 성공:', res.data)
-    } catch (err) {
-      console.error('이미지 업로드 실패:', err)
-    }
-  }
-}
+// async function uploadref_capturedImages() {
+//   for (const imageInfo of ref_capturedImages.value) {
+//     try {
+//       const res = await uploadImage(imageInfo)
+//       console.log('이미지 업로드 성공:', res.data)
+//     } catch (err) {
+//       console.error('이미지 업로드 실패:', err)
+//     }
+//   }
+// }
 
-async function uploadRecordedVideo() {
-  if (!recordedVideoUrl.value) return
-  try {
-    const res = await uploadVideo(recordedVideoUrl.value)
-    console.log('영상 업로드 성공:', res.data)
-  } catch (err) {
-    console.error('영상 업로드 실패:', err)
-  }
-}
+// async function uploadRecordedVideo() {
+//   if (!ref_recordedVideoURL.value) return
+//   try {
+//     const res = await uploadVideo(ref_recordedVideoURL.value)
+//     console.log('영상 업로드 성공:', res.data)
+//   } catch (err) {
+//     console.error('영상 업로드 실패:', err)
+//   }
+// }
 
 
 
