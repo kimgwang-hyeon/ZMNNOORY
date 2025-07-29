@@ -1,10 +1,10 @@
-import type { Mesh, Vector3 } from "three";
+import { Box3, type Mesh, type Vector3 } from "three";
 import { LifeCycle } from "./LifeCycle";
 import { GameUtils } from "./GameUtils";
 
 export class PlayerManager extends LifeCycle{
     
-    private _obj_player : Mesh
+     _obj_player : Mesh
     //넉백 중인지 (넉백 가능 여부가 아님)
     private _is_knockback : boolean = false;
     //넉백 시간
@@ -17,6 +17,8 @@ export class PlayerManager extends LifeCycle{
     private _speed : number = 0;
     //플레이어의 forward vector
     private _forward : Vector3 = GameUtils.forward;
+    //현재 플레이어의 이모지 상태
+    emojiState : number = -1;
 
 
     constructor(obj_player:Mesh){
@@ -58,6 +60,13 @@ export class PlayerManager extends LifeCycle{
         }       
      }
 
+     initializePlayer(){
+        this.speed = -11
+        this.knockbackTime = 0.8;
+        this.knockbackSpeed = 6;
+    
+     }
+
     moveAgent() : void{
        const vec_forward = this._forward.clone();
        this._obj_player.position.add(vec_forward.multiplyScalar(this._speed * GameUtils.deltaTime));
@@ -70,7 +79,7 @@ export class PlayerManager extends LifeCycle{
 
     knockback() : void{
         this._time_elapsed_knockback+= GameUtils.deltaTime;
-        console.log("knockback : " + this._time_elapsed_knockback + " " + this._knockbackTime)
+         //console.log("knockback : " + this._time_elapsed_knockback + " " + this._knockbackTime)
 
         if(this._time_elapsed_knockback < this._knockbackTime){
             const vec_forward = this._forward.clone();
@@ -80,6 +89,16 @@ export class PlayerManager extends LifeCycle{
             this._time_elapsed_knockback = 0;
             this._is_knockback = false;
         }
+    }
+
+    isCollision(box_other:Box3):boolean{
+        const box_agent = new Box3().setFromObject(this._obj_player)
+        if(!this._is_knockback && box_agent.intersectsBox(box_other)){
+            return true;
+        }
+
+        else
+            return false;
     }
 
 

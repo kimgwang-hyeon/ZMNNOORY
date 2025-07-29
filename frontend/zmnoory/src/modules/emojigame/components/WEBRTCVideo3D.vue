@@ -50,24 +50,17 @@ import {
   Scene,
   PerspectiveCamera,
   WebGLRenderer,
-  DirectionalLight,
-  TextureLoader,
-  Mesh,
-  BoxGeometry,
-  CircleGeometry,
-  MeshStandardMaterial,
-  Vector3,
   Box3,
-  Group,
   Camera,
-  Texture,
-  CylinderGeometry,
 } from 'three'
-import type { ObjectInfo, GameData, EmojiState, EmojiImageInfo } from '@/modules/emojigame/types/types'
+import type {  GameData, EmojiState, EmojiImageInfo, State_Current } from '@/modules/emojigame/types/Types'
 import type { FaceExpressions} from 'face-api.js'
 import { CameraManager } from '../class/CameraManager'
 import { GameUtils } from '../class/GameUtils'
 import { PlayerManager } from '../class/PlayerManager'
+import { GameManager } from '../class/GameManager'
+import { SceneManager } from '../class/SceneManager'
+import { EmojiManager} from '../class/EmojiManager'
 
 let faceapi: typeof import('face-api.js')
 
@@ -94,34 +87,6 @@ const ref_isFaceDetected = ref(false)
 // 🧠 UX 메시지
 const ref_recognizeText = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
 
-// 🧠 감정 매핑
-const emojiLabelList: number[] = [0, 0, 0, 3, 4, 5, 6]
-
-const emotionState = new Map<number, string>([
-  [0, 'angry'],
-  [1, 'disgusted'],
-  [2, 'fearful'],
-  [3, 'happy'],
-  [4, 'neutral'],
-  [5, 'sad'],
-  [6, 'surprised'],
-])
-
-const emotionTexState = new Map<number, number>([
-  [0, 0], [1, 1], [2, 2], [3, 3],
-  [4, 4], [5, 5], [6, 6],
-])
-
-// 🗺️ 게임 설정
-const gameData: GameData = {
-  mapRepeat: 3,
-  knockBackDuration: 40,
-  detectTick: 60,
-}
-
-// 🎨 텍스처 목록
-const tex_emojiList: Texture[] = []
-
 // 🎥 캔버스 (merge용)
 const mergeCanvas = document.createElement('canvas')
 const mergeCtx = mergeCanvas.getContext('2d')!
@@ -132,37 +97,14 @@ let mediaRecorder: MediaRecorder
 let recordedChunks: Blob[] = []
 
 // 🎮 Three.js 기본 구성
-let scene: Scene
 let camera: Camera
 let renderer: WebGLRenderer
 let canvas: HTMLCanvasElement
 
 
-// 🧍‍♂️ 게임 오브젝트
-let obj_agent: Mesh
-let obj_land: Mesh
-let obj_wall: Mesh
-let obj_wall2: Mesh
-let obj_emojiface: Mesh
-let obj_emojiface2: Mesh
-let obj_finishline: Mesh
-let obj_finishland: Mesh
-
-// 🧱 그룹 오브젝트
-let group_wall: Group
-let group_wall2: Group
-let group_finish: Group
-
-// 📦 오브젝트 정보
-let info_wall: ObjectInfo
-let info_wall2: ObjectInfo
-let state_emoji1: EmojiState
-let state_emoji2: EmojiState
-
 // 🎮 게임 상태 변수
 let tick: number = 0
 let repeatCount: number = 0
-let current_emotionState = -1
 let expressdelta = 0
 let expressions: FaceExpressions
 let dirtycheck = false
@@ -174,19 +116,19 @@ let overTime = 70
 let gameStart = false
 
 // 🧍‍♂️ 에이전트 상태
-let isKnockback = false
-let agentCameraDistance = 15
 let updateId = 0
 let cameraManager : CameraManager
 let playerManager : PlayerManager
+let sceneManager :SceneManager;
+let emojiManager : EmojiManager;
+let gameManager : GameManager;
 /* -----------------------------------*/
-
 
 function restart() {
   location.reload()  // 간단하게 새로고침
 }
 
-
+let scene: Scene
 function setscene(): void{
   scene = new Scene()
   camera = new PerspectiveCamera(60, 790 / 560, 0.1, 1000)
@@ -195,126 +137,39 @@ function setscene(): void{
   renderer.setSize(790, 560)
   renderer.setPixelRatio(window.devicePixelRatio)
   renderer.shadowMap.enabled = true
-
-  cameraManager =  new CameraManager(camera);
 }
 
 
+
 function awake(): void{
-  const tex_emoji = new TextureLoader().load('/textures/tex_emoji.png')
-  const tex_wood = new TextureLoader().load('/textures/tex_wood.jpg')
-  const tex_road = new TextureLoader().load('/textures/tex_road.png')
-  const tex_normal_road = new TextureLoader().load('/textures/tex_normal_road.png')
-  const tex_emojiatlas =  new TextureLoader().load('/textures/tex_emoji_atlas.png')
-  const tex_finishline = new TextureLoader().load('textures/tex_finishline.jpg')
-  const tex_wall = new TextureLoader().load('textures/tex_wall.png')
-  const tex_normal_wall = new TextureLoader().load('textures/tex_normal_wall.png')
-  
-  const cols = 7
-  const rows = 1
-  const baseWidth = 1 / cols
-  const baseHeight = 1 / rows
-  const margin = 0.002  // 좌우 여백 (UV 기준, 약 0.2%씩 안쪽에서 자름)
+  sceneManager = new SceneManager(scene, 2);
+  emojiManager = new EmojiManager(sceneManager.list_obj_emojiface);
+  cameraManager =  new CameraManager(camera, 15);
+  playerManager = new PlayerManager(sceneManager.obj_agent);
 
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const tex = tex_emojiatlas.clone()
 
-      tex.repeat.set(baseWidth - margin * 2, baseHeight)
-      tex.offset.set(x * baseWidth + margin, 1 - (y + 1) * baseHeight)
 
-      tex.needsUpdate = true
-      tex_emojiList.push(tex)
-    }
+  const list_States :State_Current[] = [];
+  for(let i=0; i<sceneManager.wallCount; ++i){
+      list_States.push({
+        current_group : sceneManager.list_obj_group_wall[i] ,
+        current_info : sceneManager.list_obj_wallinfo[i],
+        current_state_emoji: emojiManager.list_emoji_state[i],
+        current_wall:sceneManager.list_obj_wall[i]
+      })
   }
 
-  const geo_land = new BoxGeometry(6, 0.1, 40);
-  const geo_agent = new CylinderGeometry(1.5, 1.5, 1, 32)
-  const geo_wall = new BoxGeometry(6, 10, 2);
-  const geo_emojiFace = new CircleGeometry(1,32);
-  const geo_finishline = new BoxGeometry(10, 0.1, 2);
-  const geo_finishland = new BoxGeometry(10, 0.2, 20);
-
-  const mat_wall = new MeshStandardMaterial({ 
-    map:tex_wall,
-    normalMap:tex_normal_wall,
-    roughness : 1.0 
-  })
-  const mat_agent  =new MeshStandardMaterial({
-    map:tex_emoji
-  })
-  const mat_emoji = new MeshStandardMaterial({
-    map:tex_emojiList[0],
-    transparent: true,
-  })
-  const mat_wood = new MeshStandardMaterial({
-    map : tex_wood
-  })
-  const mat_finishline = new MeshStandardMaterial({
-    map : tex_finishline
-  })
-
-  const mat_road = new MeshStandardMaterial({
-    map : tex_road,
-    normalMap : tex_normal_road,
-  })
-
-
-  
-  obj_agent = new Mesh(geo_agent, mat_agent);
-  let poss = obj_agent.position.clone()
-  poss.y = 10
-  obj_agent.lookAt(poss)
-  obj_agent.rotateY(1.55)
-  obj_land =  new Mesh(geo_land, mat_road);
-
-  obj_wall = new Mesh(geo_wall, mat_wall);
-  obj_wall2 = obj_wall.clone();
-
-  obj_emojiface = new Mesh(geo_emojiFace, mat_emoji);
-  obj_emojiface2 = obj_emojiface.clone();
-  obj_emojiface2.material = mat_emoji.clone();
-
-  
-  obj_finishline = new Mesh(geo_finishline, mat_finishline);
-  obj_finishland = new Mesh(geo_finishland, mat_wood);
-  
-  group_wall = new Group();
-  group_wall.add(obj_wall)
-  group_wall.add(obj_emojiface)
-  
-  group_wall2 = new Group();
-  group_wall2.add(obj_wall2)
-  group_wall2.add(obj_emojiface2)
-
-  group_finish = new Group();
-  group_finish.add(obj_finishland);
-  group_finish.add(obj_finishline);
-
-
-  let state = randomizeEmojiTexture(obj_emojiface);
-  let state2 = randomizeEmojiTexture(obj_emojiface2);
-
-  info_wall = makeObjectInfo(obj_wall);
-  state_emoji1 = {
-      emojiObj : obj_emojiface,
-      emojiobjID : obj_emojiface.id,
-      emojistate : state,
-      emojiStr : emotionState.get(state)!
+  const gameData: GameData = {
+    mapRepeat: 3,
+    knockBackDuration: 40,
+    detectTick: 60,
   }
+  gameManager = new GameManager(gameData, sceneManager.obj_land, list_States);
 
-  info_wall2 = makeObjectInfo(obj_wall2);
-  state_emoji2 = {
-    emojiObj : obj_emojiface2,
-    emojiobjID : obj_emojiface2.id,
-    emojistate : state2,
-    emojiStr : emotionState.get(state2)!
-  }
-  scene.add(obj_agent)
-  scene.add(obj_land)
-  scene.add(group_wall)
-  scene.add(group_wall2)
-  scene.add(group_finish)
+
+  gameManager.state_current = gameManager._list_States[0];
+  cameraManager.initializeCamera(sceneManager.obj_agent);
+  playerManager.initializePlayer();
 }
 
 
@@ -333,7 +188,7 @@ onMounted(async () => {
 
       // 2. 웹캠 스트리밍
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480 },
+        video: { width: 790, height: 560 },
         audio: true,
           }
       )
@@ -346,34 +201,14 @@ onMounted(async () => {
 
   //초기화 작업
   setscene();   
-  awake();      
-  initializePosition();
-  initializeLight();
-  cameraSetting();
-  //onMounted 내 추가
-  playerManager = new PlayerManager(obj_agent);
-  playerManager.speed = -11
-  playerManager.knockbackTime = 0.8;
-  playerManager.knockbackSpeed = 6;
-
+  awake();    
 }
-
 )
-function cameraSetting(){
-    cameraManager.isLookAt = true;
-    cameraManager.followTarget = obj_agent;
-    cameraManager.followOffset = new Vector3(3, 5, agentCameraDistance)
-    cameraManager.lookOffset =  new Vector3(-10, 0, 0);
-}
-
 
 async function GameOver(){
   overtick++;
- // console.log(" finish : " + overtick)
   if(overtick > overTickFrame){
     StopRecording();
-    // await uploadref_capturedImages()
-    // await uploadRecordedVideo()
     cancelAnimationFrame(overId);
     cancelAnimationFrame(updateId)
       console.log(" finish!! : " )
@@ -383,7 +218,7 @@ async function GameOver(){
 }
 
 const detect = async () => {
-  if(expressdelta < gameData.detectTick){
+  if(expressdelta < gameManager._gameData.detectTick){
      expressdelta ++
   } 
   else{
@@ -445,7 +280,7 @@ function startGameLoop(){
     }
 
     mediaRecorder = new MediaRecorder(videoStream, { mimeType: 'video/webm' })
-
+    
     mediaRecorder.ondataavailable = (e) => {
       if (e.data.size > 0) recordedChunks.push(e.data)
     }
@@ -460,11 +295,12 @@ function startGameLoop(){
 
   startRecording()
   camera.position.x = 4
-  
 
   // 4. 애니메이션 루프
   const update = () => {
+    const current_state : State_Current =  gameManager.state_current;
     GameUtils.timeDirtyChcek = true;
+    
 
     if(elapsed <= 1 && !gameOver.value && !ref_failOver.value){
       cancelAnimationFrame(updateId)
@@ -480,48 +316,72 @@ function startGameLoop(){
     }
 
     //emotion change
-    let flag =getCurrentEmotion();
+    let flag = emojiManager.getCurrentEmotion(expressions,dirtycheck);
+    console.log("flag " + flag + " " + EmojiManager.map_emotion_state.get(flag));
     if(flag != -1){
-      current_emotionState = flag;
-      let idx = emotionTexState.get(current_emotionState)!
-      console.log("emtion change!!!!!!! " + flag + " " + idx)
-      changeTexture(obj_agent, tex_emojiList[idx]);
+      emojiManager.current_emotionState = flag;
+      let idx = EmojiManager.map_emotion_text_state.get(emojiManager.current_emotionState)!
+      GameUtils.changeTexture(playerManager._obj_player,EmojiManager.list_tex_emoji[idx]);
+
     }
 
-    const box_agent = new Box3().setFromObject(obj_agent)
-    const box_wall = new Box3().setFromObject(obj_wall)
-    const box_wall2 = new Box3().setFromObject(obj_wall2)
-    const offset = 20
+    let isCollision =  playerManager.isCollision(new Box3().setFromObject(current_state.current_wall));
+    
+    if(isCollision &&  gameManager.state_current.current_state_emoji.emojistate == emojiManager.current_emotionState){
+        //성공 후 통과
+          //image crop
+          if(ref_video.value){
+            let ImageInfo : EmojiImageInfo = cropImage(current_state.current_state_emoji);
+              showCropImage(ImageInfo);
+              console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
+          }
 
-    
-    if(!playerManager.isKnockback && repeatCount % 2== 0) {
-      playerManager.isKnockback = collisionTest(box_agent, box_wall, group_wall, info_wall, obj_emojiface, offset, isKnockback, state_emoji1);
+          //wall 이동
+          if(repeatCount < gameManager._gameData.mapRepeat*2 - 2){
+            const offset = 20;
+            GameManager.offsetWall(current_state.current_group, sceneManager.obj_land, offset)
+            const state = EmojiManager.randomizeEmojiTexture(current_state.current_state_emoji.emojiObj)
+            current_state.current_state_emoji.emojistate = state
+            current_state.current_state_emoji.emojiStr = EmojiManager.map_emotion_state.get(state)!
+            repeatCount++;
+          }
+          //종료조건에 가까워 지는 경우 오브젝트를 삭제시켜서 최적화시키기
+          else{
+            sceneManager._scene.remove(current_state.current_group)
+            current_state.current_info.isActive = false;
+          }
+
+          gameManager.changeCurrentState();
     }
-    else if(!playerManager.isKnockback && repeatCount % 2 == 1) {
-      playerManager.isKnockback = collisionTest(box_agent, box_wall2, group_wall2, info_wall2, obj_emojiface2, offset, isKnockback, state_emoji2);
+
+    else if(isCollision){
+      //실패 후 넉백
+        playerManager.isKnockback = true;
     }
-    
+
     playerManager.update();
-
     
-    if(!info_wall.isActive){
-      group_finish.position.z = obj_land.position.z - 20
-      group_finish.position.y = -4.5
-      obj_finishline.position.z = obj_finishland.position.z + 5
-      obj_finishline.position.y = obj_finishland.position.y + 0.125
+    
+    if(!current_state.current_info.isActive){
+        sceneManager.group_finish.position.z = sceneManager.obj_land.position.z - 20
+        sceneManager.group_finish.position.y = -4.5
+        sceneManager.obj_finishline.position.z = sceneManager.obj_finishland.position.z + 5
+        sceneManager.obj_finishline.position.y = sceneManager.obj_finishland.position.y + 0.125
 
-    if(obj_agent.position.z < group_finish.position.z && !gameOver.value){
-        console.log("end the game")
-        playerManager.stop();
-        temp.value = "dd";
-        // StopRecording();
-        gameOver.value = true
-        GameOver();
-        //return;
-      }
+      if(sceneManager.obj_agent.position.z < sceneManager.group_finish.position.z && !gameOver.value){
+          console.log("end the game")
+          playerManager.stop();
+          temp.value = "dd";
+          // StopRecording();
+          gameOver.value = true
+          GameOver();
+          //return;
+        }
     }
+
+
     tick ++;
-    renderer.render(scene, camera)
+    renderer.render(sceneManager._scene, camera)
 
     //녹화 테스트
     // 얼굴 영상 + js 캔버스를 mergeCanvas에 합성
@@ -553,19 +413,6 @@ function StopRecording(){
   }
 }
 
-function initializePosition(){
-  obj_agent.position.z = 5
-  camera.position.z = obj_agent.position.z 
-  obj_land.position.y = -5
-  obj_wall.position.z = 0
-  obj_wall2.position.z = -10
-  obj_emojiface.position.y = 4
-  obj_emojiface.position.z = obj_wall.position.z + 2;
-  obj_emojiface2.position.y = 4
-  obj_emojiface2.position.z = obj_wall2.position.z + 2;
-  group_finish.position.y = 100
-  group_finish.position.z  = 100
-}
 
 
 function updateTime(){
@@ -574,66 +421,10 @@ function updateTime(){
 }
 
 
-function initializeLight(){
-  const dlight = new DirectionalLight(0xffffff, 4)
-  dlight.position.set(0,10,10)
-  scene.add(dlight);
-}
-
-function getCurrentEmotion(){
-    let max = -1;
-    let maxidx = -1;
-      
-    if(dirtycheck){
-        const arr:number[] = [expressions.angry, expressions.disgusted, expressions.fearful, expressions.happy, expressions.neutral, expressions.sad, expressions.surprised]
-        for(let i=0; i<arr.length; i++){
-          if(max<arr[i]){
-            max = arr[i];
-            maxidx = i;
-          }
-        }
-      console.log(emotionState.get(maxidx) + " " + max + " " + maxidx);
-      current_emotionState = maxidx;
-      dirtycheck  = false;
-    }
-
-    return maxidx;
-}
-
-
-function collisionTest(box_temp_agent:Box3, box_temp_wall:Box3, group_temp_wall:Group, info_temp_wall:ObjectInfo, obj_temp_emojiface : Mesh, offset:number, isKnockback : boolean, state_temp_emoji : EmojiState) : boolean {
-   let isCollision =  false;  
-
-   if (!isKnockback && info_temp_wall.isActive == true && box_temp_agent.intersectsBox(box_temp_wall)) {
-      console.log("현재 상태1 :" + current_emotionState + ", 정답 상태 : " + state_emoji1.emojistate + ", id : " + state_emoji1.emojiobjID)
-      console.log("현재 상태 : " + emotionState.get(current_emotionState) + " " + "정답 상태 " + state_emoji1.emojiStr)
-    if(state_temp_emoji.emojistate == current_emotionState){
-          if(ref_video.value){
-            let ImageInfo : EmojiImageInfo = cropImage(state_temp_emoji);
-            ref_capturedImage.value = ImageInfo.image
-            ref_capturedImages.value.push(ImageInfo)
-            console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
-          }
-
-          if(repeatCount < gameData.mapRepeat*2 - 2){
-            offsetWall(group_temp_wall, offset)
-            const state = randomizeEmojiTexture(obj_temp_emojiface)
-            state_temp_emoji.emojistate = state
-            state_temp_emoji.emojiStr = emotionState.get(state)!
-          }
-          else{
-            scene.remove(group_temp_wall)
-            info_temp_wall.isActive = false;
-          }
-          repeatCount++;
-      }
-
-      else {
-        isCollision = true;
-      }
-    }
-    //console.log("knockback? " + isCollision)
-    return isCollision;
+function showCropImage(info_image: EmojiImageInfo){
+        ref_capturedImage.value = info_image.image
+      ref_capturedImages.value.push(info_image)
+      console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
 }
 
 function cropImage(temp_state_emoji : EmojiState) : EmojiImageInfo{
@@ -663,44 +454,6 @@ function cropImage(temp_state_emoji : EmojiState) : EmojiImageInfo{
     imageName : temp_state_emoji.emojiStr + repeatCount
   }
 }
-
-
-function offsetWall(wall : Group ,offset:number){
-    wall.position.z = wall.position.z - 20;
-    obj_land.position.z -= offset/2
-}
-
-/// 
-function randomizeEmojiTexture(obj_temp_emoji:Mesh) : number{
-    let idx :number =  Math.floor(Math.random() * emojiLabelList.length)
-    changeTexture(obj_temp_emoji, tex_emojiList[idx]);
-
-    let label = emojiLabelList[idx];
-    console.log("random emoji! " + obj_temp_emoji.id + " " + "emojiidx : " + idx  + " label :  " + label + " " + emotionState.get(label));
-    return label;
-}
-
-function changeTexture(obj : Mesh, tex : Texture){
-  const material  = obj.material as MeshStandardMaterial
-  material.map = tex;
-  material.needsUpdate = true;
-}
-
-
-function makeObjectInfo(obj : Mesh) : ObjectInfo{
-  const geo_tempwall = obj.geometry as BoxGeometry
-  const { width, height, depth }  = geo_tempwall.parameters
-  const size_tempwall =  new Vector3(width, height, depth)
-
-  return {
-    object : obj,
-    velocity : new Vector3(0,0,0),
-    size : size_tempwall,
-    scale : obj.scale.clone(),
-    isActive : true,
-  }
-}
-
 
 
 // async function uploadref_capturedImages() {

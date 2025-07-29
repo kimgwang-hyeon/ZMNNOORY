@@ -1,7 +1,6 @@
 import type { Camera, Mesh } from "three";
 import {  Vector3 } from "three";
 import { LifeCycle } from "./LifeCycle";
-import { GameUtils } from "./GameUtils";
 
 
 export class CameraManager extends LifeCycle {
@@ -12,14 +11,16 @@ export class CameraManager extends LifeCycle {
     private _isLookAt : boolean = false;
     private _followOffset : Vector3;
     private _lookOffset : Vector3;
+    private _followDistance : number = 15
 
     //private _clock  :Clock;
 
-    constructor(camera : Camera){
+    constructor(camera : Camera, followDistance : number){
         super();
         this._camera = camera
         this._followOffset = new Vector3(0,0,0);
         this._lookOffset =  new Vector3(0,0,0);
+        this._followDistance = followDistance
         //this._clock = new Clock();
     }
 
@@ -60,7 +61,16 @@ export class CameraManager extends LifeCycle {
             this._camera.lookAt(lookPosition);
         }
 
-        console.log("time : " + GameUtils.deltaTime);
+        //console.log("time : " + GameUtils.deltaTime);
+    }
+
+    public initializeCamera(target_agent :Mesh){
+        console.log(target_agent)
+        this.isLookAt = true;
+        this.followTarget = target_agent;
+        this.followOffset = new Vector3(3, 5, this._followDistance)
+        this.lookOffset =  new Vector3(-10, 0, 0);
+        this._camera.position.z = target_agent.position.z
     }
     
     

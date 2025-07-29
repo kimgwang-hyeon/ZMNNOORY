@@ -1,5 +1,5 @@
 import { Clock, Mesh, MeshStandardMaterial, Texture, Vector3 } from 'three'
-import type { Type_FormatTime } from '../types/types';
+import type { Type_FormatTime } from '../types/Types';
 
 export class GameUtils{
 
@@ -22,6 +22,7 @@ export class GameUtils{
     }
 
     static changeTexture(obj : Mesh, tex : Texture){
+        //console.log("change! tex! " + obj.name)
         const material  = obj.material as MeshStandardMaterial
         material.map = tex;
         material.needsUpdate = true;

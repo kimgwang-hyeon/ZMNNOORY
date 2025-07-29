@@ -1,6 +1,6 @@
 
 
-export abstract class LifeCycle {
+export abstract class LifeCycle{
 
     static lifeCycleList : LifeCycle[] = [];
 
@@ -11,4 +11,6 @@ export abstract class LifeCycle {
 
     update() : void{
     }
+
+
 }
