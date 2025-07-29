@@ -1,13 +1,8 @@
-<!-- [FILEPATH] src/modules/games/views/GameListView.vue -->
 <template>
   <div class="games-page">
     <AppHeader />
 
     <main class="container">
-      <!-- <h1 v-if="difficultyLabel" class="page-title">
-      {{ difficultyLabel }}
-      </h1> -->
-
       <GameFilterBar
         v-model:keyword="filters.keyword"
         v-model:difficulty="filters.difficulty"
@@ -29,7 +24,8 @@ import GameCard from '../components/GameCard.vue'
 
 import { ref, computed, onMounted } from 'vue'
 import { fetchGames, type Game } from '@/services/games'
-import { DIFFICULTIES } from '@/constants/games'
+// 32번째 줄: 이 import를 삭제합니다.
+// import { DIFFICULTIES } from '@/constants/games' // <-- 이 줄을 완전히 삭제
 
 const games = ref<Game[]>([])
 const filters = ref({
@@ -38,9 +34,11 @@ const filters = ref({
   reward: null as string | null
 })
 
-const difficultyLabel = computed(
-  () => DIFFICULTIES.find(d => d.value === filters.value.difficulty)?.label
-)
+// 'difficultyLabel'이 현재 템플릿에서 사용되지 않으므로, TS6133 오류 방지를 위해 임시로 주석 처리합니다.
+// 나중에 템플릿에서 이 값을 사용할 때 주석을 해제하세요.
+// const difficultyLabel = computed(
+//   () => DIFFICULTIES.find(d => d.value === filters.value.difficulty)?.label // DIFFICULTIES가 이제는 undefined가 될 것이므로 이 줄은 의미가 없으나, 주석처리 되어 있으니 문제 없음
+// )
 
 async function loadGames() {
   games.value = await fetchGames({
@@ -77,7 +75,6 @@ onMounted(loadGames)
 
 <style scoped>
 .games-page {
-
   min-height: 100vh;
   display: flex;
   flex-direction: column;
