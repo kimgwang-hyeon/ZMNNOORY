@@ -86,7 +86,7 @@
 
 
 <script setup lang="ts">
-  import { ref, computed, nextTick } from 'vue'
+  import { ref, computed } from 'vue'
   import Dropdown from './Dropdown.vue'
   import RangeDropDown from './RangeDropdown.vue'
 

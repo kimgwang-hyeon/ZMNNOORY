@@ -26,340 +26,373 @@
 </template>
 <script setup lang="ts">
     import MainLayout from '@/layouts/MainLayout.vue'
-    import money from '@/assets/money.svg'
     import SearchView from '@/common/components/shared/SearchView.vue'
     import ProductCard from '@/common/components/shared/ProductCard.vue'
     import { ref } from 'vue'
 
-    // Unsplash의 음식 랜덤 이미지를 사용하여 썸네일을 변경
-    const foodImages = [
-        "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=80", // 치킨
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 피자
-        "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=400&q=80", // 커피
-        "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=400&q=80", // 샌드위치
-        "https://images.unsplash.com/photo-1464306076886-debca5e8a6b0?auto=format&fit=crop&w=400&q=80", // 팝콘
-        "https://images.unsplash.com/photo-1505250469679-203ad9ced0cb?auto=format&fit=crop&w=400&q=80", // 케이크
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 햄버거
-        "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=80", // 아이스크림
-        "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=80", // 도넛
-        "https://images.unsplash.com/photo-1464306076886-debca5e8a6b0?auto=format&fit=crop&w=400&q=80", // 초콜릿
-        "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=80", // 떡볶이
-        "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=400&q=80", // 샌드위치
-        "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=400&q=80", // 스무디
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 콜라
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 사이다
-        "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=400&q=80", // 과자
-        "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=400&q=80", // 도시락
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 치킨버거
-        "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=80", // 핫도그
-        "https://images.unsplash.com/photo-1464306076886-debca5e8a6b0?auto=format&fit=crop&w=400&q=80", // 마카롱
-        "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=400&q=80", // 딸기라떼
-        "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=400&q=80", // 카페라떼
-        "https://images.unsplash.com/photo-1505250469679-203ad9ced0cb?auto=format&fit=crop&w=400&q=80", // 치즈볼
-        "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=400&q=80", // 감자튀김
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 초코우유
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 딸기우유
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 바나나우유
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 치킨텐더
-        "https://images.unsplash.com/photo-1505250469679-203ad9ced0cb?auto=format&fit=crop&w=400&q=80", // 에그타르트
-        "https://images.unsplash.com/photo-1505250469679-203ad9ced0cb?auto=format&fit=crop&w=400&q=80", // 쿠키세트
-        "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=400&q=80", // 아이스티
-        "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=400&q=80", // 핫초코
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 치즈피자
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 불고기버거
-        "https://images.unsplash.com/photo-1505250469679-203ad9ced0cb?auto=format&fit=crop&w=400&q=80", // 콘치즈
-        "https://images.unsplash.com/photo-1464306076886-debca5e8a6b0?auto=format&fit=crop&w=400&q=80", // 팝콘
-        "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=400&q=80", // 아메리카노
-        "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=400&q=80", // 카푸치노
-        "https://images.unsplash.com/photo-1519864600265-abb23847ef2c?auto=format&fit=crop&w=400&q=80", // 치킨너겟
-        "https://images.unsplash.com/photo-1505250469679-203ad9ced0cb?auto=format&fit=crop&w=400&q=80", // 딸기케이크
-    ];
+    import type { Product } from '@/services/info'
 
-    function getFoodImage(idx: number) {
-        // 음식 이미지 배열에서 순환하여 이미지를 가져옴
-        return foodImages[idx % foodImages.length];
-    }
-
-    const productList = ref([
+    
+    const productList = ref<Product[]>([
         {
             id: 1,
             title: '치킨 상품권',
             category: '음식',
             price: 10000,
-            thumbnail: getFoodImage(0)
+            thumbnail: 'https://picsum.photos/200/300?random=1',
+            Field1: '치킨 상품권',
+            Field2: '음식'
         },
         {
             id: 2,
             title: '피자 상품권',
             category: '음식',
             price: 12000,
-            thumbnail: getFoodImage(1)
+            thumbnail: 'https://picsum.photos/200/300?random=2',
+            Field1: '피자 상품권',
+            Field2: '음식'
         },
         {
             id: 3,
             title: '카페 아메리카노',
             category: '음료',
             price: 4000,
-            thumbnail: getFoodImage(2)
+            thumbnail: 'https://picsum.photos/200/300?random=3',
+            Field1: '카페 아메리카노',
+            Field2: '음료'
         },
         {
             id: 4,
             title: '편의점 상품권',
             category: '기타',
             price: 5000,
-            thumbnail: getFoodImage(3)
+            thumbnail: 'https://picsum.photos/200/300?random=4',
+            Field1: '편의점 상품권',
+            Field2: '기타'
         },
         {
             id: 5,
             title: '영화 관람권',
             category: '문화',
             price: 9000,
-            thumbnail: getFoodImage(4)
+            thumbnail: 'https://picsum.photos/200/300?random=5',
+            Field1: '영화 관람권',
+            Field2: '문화'
         },
         {
             id: 6,
             title: '치즈케이크',
             category: '디저트',
             price: 6500,
-            thumbnail: getFoodImage(5)
+            thumbnail: 'https://picsum.photos/200/300?random=6',
+            Field1: '치즈케이크',
+            Field2: '디저트'
         },
         {
             id: 7,
             title: '햄버거 세트',
             category: '음식',
             price: 8000,
-            thumbnail: getFoodImage(6)
+            thumbnail: 'https://picsum.photos/200/300?random=7',
+            Field1: '햄버거 세트',
+            Field2: '음식'
         },
         {
             id: 8,
             title: '아이스크림',
             category: '디저트',
             price: 3000,
-            thumbnail: getFoodImage(7)
+            thumbnail: 'https://picsum.photos/200/300?random=8',
+            Field1: '아이스크림',
+            Field2: '디저트'
         },
         {
             id: 9,
             title: '도넛 세트',
             category: '디저트',
             price: 5500,
-            thumbnail: getFoodImage(8)
+            thumbnail: 'https://picsum.photos/200/300?random=9',
+            Field1: '도넛 세트',
+            Field2: '디저트'
         },
         {
             id: 10,
             title: '초콜릿',
             category: '디저트',
             price: 2500,
-            thumbnail: getFoodImage(9)
+            thumbnail: 'https://picsum.photos/200/300?random=10',
+            Field1: '초콜릿',
+            Field2: '디저트'
         },
         {
             id: 11,
             title: '떡볶이',
             category: '음식',
             price: 6000,
-            thumbnail: getFoodImage(10)
+            thumbnail: 'https://picsum.photos/200/300?random=11',
+            Field1: '떡볶이',
+            Field2: '음식'
         },
         {
             id: 12,
             title: '샌드위치',
             category: '음식',
             price: 5500,
-            thumbnail: getFoodImage(11)
+            thumbnail: 'https://picsum.photos/200/300?random=12',
+            Field1: '샌드위치',
+            Field2: '음식'
         },
         {
             id: 13,
             title: '스무디',
             category: '음료',
             price: 5000,
-            thumbnail: getFoodImage(12)
+            thumbnail: 'https://picsum.photos/200/300?random=13',
+            Field1: '스무디',
+            Field2: '음료'
         },
         {
             id: 14,
             title: '콜라',
             category: '음료',
             price: 2000,
-            thumbnail: getFoodImage(13)
+            thumbnail: 'https://picsum.photos/200/300?random=14',
+            Field1: '콜라',
+            Field2: '음료'
         },
         {
             id: 15,
             title: '사이다',
             category: '음료',
             price: 2000,
-            thumbnail: getFoodImage(14)
+            thumbnail: 'https://picsum.photos/200/300?random=15',
+            Field1: '사이다',
+            Field2: '음료'
         },
         {
             id: 16,
             title: '과자 세트',
             category: '기타',
             price: 3500,
-            thumbnail: getFoodImage(15)
+            thumbnail: 'https://picsum.photos/200/300?random=16',
+            Field1: '과자 세트',
+            Field2: '기타'
         },
         {
             id: 17,
             title: '편의점 도시락',
             category: '음식',
             price: 5000,
-            thumbnail: getFoodImage(16)
+            thumbnail: 'https://picsum.photos/200/300?random=17',
+            Field1: '편의점 도시락',
+            Field2: '음식'
         },
         {
             id: 18,
             title: '치킨버거',
             category: '음식',
             price: 7000,
-            thumbnail: getFoodImage(17)
+            thumbnail: 'https://picsum.photos/200/300?random=18',
+            Field1: '치킨버거',
+            Field2: '음식'
         },
         {
             id: 19,
             title: '핫도그',
             category: '음식',
             price: 3500,
-            thumbnail: getFoodImage(18)
+            thumbnail: 'https://picsum.photos/200/300?random=19',
+            Field1: '핫도그',
+            Field2: '음식'
         },
         {
             id: 20,
             title: '마카롱',
             category: '디저트',
             price: 4000,
-            thumbnail: getFoodImage(19)
+            thumbnail: 'https://picsum.photos/200/300?random=20',
+            Field1: '마카롱',
+            Field2: '디저트'
         },
         {
             id: 21,
             title: '딸기라떼',
             category: '음료',
             price: 4500,
-            thumbnail: getFoodImage(20)
+            thumbnail: 'https://picsum.photos/200/300?random=21',
+            Field1: '딸기라떼',
+            Field2: '음료'
         },
         {
             id: 22,
             title: '카페라떼',
             category: '음료',
             price: 4500,
-            thumbnail: getFoodImage(21)
+            thumbnail: 'https://picsum.photos/200/300?random=22',
+            Field1: '카페라떼',
+            Field2: '음료'
         },
         {
             id: 23,
             title: '치즈볼',
             category: '디저트',
             price: 3500,
-            thumbnail: getFoodImage(22)
+            thumbnail: 'https://picsum.photos/200/300?random=23',
+            Field1: '치즈볼',
+            Field2: '디저트'
         },
         {
             id: 24,
             title: '감자튀김',
             category: '음식',
             price: 3000,
-            thumbnail: getFoodImage(23)
+            thumbnail: 'https://picsum.photos/200/300?random=24',
+            Field1: '감자튀김',
+            Field2: '음식'
         },
         {
             id: 25,
             title: '초코우유',
             category: '음료',
             price: 2000,
-            thumbnail: getFoodImage(24)
+            thumbnail: 'https://picsum.photos/200/300?random=25',
+            Field1: '초코우유',
+            Field2: '음료'
         },
         {
             id: 26,
             title: '딸기우유',
             category: '음료',
             price: 2000,
-            thumbnail: getFoodImage(25)
+            thumbnail: 'https://picsum.photos/200/300?random=26',
+            Field1: '딸기우유',
+            Field2: '음료'
         },
         {
             id: 27,
             title: '바나나우유',
             category: '음료',
             price: 2000,
-            thumbnail: getFoodImage(26)
+            thumbnail: 'https://picsum.photos/200/300?random=27',
+            Field1: '바나나우유',
+            Field2: '음료'
         },
         {
             id: 28,
             title: '치킨텐더',
             category: '음식',
             price: 6000,
-            thumbnail: getFoodImage(27)
+            thumbnail: 'https://picsum.photos/200/300?random=28',
+            Field1: '치킨텐더',
+            Field2: '음식'
         },
         {
             id: 29,
             title: '에그타르트',
             category: '디저트',
             price: 3500,
-            thumbnail: getFoodImage(28)
+            thumbnail: 'https://picsum.photos/200/300?random=29',
+            Field1: '에그타르트',
+            Field2: '디저트'
         },
         {
             id: 30,
             title: '쿠키세트',
             category: '디저트',
             price: 4000,
-            thumbnail: getFoodImage(29)
+            thumbnail: 'https://picsum.photos/200/300?random=30',
+            Field1: '쿠키세트',
+            Field2: '디저트'
         },
         {
             id: 31,
             title: '아이스티',
             category: '음료',
             price: 3000,
-            thumbnail: getFoodImage(30)
+            thumbnail: 'https://picsum.photos/200/300?random=31',
+            Field1: '아이스티',
+            Field2: '음료'
         },
         {
             id: 32,
             title: '핫초코',
             category: '음료',
             price: 3500,
-            thumbnail: getFoodImage(31)
+            thumbnail: 'https://picsum.photos/200/300?random=32',
+            Field1: '핫초코',
+            Field2: '음료'
         },
         {
             id: 33,
             title: '치즈피자',
             category: '음식',
             price: 11000,
-            thumbnail: getFoodImage(32)
+            thumbnail: 'https://picsum.photos/200/300?random=33',
+            Field1: '치즈피자',
+            Field2: '음식'
         },
         {
             id: 34,
             title: '불고기버거',
             category: '음식',
             price: 7500,
-            thumbnail: getFoodImage(33)
+            thumbnail: 'https://picsum.photos/200/300?random=34',
+            Field1: '불고기버거',
+            Field2: '음식'
         },
         {
             id: 35,
             title: '콘치즈',
             category: '음식',
             price: 5000,
-            thumbnail: getFoodImage(34)
+            thumbnail: 'https://picsum.photos/200/300?random=35',
+            Field1: '콘치즈',
+            Field2: '음식'
         },
         {
             id: 36,
             title: '팝콘',
             category: '디저트',
             price: 3000,
-            thumbnail: getFoodImage(35)
+            thumbnail: 'https://picsum.photos/200/300?random=36',
+            Field1: '팝콘',
+            Field2: '디저트'
         },
         {
             id: 37,
             title: '아메리카노',
             category: '음료',
             price: 3500,
-            thumbnail: getFoodImage(36)
+            thumbnail: 'https://picsum.photos/200/300?random=37',
+            Field1: '아메리카노',
+            Field2: '음료'
         },
         {
             id: 38,
             title: '카푸치노',
             category: '음료',
             price: 4000,
-            thumbnail: getFoodImage(37)
+            thumbnail: 'https://picsum.photos/200/300?random=38',
+            Field1: '카푸치노',
+            Field2: '음료'
         },
         {
             id: 39,
             title: '치킨너겟',
             category: '음식',
             price: 5000,
-            thumbnail: getFoodImage(38)
+            thumbnail: 'https://picsum.photos/200/300?random=39',
+            Field1: '치킨너겟',
+            Field2: '음식'
         },
         {
             id: 40,
             title: '딸기케이크',
             category: '디저트',
             price: 7000,
-            thumbnail: getFoodImage(39)
+            thumbnail: 'https://picsum.photos/200/300?random=40',
+            Field1: '딸기케이크',
+            Field2: '디저트'
         }
     ])
 </script>
