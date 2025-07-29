@@ -6,9 +6,11 @@ import type { EmojiState } from "../types/Types";
 
 export class EmojiManager{
 
-    static list_emoji_label: number[] = [0, 1, 2, 3, 4, 5, 6]
+    //emoji state를 정의합니다.
+    static list_emoji_state: number[] = [0, 1, 2, 3, 4, 5, 6]
 
-    static map_emotion_state = new Map<number, string>([
+    //emoji state에 대응되는 text를 반환해줍니다.
+    static map_state_name = new Map<number, string>([
         [0, 'angry'],
         [1, 'disgusted'],
         [2, 'fearful'],
@@ -18,6 +20,7 @@ export class EmojiManager{
         [6, 'surprised'],
     ])
 
+    //실제 이모지 아틀라스 파일을 기준으로, 각 이모지 그림이 어떤 감정에 대응되는지에 대한 라벨을 정의합니다.
     static map_emotion_text_state = new Map<number, number>([
         [0, 0], [1, 1], [2, 2], [3, 3],
         [4, 4], [5, 5], [6, 6],
@@ -63,13 +66,13 @@ export class EmojiManager{
 
 
         for(let i=0; i<this.list_obj_emoji.length; ++i){
-            let state=  EmojiManager.randomizeEmojiTexture(this.list_obj_emoji[i]);
+            let state =  EmojiManager.randomizeEmojiTexture(this.list_obj_emoji[i]);
             this.list_emoji_state.push(
                 {
                     emojiObj : this.list_obj_emoji[i],
                     emojiobjID : this.list_obj_emoji[i].id,
                     emojistate : state,
-                    emojiStr : EmojiManager.map_emotion_state.get(state)!
+                    emojiStr : EmojiManager.map_state_name.get(state)!
                 }
             )
         }
@@ -79,11 +82,11 @@ export class EmojiManager{
 
     //이모지 텍스처를 랜덤하게 하나 얻고, 이를 Mesh에 입힙니다.
    static randomizeEmojiTexture(obj_temp_emoji:Mesh) : number{
-        let idx :number =  Math.floor(Math.random() *   EmojiManager.list_emoji_label.length)
+        let idx :number =  Math.floor(Math.random() *   EmojiManager.list_emoji_state.length)
         GameUtils.changeTexture(obj_temp_emoji, this.list_tex_emoji[idx]);
 
-        let label = EmojiManager.list_emoji_label[idx];
-        console.log("random emoji! " + obj_temp_emoji.id + " " + "emojiidx : " + idx  + " label :  " + label + " " + EmojiManager.map_emotion_state.get(label));
+        let label = EmojiManager.list_emoji_state[idx];
+        console.log("random emoji! " + obj_temp_emoji.id + " " + "emojiidx : " + idx  + " label :  " + label + " " + EmojiManager.map_state_name.get(label));
         return label;
     }
 
@@ -106,7 +109,7 @@ export class EmojiManager{
                 maxidx = i;
             }
             }
-        console.log(EmojiManager.map_emotion_state.get(maxidx) + " " + max + " " + maxidx);
+        console.log(EmojiManager.map_state_name.get(maxidx) + " " + max + " " + maxidx);
         this.current_emotionState = maxidx;
         dirtycheck  = false;
         }

@@ -317,7 +317,7 @@ function startGameLoop(){
 
     //emotion change
     let flag = emojiManager.getCurrentEmotion(expressions,dirtycheck);
-    console.log("flag " + flag + " " + EmojiManager.map_emotion_state.get(flag));
+    console.log("flag " + flag + " " + EmojiManager.map_state_name.get(flag));
     if(flag != -1){
       emojiManager.current_emotionState = flag;
       let idx = EmojiManager.map_emotion_text_state.get(emojiManager.current_emotionState)!
@@ -342,7 +342,7 @@ function startGameLoop(){
             GameManager.offsetWall(current_state.current_group, sceneManager.obj_land, offset)
             const state = EmojiManager.randomizeEmojiTexture(current_state.current_state_emoji.emojiObj)
             current_state.current_state_emoji.emojistate = state
-            current_state.current_state_emoji.emojiStr = EmojiManager.map_emotion_state.get(state)!
+            current_state.current_state_emoji.emojiStr = EmojiManager.map_state_name.get(state)!
             repeatCount++;
           }
           //종료조건에 가까워 지는 경우 오브젝트를 삭제시켜서 최적화시키기
