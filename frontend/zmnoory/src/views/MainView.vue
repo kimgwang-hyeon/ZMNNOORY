@@ -48,16 +48,16 @@
 <script setup lang="ts">
   import { ref, onMounted } from 'vue'
   import { RouterLink } from 'vue-router'
-  import { useGameStore } from '@/store/Games';
+  // import { useGameStore } from '@/store/Games';
   import { useParticipationStore } from '@/store/Participations';
   import { dummyGames, type Game } from '@/services/info';
 
   import AppHeader from '@/common/components/shared/AppHeader.vue';
   import SiteFooter from '@/common/components/shared/SiteFooter.vue';
   import GameCard from '@/common/components/shared/GameCard.vue';
-  import VideoCard from '@/common/components/shared/VideoCard.vue';
+  // import VideoCard from '@/common/components/shared/VideoCard.vue';
 
-  const gamestore = useGameStore()
+  // const gamestore = useGameStore()
   const participationstore = useParticipationStore()
   const randomGames = ref<Game[] | null>(null)
 
