@@ -61,8 +61,8 @@ function onSearch() {
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  height: 90px;
-  padding: 0 50px;
+  height: 85px;
+  padding: 0 28px 0 10px;
   border-bottom: 1px solid #2E2E2E;
   box-sizing: border-box;
 }
@@ -93,15 +93,26 @@ function onSearch() {
   gap: 20px;
 }
 .login-button {
+  width: 93px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 1.5px solid #2E2E2E;
   border-radius: 19px;
   background-color: transparent;
-  padding: 8px 24px;
   font-size: 19px;
   font-weight: 600;
   color: #2E2E2E;
   text-decoration: none;
   cursor: pointer;
+  color: #2E2E2E;
+  text-align: center;
+  font-family: Inter;
+  font-size: 19px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: normal;
 }
 .search-button {
   border: none;
