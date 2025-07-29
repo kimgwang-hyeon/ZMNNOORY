@@ -78,3 +78,27 @@ export interface GameRegisterPayload {
   thumbnail: string,
   require_data_type: string,
 }
+
+// 로그인용
+export interface LoginPayload {
+  email: string,
+  password: string,
+}
+
+// 비밀번호 수정용
+export interface PasswordUpdate  {
+    originPassword: string
+    updatedPassword: string
+}
+
+// 참여한 게임 목록 불러오기 용
+export interface ParticipatedPayload {
+    gameTitle: string
+    status: string
+}
+
+// 게임시작용
+export interface StartPayload {
+  email: string
+  gameTitle: string
+}
