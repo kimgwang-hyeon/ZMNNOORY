@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import axios from 'axios'
+import axios from '@/services/axios'
 import type { Game, GameRegisterPayload } from '@/services/info'
 
 export const useGameStore = defineStore('game', () => {
