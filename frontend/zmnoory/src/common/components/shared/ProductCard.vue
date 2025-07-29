@@ -18,7 +18,7 @@
 <script setup lang="ts">
   import type { Product } from '@/services/info'
 
-  const props = defineProps<{
+  defineProps<{
     product: Product
   }>()
 </script>

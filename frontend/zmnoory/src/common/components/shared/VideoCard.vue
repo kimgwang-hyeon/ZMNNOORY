@@ -7,7 +7,7 @@
 <script setup lang="ts">
   import type {Video} from '@/services/info'
 
-  const props = defineProps<{
+  defineProps<{
     video: Video
   }>()
 </script>

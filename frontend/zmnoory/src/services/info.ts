@@ -1,3 +1,5 @@
+import type { String } from "three/examples/jsm/transpiler/AST.js";
+
 export interface Video {
   id: number;
   participation_id: number;
@@ -29,4 +31,50 @@ export interface Product {
   thumbnail: string,
   Field1: string,
   Field2: string,
+}
+
+export type Gender = 'MALE' | 'FEMALE'
+export type Role = 'USER' | 'ADMIN' | 'BUYER'
+
+export interface Member {
+  id: number
+  email: string
+  password: string
+  nickname: string
+  birthday: String
+  gender: Gender
+  role: Role
+  created_at: string
+  updated_at: string
+  point: number
+  recommender_id?: number
+}
+
+// 회원가입용
+export interface SignupPayload {
+  email: string
+  password: string
+  nickname: string
+  birthday: String
+  gender: Gender
+  role: Role
+}
+
+// 정보수정용
+export interface UpdatePayload {
+  email: string
+  nickname: string
+  birthday: String
+  gender: Gender
+}
+
+// 게임 등록용
+export interface GameRegisterPayload {
+  title: string,
+  desc: string,
+  explain: string,
+  difficulty: string,
+  point: number,
+  thumbnail: string,
+  require_data_type: string,
 }

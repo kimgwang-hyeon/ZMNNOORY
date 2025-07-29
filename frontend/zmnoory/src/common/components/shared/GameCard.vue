@@ -16,7 +16,7 @@
 <script setup lang="ts">
   import type { Game } from '@/services/info'
 
-  const props = defineProps<{
+  defineProps<{
     game: Game
     participationStatus: '참여완료' | '미참여'
   }>()
