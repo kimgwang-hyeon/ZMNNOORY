@@ -83,15 +83,6 @@ build_backend:
         POSTGRES_PASSWORD: q1w2e3r4t5
     - name: redis/redis-stack:latest
       alias: redis
-  variables:
-    # Override for test environment - use service hostnames
-    DB_URL: "jdbc:postgresql://postgres:5432/development_db"
-    REDIS_HOST: "redis"
-    REDIS_PORT: "6379"
-    AWS_S3_BUCKET_NAME: "zmnnoory-media"
-    AWS_S3_BUCKET_REGION: "ap-northeast-2"
-    AWS_ACCESS_KEY_BACK: "***REMOVED***"
-    AWS_SECRET_KEY_BACK: "***REMOVED***"
   before_script:
     - cd backend/ZMNNOORY
     - chmod +x ./gradlew  # gradlew 실행 권한 부여
