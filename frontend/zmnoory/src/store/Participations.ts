@@ -4,13 +4,13 @@ import axios from '@/services/axios'
 import type { ParticipatedPayload, StartPayload } from '@/services/info' 
 
 export const useParticipationStore = defineStore('participation', () => {
-  const API_URL = "https://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
+  const API_URL = "http://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
 
   // 내가 참여한 게임 조회
   const participated_game = ref<ParticipatedPayload[] | null>(null)
   const getParticipatedGame = async (): Promise<void> => {
     try {
-      const res = await axios.get(`${API_URL}/api/participations/member/me`)
+      const res = await axios.get<ParticipatedPayload[]>(`${API_URL}/api/participations/member/me`)
       console.log('참여 내역 조희 get', res)
       participated_game.value = res.data
     } catch (err) {

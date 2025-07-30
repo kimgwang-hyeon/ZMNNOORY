@@ -28,6 +28,14 @@ export interface VideoList {
   createdAt: string;
 }
 
+export interface VideoUpdatePayload {
+  title: string;
+  description: string;
+  isPublic: boolean;
+  videoUrl: string;
+  thumbnailUrl: string;
+}
+
 export interface Game {
   id: number,
   title: string,
