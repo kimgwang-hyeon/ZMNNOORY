@@ -92,7 +92,7 @@ export class MediaManager{
 
 
 
-    StopRecording(){
+    stopRecording(){
         if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
             this.mediaRecorder.stop()
         }

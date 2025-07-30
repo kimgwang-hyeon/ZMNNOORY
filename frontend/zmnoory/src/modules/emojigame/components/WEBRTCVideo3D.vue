@@ -17,14 +17,14 @@
     </div>
 
       <!-- 종료 UI 오버레이 -->
-    <div v-if="gameOver" class="game-over-overlay">
+    <div v-if="ref_gameOver" class="game-over-overlay">
       <h1>🎉 게임 종료 🎉</h1>
       <p>도착을 축하합니다!</p>
       <button @click="restart">다시 시작</button>
     </div>
 
           <!-- 종료 UI 오버레이 -->
-    <div v-if="ref_failOver" class="game-over-overlay">
+    <div v-if="ref_timeOver" class="game-over-overlay">
       <h1> 실패 ㅠㅠ </h1>
       <p>시간초과 되셨습니다!</p>
       <button @click="restart">다시 시작</button>
@@ -52,7 +52,7 @@ import {
   WebGLRenderer,
   Box3,
 } from 'three'
-import type {  GameData, EmojiState, EmojiImageInfo, State_Current } from '@/modules/emojigame/types/Types'
+import type {  GameData, EmojiImageInfo, State_Current } from "../types/Types";
 import type { FaceExpressions} from 'face-api.js'
 import { CameraManager } from '../class/CameraManager'
 import { GameUtils } from '../class/GameUtils'
@@ -80,8 +80,8 @@ const ref_capturedImages = ref<EmojiImageInfo[]>([])
 const ref_recordedVideoURL = ref<string | null>(null)
 
 // 🎮 게임 상태
-const gameOver = ref(false)
-const ref_failOver = ref(false)
+const ref_gameOver = ref(false)
+const ref_timeOver = ref(false)
 const ref_isFaceDetected = ref(false)
 
 // 🧠 UX 메시지
@@ -101,8 +101,7 @@ let dirtycheck = false
 let overtick = 0
 let overId = 0
 let overTickFrame = 120
-let elapsed = 100
-let overTime = 70
+let overTime = 10
 let gameStart = false
 
 // 🧍‍♂️ 에이전트 상태
@@ -167,13 +166,6 @@ onMounted(async () => {
       faceapi.nets.faceExpressionNet.load('/models/')
     ])
     ///console.log('모델 로드 완료?')
-
-  //     // 2. 웹캠 스트리밍
-  // stream = await navigator.mediaDevices.getUserMedia({
-  //   video: { width: 790, height: 560 },
-  //   audio: true,
-  //     }
-  // )
     mediaManager = new MediaManager(790,560, ref_video.value!);
 
     await mediaManager.initializeMedia();
@@ -190,10 +182,11 @@ onMounted(async () => {
   }
 )
 
+//정상 종료
 async function GameOver(){
   overtick++;
   if(overtick > overTickFrame){
-    mediaManager.StopRecording();
+    mediaManager.stopRecording();
     cancelAnimationFrame(overId);
     cancelAnimationFrame(updateId)
     console.log(" finish!! : " )
@@ -201,6 +194,9 @@ async function GameOver(){
   }
   overId = requestAnimationFrame(GameOver)
 }
+
+
+
 
 const detect = async () => {
   if(expressdelta < gameManager._gameData.detectTick){
@@ -231,7 +227,6 @@ const detect = async () => {
     else{
       ref_isFaceDetected.value = false;
       ref_recognizeText.value = "어디 가셨나요??? 빨리 돌아와~~~!!"
-      console.log("어디갓노??")
     }
     expressdelta = 0
   }
@@ -265,16 +260,16 @@ function update() {
     GameUtils.timeDirtyChcek = true;
     
 
-    if(elapsed <= 1 && !gameOver.value && !ref_failOver.value){
+    if(GameUtils.remainTime(overTime) < 1 && !ref_timeOver.value && !ref_timeOver.value){
       cancelAnimationFrame(updateId)
-      mediaManager.StopRecording()
-      //gameOver.value  = true;
-      ref_failOver.value = true;
+      mediaManager.stopRecording()
+      playerManager.stop();
+      ref_timeOver.value = true;
       return;
     }
 
     cameraManager.update();
-    if(!gameOver.value && !ref_failOver.value) updateTime();
+    if(!ref_gameOver.value && !ref_timeOver.value) updateTime();
     
     //player emoji change
     let flag = emojiManager.getCurrentEmotion(expressions,dirtycheck);
@@ -318,16 +313,14 @@ function update() {
 
           gameManager.changeCurrentState();
     }
-
     else if(isCollision){
         playerManager.isKnockback = true;
     }
 
     playerManager.update();
     
-    
     if(gameManager.checkgameOver(sceneManager)){
-      gameOver.value = gameManager.gameOver;
+      ref_gameOver.value = gameManager.gameOver;
       playerManager.stop();
       GameOver();
     }
@@ -345,6 +338,8 @@ function update() {
     updateId = requestAnimationFrame(update)
   }
 
+
+
 onBeforeUnmount(() => {
   // 스트림 정리
   mediaManager.dispose();
@@ -360,7 +355,7 @@ function updateTime(){
 
 
 function showCropImage(info_image: EmojiImageInfo){
-        ref_capturedImage.value = info_image.image
+      ref_capturedImage.value = info_image.image
       ref_capturedImages.value.push(info_image)
       console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
 }
