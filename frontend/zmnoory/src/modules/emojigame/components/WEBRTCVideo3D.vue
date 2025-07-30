@@ -52,7 +52,7 @@ import {
   WebGLRenderer,
   Box3,
 } from 'three'
-import type {  GameData, EmojiImageInfo, State_Current } from "../types/Types";
+import type {  GameData, EmojiImageInfo, State_Current } from "../types/types";
 import type { FaceExpressions} from 'face-api.js'
 import { CameraManager } from '../class/CameraManager'
 import { GameUtils } from '../class/GameUtils'

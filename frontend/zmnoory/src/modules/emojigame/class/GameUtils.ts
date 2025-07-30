@@ -1,5 +1,5 @@
 import { Clock, Mesh, MeshStandardMaterial, Texture, Vector3 } from 'three'
-import type { Type_FormatTime } from '../types/Types';
+import type { Type_FormatTime } from '@/modules/emojigame/types/types';
 
 export class GameUtils{
 

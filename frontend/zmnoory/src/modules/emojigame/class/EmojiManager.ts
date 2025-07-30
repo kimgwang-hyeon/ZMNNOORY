@@ -1,7 +1,7 @@
 import { TextureLoader, type Mesh, type Texture } from "three";
 import { GameUtils } from "./GameUtils";
 import type { FaceExpressions } from "face-api.js";
-import type { EmojiState } from "../types/Types";
+import type { EmojiState } from "@/modules/emojigame/types/types";
 
 
 export class EmojiManager{

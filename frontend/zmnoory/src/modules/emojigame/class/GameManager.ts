@@ -1,4 +1,4 @@
-import type { GameData, ObjectInfo, State_Current } from "../types/Types";
+import type { GameData, ObjectInfo, State_Current } from "@/modules/emojigame/types/types";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
 import type { SceneManager } from "./SceneManager";
 

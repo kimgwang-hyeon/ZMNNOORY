@@ -1,5 +1,5 @@
 import { BoxGeometry, Camera, CircleGeometry, CylinderGeometry, DirectionalLight, Group, MathUtils, Mesh, MeshStandardMaterial, TextureLoader, type Scene } from "three"
-import type { ObjectInfo } from "../types/Types"
+import type { ObjectInfo } from "@/modules/emojigame/types/types"
 import { EmojiManager } from "./EmojiManager"
 import { GameUtils } from "./GameUtils"
 

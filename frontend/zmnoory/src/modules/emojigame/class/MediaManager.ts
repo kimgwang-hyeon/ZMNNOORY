@@ -1,5 +1,5 @@
 import type { Ref } from "vue";
-import type { EmojiImageInfo, EmojiState } from "../types/Types";
+import type { EmojiImageInfo, EmojiState } from "@/modules/emojigame/types/types";
 
 export class MediaManager{
 
