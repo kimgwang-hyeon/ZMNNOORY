@@ -101,7 +101,7 @@ let dirtycheck = false
 let overtick = 0
 let overId = 0
 let overTickFrame = 120
-let overTime = 10
+let overTime = 90
 let gameStart = false
 
 // 🧍‍♂️ 에이전트 상태
@@ -260,7 +260,7 @@ function update() {
     GameUtils.timeDirtyChcek = true;
     
 
-    if(GameUtils.remainTime(overTime) < 1 && !ref_timeOver.value && !ref_timeOver.value){
+    if(GameUtils.remainTime(overTime) <= 1 && !ref_timeOver.value && !ref_timeOver.value){
       cancelAnimationFrame(updateId)
       mediaManager.stopRecording()
       playerManager.stop();
