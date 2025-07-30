@@ -55,6 +55,11 @@ const router = createRouter({
       path: '/store',
       name: 'Store',
       component: () => import('@/views/StoreView.vue')
+    },
+    {
+      path: '/data-request',
+      name: 'DataRequest',
+      component: () => import('@/views/DataRequestView.vue')
     }
   ]
 })
