@@ -166,7 +166,7 @@ onMounted(async () => {
       faceapi.nets.faceExpressionNet.load('/models/')
     ])
     ///console.log('모델 로드 완료?')
-    mediaManager = new MediaManager(790,560, ref_video.value!);
+    mediaManager = new MediaManager(600,400, ref_video.value!);
 
     await mediaManager.initializeMedia();
     
@@ -390,8 +390,8 @@ function showCropImage(info_image: EmojiImageInfo){
 <style scoped>
 .webrtc-container {
   position: relative;
-  width: 790px;
-  height: 560px;
+  width: 600px;
+  height: 400px;
   overflow: hidden;
   border-radius: 8px;
   background-color: black;

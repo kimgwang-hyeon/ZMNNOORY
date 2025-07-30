@@ -38,9 +38,9 @@ export class SceneManager{
             const tex_wood = new TextureLoader().load('/textures/tex_wood.jpg')
             const tex_road = new TextureLoader().load('/textures/tex_road.png')
             const tex_normal_road = new TextureLoader().load('/textures/tex_normal_road.png')
-            const tex_finishline = new TextureLoader().load('textures/tex_finishline.jpg')
-            const tex_wall = new TextureLoader().load('textures/tex_wall.png')
-            const tex_normal_wall = new TextureLoader().load('textures/tex_normal_wall.png')
+            const tex_finishline = new TextureLoader().load('/textures/tex_finishline.jpg')
+            const tex_wall = new TextureLoader().load('/textures/tex_wall.png')
+            const tex_normal_wall = new TextureLoader().load('/textures/tex_normal_wall.png')
 
             const geo_land = new BoxGeometry(6, 0.1, 40);
             const geo_agent = new CylinderGeometry(1.5, 1.5, 1, 32)
