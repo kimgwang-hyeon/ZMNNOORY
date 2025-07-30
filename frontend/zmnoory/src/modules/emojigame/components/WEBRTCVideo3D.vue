@@ -116,11 +116,11 @@ let mediaManager : MediaManager
 
 function awake(){
   
-  const camera = new PerspectiveCamera(60, 790 / 560, 0.1, 1000)
+  const camera = new PerspectiveCamera(60, mediaManager.width / mediaManager.height, 0.1, 1000)
   const scene = new Scene()
   canvas = ref_threeCanvas.value!
   renderer = new WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
-  renderer.setSize(790, 560)
+  renderer.setSize(mediaManager.width, mediaManager.height)
   renderer.setPixelRatio(window.devicePixelRatio)
   renderer.shadowMap.enabled = true
 
@@ -293,7 +293,7 @@ function update() {
           if(ref_video.value){
             let ImageInfo : EmojiImageInfo = mediaManager.cropImage(current_state.current_state_emoji, repeatCount);
               showCropImage(ImageInfo);
-              console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
+             // console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
           }
 
           //wall 이동 및 텍스처
@@ -348,6 +348,7 @@ onBeforeUnmount(() => {
 })
 
 
+
 function updateTime(){
   var typeTime = GameUtils.updateTime(overTime);
   ref_formatTime.value = `${String(typeTime.minute).padStart(2, '0')}:${String(typeTime.second).padStart(2, '0')}`
@@ -357,7 +358,7 @@ function updateTime(){
 function showCropImage(info_image: EmojiImageInfo){
       ref_capturedImage.value = info_image.image
       ref_capturedImages.value.push(info_image)
-      console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
+ //     console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
 }
 
 
@@ -448,7 +449,7 @@ video {
 }
 
 .captured-preview video {
-  width: 640px;
+  width: 480px;
   height: auto;
   margin-top: 10px;
   border: 2px solid #333;

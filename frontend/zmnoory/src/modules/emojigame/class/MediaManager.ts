@@ -11,19 +11,24 @@ export class MediaManager{
 
     // 🎥 캔버스 (merge용)
     mediaRecorder! : MediaRecorder
-    mergeCanvas = document.createElement('canvas')
-    mergeCtx = this.mergeCanvas.getContext('2d')!
+    mergeCanvas :HTMLCanvasElement
+    mergeCtx : CanvasRenderingContext2D
     recordedChunks :Blob[] = []
 
     constructor(width : number, height :  number, video : HTMLVideoElement){
         this.width = width;
         this.height = height;
         this._video = video;
+        this.mergeCanvas = document.createElement('canvas')
+        this.mergeCanvas.width = this.width
+        this.mergeCanvas.height = this.height
+        this.mergeCtx = this.mergeCanvas.getContext('2d')!
+        
     }
 
     async initializeMedia(){
         this.stream = await navigator.mediaDevices.getUserMedia({
-            video: { width: 790, height: 560 },
+            video: { width: this.width, height: this.height },  //790
             audio: true,
             }
         )
