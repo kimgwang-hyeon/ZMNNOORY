@@ -18,7 +18,17 @@ export type ObjectInfo = {
   isActive: boolean
 }
 
-//현재 벽의 emoji 상태
+/**
+ * 현재 벽의 emoji 상태
+ * 
+ * - emojiObj : 이모지 오브젝트
+ * 
+ * - emojiobjID : 이모지 오브젝트의 id
+ * 
+ * - emojistate : 이모지 state (EmojiManager의 list_emoji_state 참고)
+ * 
+ * - emojiStr : 이모지 감정을 string 으로 변환한 값 (EmojiManager.map_state_name.get(emojiState)와 동일)
+ * */
 export type EmojiState = {
   emojiObj: Mesh      //이모지
   emojiobjID: number  //이모지 오브젝트 id

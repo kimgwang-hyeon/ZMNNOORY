@@ -23,16 +23,17 @@ export class GameManager{
         this.state_current = this._list_States[0];
     }
 
-    //벽 오브젝트를 일정 간격 만큼 이동시킵니다. (게임 특성상 지면도 이동함)
-    static offsetWall(wall : Group , land_obj : Mesh, offset:number){
-        wall.position.z = wall.position.z - 20;
-        land_obj.position.z -= offset/2
-    }
-
+    
     //현재 맞춰야 할 이모지 상태를 갱신합니다.
     changeCurrentState(){
         const size = this._list_States.length;
         this.state_current = this._list_States[++this._wallidx % size];
+    }
+
+    //벽 오브젝트를 일정 간격 만큼 이동시킵니다. (게임 특성상 지면도 이동함)
+    static offsetWall(wall : Group , land_obj : Mesh, offset:number){
+        wall.position.z = wall.position.z - 20;
+        land_obj.position.z -= offset/2
     }
 
     //오브젝트 info를 생성합니다.

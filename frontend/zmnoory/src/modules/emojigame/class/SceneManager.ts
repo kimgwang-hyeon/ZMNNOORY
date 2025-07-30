@@ -90,6 +90,7 @@ export class SceneManager{
             for(let i=1; i<this.wallCount; ++i){
                 this.list_obj_wall.push(this.list_obj_wall[0].clone())
                 this.list_obj_emojiface.push(this.list_obj_emojiface[0].clone())
+                this.list_obj_emojiface[i].material = mat_emoji.clone();
             }
 
             for(let i=0; i<this.wallCount; ++i){

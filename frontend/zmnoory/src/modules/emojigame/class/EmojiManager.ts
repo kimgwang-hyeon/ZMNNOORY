@@ -6,10 +6,21 @@ import type { EmojiState } from "../types/Types";
 
 export class EmojiManager{
 
-    //emoji state를 정의합니다.
+    /**
+     * emoji state를 정의합니다. (0~6)
+     * 
+     * - 0 : angry
+     * - 1 : disgusted
+     * - 2 : fearful
+     * - 3 : happy
+     * - 4 : neutral
+     * - 5 : sad
+     * - 6 : surprised
+     */
     static list_emoji_state: number[] = [0, 1, 2, 3, 4, 5, 6]
 
-    //emoji state에 대응되는 text를 반환해줍니다.
+    /**emoji state에 대응되는 text를 반환해줍니다.
+     */
     static map_state_name = new Map<number, string>([
         [0, 'angry'],
         [1, 'disgusted'],
@@ -21,17 +32,22 @@ export class EmojiManager{
     ])
 
     //실제 이모지 아틀라스 파일을 기준으로, 각 이모지 그림이 어떤 감정에 대응되는지에 대한 라벨을 정의합니다.
-    static map_emotion_text_state = new Map<number, number>([
+    static map_emoji_atlas_state = new Map<number, number>([
         [0, 0], [1, 1], [2, 2], [3, 3],
         [4, 4], [5, 5], [6, 6],
     ])
 
     static list_tex_emoji: Texture[] = []
 
-    //벽에 붙어있는 이모지 오브젝트 
+    /** 
+     벽에 붙어있는 이모지 오브젝트들의 상태 배열
+    */
     list_obj_emoji : Mesh[] = []
-    list_emoji_state : EmojiState[] = []
+    list_obj_emoji_state : EmojiState[] = []
 
+    /**
+     * 현재 이모지 오브젝트 상태
+     */
     current_emotionState : number = -1
     current_emojiState! : EmojiState
 
@@ -47,8 +63,6 @@ export class EmojiManager{
         this.initializeEmojiTexture(rows, cols, baseWidth, baseHeight, margin, tex_emojiatlas);
 
     }
-
-
     
     //이모지를 아틀라스에서 분할해서 초기화합니다.
     initializeEmojiTexture(rows:number, cols:number, baseWidth :number, baseHeight : number, margin: number, tex_emoji_atlas : Texture){
@@ -67,7 +81,7 @@ export class EmojiManager{
 
         for(let i=0; i<this.list_obj_emoji.length; ++i){
             let state =  EmojiManager.randomizeEmojiTexture(this.list_obj_emoji[i]);
-            this.list_emoji_state.push(
+            this.list_obj_emoji_state.push(
                 {
                     emojiObj : this.list_obj_emoji[i],
                     emojiobjID : this.list_obj_emoji[i].id,
@@ -76,13 +90,13 @@ export class EmojiManager{
                 }
             )
         }
-        this.current_emojiState = this.list_emoji_state[0];
+        this.current_emojiState = this.list_obj_emoji_state[0];
     }
 
 
     //이모지 텍스처를 랜덤하게 하나 얻고, 이를 Mesh에 입힙니다.
    static randomizeEmojiTexture(obj_temp_emoji:Mesh) : number{
-        let idx :number =  Math.floor(Math.random() *   EmojiManager.list_emoji_state.length)
+        let idx :number =  Math.floor(Math.random() *  EmojiManager.list_emoji_state.length)
         GameUtils.changeTexture(obj_temp_emoji, this.list_tex_emoji[idx]);
 
         let label = EmojiManager.list_emoji_state[idx];

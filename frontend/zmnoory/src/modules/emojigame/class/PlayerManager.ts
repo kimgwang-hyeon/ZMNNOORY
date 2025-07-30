@@ -18,7 +18,7 @@ export class PlayerManager extends LifeCycle{
     //플레이어의 forward vector
     private _forward : Vector3 = GameUtils.forward;
     //현재 플레이어의 이모지 상태
-    emojiState : number = -1;
+    state_emoji : number = -1;
 
 
     constructor(obj_player:Mesh){

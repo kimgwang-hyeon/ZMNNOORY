@@ -154,7 +154,7 @@ function awake(): void{
       list_States.push({
         current_group : sceneManager.list_obj_group_wall[i] ,
         current_info : sceneManager.list_obj_wallinfo[i],
-        current_state_emoji: emojiManager.list_emoji_state[i],
+        current_state_emoji: emojiManager.list_obj_emoji_state[i],
         current_wall:sceneManager.list_obj_wall[i]
       })
   }
@@ -202,6 +202,9 @@ onMounted(async () => {
   //초기화 작업
   setscene();   
   awake();    
+  for(let i = 0; i<2; ++i){
+    console.log(i + "번째 : " + emojiManager.list_obj_emoji_state[i].emojiStr);
+  }
 }
 )
 
@@ -315,19 +318,23 @@ function startGameLoop(){
       updateTime();
     }
 
-    //emotion change
+    //player emoji change
     let flag = emojiManager.getCurrentEmotion(expressions,dirtycheck);
-    console.log("flag " + flag + " " + EmojiManager.map_state_name.get(flag));
+    //console.log("flag " + flag + " " + EmojiManager.map_state_name.get(flag));
     if(flag != -1){
-      emojiManager.current_emotionState = flag;
-      let idx = EmojiManager.map_emotion_text_state.get(emojiManager.current_emotionState)!
-      GameUtils.changeTexture(playerManager._obj_player,EmojiManager.list_tex_emoji[idx]);
-
+      let idx_atlas = EmojiManager.map_emoji_atlas_state.get(flag)!
+      GameUtils.changeTexture(playerManager._obj_player,EmojiManager.list_tex_emoji[idx_atlas]);
+      playerManager.state_emoji = flag;
     }
 
     let isCollision =  playerManager.isCollision(new Box3().setFromObject(current_state.current_wall));
     
-    if(isCollision &&  gameManager.state_current.current_state_emoji.emojistate == emojiManager.current_emotionState){
+    // console.log("현재 상태 : "+ current_state.current_state_emoji.emojistate
+    //   + "현재 상태 2 : " + emojiManager.current_emojiState.emojistate
+    //   +" 플레리어 상태 : " + playerManager.state_emoji
+    // )
+
+    if(isCollision && playerManager.state_emoji == current_state.current_state_emoji.emojistate){
         //성공 후 통과
           //image crop
           if(ref_video.value){
@@ -336,7 +343,7 @@ function startGameLoop(){
               console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
           }
 
-          //wall 이동
+          //wall 이동 및 텍스처
           if(repeatCount < gameManager._gameData.mapRepeat*2 - 2){
             const offset = 20;
             GameManager.offsetWall(current_state.current_group, sceneManager.obj_land, offset)
