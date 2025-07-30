@@ -5,7 +5,7 @@ import { LifeCycle } from "./LifeCycle";
 
 export class CameraManager extends LifeCycle {
     
-    private _camera :  Camera
+    _camera :  Camera
     private _followTarget? : Mesh
     private _isFollow : boolean = false;
     private _isLookAt : boolean = false;
@@ -26,7 +26,7 @@ export class CameraManager extends LifeCycle {
 
 
     override update() : void{
-        if(this._isFollow && this._followTarget != undefined){
+        if(this._isFollow){
             this.following();
         }
     }
@@ -67,6 +67,7 @@ export class CameraManager extends LifeCycle {
     public initializeCamera(target_agent :Mesh){
         console.log(target_agent)
         this.isLookAt = true;
+        this._isFollow = true;
         this.followTarget = target_agent;
         this.followOffset = new Vector3(3, 5, this._followDistance)
         this.lookOffset =  new Vector3(-10, 0, 0);

@@ -55,7 +55,15 @@ export type Type_FormatTime = {
   second : number
 }
 
-//현재 게임 진행 상태
+/**
+ * 현재 이모지 게임 진행 상태
+ 
+  - current_group : emoji 벽과 emoji 원판의 묶음 그룹
+  - current_wall : emoji 벽
+  - current_info : emoji 벽의 현 상태
+  - current_state_emoji : emoji 원판의 상태 (emojiManager에도 레퍼런스로 연결되어있음)
+
+*/
 export type State_Current = {
   current_group :Group
   current_wall : Mesh

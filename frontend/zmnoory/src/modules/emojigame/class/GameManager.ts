@@ -1,5 +1,6 @@
 import type { GameData, ObjectInfo, State_Current } from "../types/Types";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
+import type { SceneManager } from "./SceneManager";
 
 //게임 규칙 관리
 export class GameManager{
@@ -14,7 +15,13 @@ export class GameManager{
     //현재 에이전트가 몇 번째 벽과 부딪혀서 비교 평가해야하는지?
     _wallidx = 0;
 
+    /**  
+        현재 게임 상태를 종합적으로 볼 수 있음
+    */
     state_current! : State_Current
+
+    gameOver : boolean  = false;
+    timeOver : boolean = false;
 
     constructor(gameData:GameData, land_obj:Mesh, list_States:State_Current[]){
         this._gameData = gameData;
@@ -23,7 +30,7 @@ export class GameManager{
         this.state_current = this._list_States[0];
     }
 
-    
+
     //현재 맞춰야 할 이모지 상태를 갱신합니다.
     changeCurrentState(){
         const size = this._list_States.length;
@@ -50,6 +57,26 @@ export class GameManager{
             isActive : true,
         }
     }
+
+    checkgameOver(sceneManager: SceneManager) :boolean{
+        if(!this.state_current.current_info.isActive){
+            sceneManager.group_finish.position.z = sceneManager.obj_land.position.z - 20
+            sceneManager.group_finish.position.y = -4.5
+            sceneManager.obj_finishline.position.z = sceneManager.obj_finishland.position.z + 5
+            sceneManager.obj_finishline.position.y = sceneManager.obj_finishland.position.y + 0.125
+
+        if(sceneManager.obj_agent.position.z < sceneManager.group_finish.position.z && !this.gameOver){
+                    console.log("end the game")
+                
+                    // StopRecording();
+                    this.gameOver = true    
+                    //return;
+                }
+        }
+        return this.gameOver
+    }    
+         
+    
 
 
 

@@ -51,7 +51,6 @@ import {
   PerspectiveCamera,
   WebGLRenderer,
   Box3,
-  Camera,
 } from 'three'
 import type {  GameData, EmojiState, EmojiImageInfo, State_Current } from '@/modules/emojigame/types/Types'
 import type { FaceExpressions} from 'face-api.js'
@@ -61,6 +60,7 @@ import { PlayerManager } from '../class/PlayerManager'
 import { GameManager } from '../class/GameManager'
 import { SceneManager } from '../class/SceneManager'
 import { EmojiManager} from '../class/EmojiManager'
+import { MediaManager } from '../class/MediaManager'
 
 let faceapi: typeof import('face-api.js')
 
@@ -87,17 +87,7 @@ const ref_isFaceDetected = ref(false)
 // 🧠 UX 메시지
 const ref_recognizeText = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
 
-// 🎥 캔버스 (merge용)
-const mergeCanvas = document.createElement('canvas')
-const mergeCtx = mergeCanvas.getContext('2d')!
-
-// 📷 WebRTC / Media
-let stream: MediaStream | null = null
-let mediaRecorder: MediaRecorder
-let recordedChunks: Blob[] = []
-
 // 🎮 Three.js 기본 구성
-let camera: Camera
 let renderer: WebGLRenderer
 let canvas: HTMLCanvasElement
 
@@ -122,31 +112,24 @@ let playerManager : PlayerManager
 let sceneManager :SceneManager;
 let emojiManager : EmojiManager;
 let gameManager : GameManager;
+let mediaManager : MediaManager
 /* -----------------------------------*/
 
-function restart() {
-  location.reload()  // 간단하게 새로고침
-}
-
-let scene: Scene
-function setscene(): void{
-  scene = new Scene()
-  camera = new PerspectiveCamera(60, 790 / 560, 0.1, 1000)
+function awake(){
+  
+  const camera = new PerspectiveCamera(60, 790 / 560, 0.1, 1000)
+  const scene = new Scene()
   canvas = ref_threeCanvas.value!
   renderer = new WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
   renderer.setSize(790, 560)
   renderer.setPixelRatio(window.devicePixelRatio)
   renderer.shadowMap.enabled = true
-}
 
 
-
-function awake(): void{
   sceneManager = new SceneManager(scene, 2);
   emojiManager = new EmojiManager(sceneManager.list_obj_emojiface);
   cameraManager =  new CameraManager(camera, 15);
   playerManager = new PlayerManager(sceneManager.obj_agent);
-
 
 
   const list_States :State_Current[] = [];
@@ -176,45 +159,44 @@ function awake(): void{
 onMounted(async () => {
     //0. lazy import
     [faceapi] = await Promise.all([
-    import('face-api.js')
-  ])
-
+      import('face-api.js')
+    ])
       // 1. 모델 로드
     await Promise.all([
       faceapi.nets.tinyFaceDetector.load('/models/'),
       faceapi.nets.faceExpressionNet.load('/models/')
     ])
-    console.log('모델 로드 완료?')
+    ///console.log('모델 로드 완료?')
 
-      // 2. 웹캠 스트리밍
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 790, height: 560 },
-        audio: true,
-          }
-      )
-  if (ref_video.value) {
-    ref_video.value.srcObject = stream
+  //     // 2. 웹캠 스트리밍
+  // stream = await navigator.mediaDevices.getUserMedia({
+  //   video: { width: 790, height: 560 },
+  //   audio: true,
+  //     }
+  // )
+    mediaManager = new MediaManager(790,560, ref_video.value!);
+
+    await mediaManager.initializeMedia();
+    
+    if (ref_video.value) {
+    ref_video.value.srcObject = mediaManager.stream
     ref_video.value.onloadeddata = () => {
       detect()
     }
   }
 
   //초기화 작업
-  setscene();   
-  awake();    
-  for(let i = 0; i<2; ++i){
-    console.log(i + "번째 : " + emojiManager.list_obj_emoji_state[i].emojiStr);
+    awake()
   }
-}
 )
 
 async function GameOver(){
   overtick++;
   if(overtick > overTickFrame){
-    StopRecording();
+    mediaManager.StopRecording();
     cancelAnimationFrame(overId);
     cancelAnimationFrame(updateId)
-      console.log(" finish!! : " )
+    console.log(" finish!! : " )
     return;
   }
   overId = requestAnimationFrame(GameOver)
@@ -226,7 +208,7 @@ const detect = async () => {
   } 
   else{
     if (!ref_video.value) return
-    const result = await faceapi.detectSingleFace(
+      const result = await faceapi.detectSingleFace(
       ref_video.value,
       new faceapi.TinyFaceDetectorOptions()
     ).withFaceExpressions()
@@ -266,58 +248,34 @@ function startCountdown(){
       if (ref_countdown.value === 0) {
         clearInterval(interval)
         ref_countdown.value = null
-        startGameLoop()  // ⏰ 게임 시작
+         mediaManager.startRecording(50, ref_recordedVideoURL)
+          update();  // ⏰ 게임 시작
       }
     }
   }, 1000)
 }
 
-function startGameLoop(){
-    function startRecording() {
-    recordedChunks = []
-    let frameRate = 50;
-    const videoStream = mergeCanvas.captureStream(frameRate) // FPS 설정
-    const audioTracks = stream?.getAudioTracks() || []
-    for(const track of audioTracks){
-      videoStream.addTrack(track)
-    }
-
-    mediaRecorder = new MediaRecorder(videoStream, { mimeType: 'video/webm' })
-    
-    mediaRecorder.ondataavailable = (e) => {
-      if (e.data.size > 0) recordedChunks.push(e.data)
-    }
-
-    mediaRecorder.onstop = () => {
-      const blob = new Blob(recordedChunks, { type: 'video/webm' })
-      ref_recordedVideoURL.value = URL.createObjectURL(blob)
-    }
-
-    mediaRecorder.start()
-  }
-
-  startRecording()
-  camera.position.x = 4
+function restart() {
+  location.reload()  // 간단하게 새로고침
+}
 
   // 4. 애니메이션 루프
-  const update = () => {
+function update() {
     const current_state : State_Current =  gameManager.state_current;
     GameUtils.timeDirtyChcek = true;
     
 
     if(elapsed <= 1 && !gameOver.value && !ref_failOver.value){
       cancelAnimationFrame(updateId)
-      StopRecording()
+      mediaManager.StopRecording()
       //gameOver.value  = true;
       ref_failOver.value = true;
       return;
     }
 
-    cameraManager.following();
-    if(!gameOver.value && !ref_failOver.value){
-      updateTime();
-    }
-
+    cameraManager.update();
+    if(!gameOver.value && !ref_failOver.value) updateTime();
+    
     //player emoji change
     let flag = emojiManager.getCurrentEmotion(expressions,dirtycheck);
     //console.log("flag " + flag + " " + EmojiManager.map_state_name.get(flag));
@@ -338,7 +296,7 @@ function startGameLoop(){
         //성공 후 통과
           //image crop
           if(ref_video.value){
-            let ImageInfo : EmojiImageInfo = cropImage(current_state.current_state_emoji);
+            let ImageInfo : EmojiImageInfo = mediaManager.cropImage(current_state.current_state_emoji, repeatCount);
               showCropImage(ImageInfo);
               console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
           }
@@ -354,7 +312,7 @@ function startGameLoop(){
           }
           //종료조건에 가까워 지는 경우 오브젝트를 삭제시켜서 최적화시키기
           else{
-            sceneManager._scene.remove(current_state.current_group)
+            current_state.current_group.visible = false;
             current_state.current_info.isActive = false;
           }
 
@@ -362,64 +320,37 @@ function startGameLoop(){
     }
 
     else if(isCollision){
-      //실패 후 넉백
         playerManager.isKnockback = true;
     }
 
     playerManager.update();
     
     
-    if(!current_state.current_info.isActive){
-        sceneManager.group_finish.position.z = sceneManager.obj_land.position.z - 20
-        sceneManager.group_finish.position.y = -4.5
-        sceneManager.obj_finishline.position.z = sceneManager.obj_finishland.position.z + 5
-        sceneManager.obj_finishline.position.y = sceneManager.obj_finishland.position.y + 0.125
-
-      if(sceneManager.obj_agent.position.z < sceneManager.group_finish.position.z && !gameOver.value){
-          console.log("end the game")
-          playerManager.stop();
-          temp.value = "dd";
-          // StopRecording();
-          gameOver.value = true
-          GameOver();
-          //return;
-        }
+    if(gameManager.checkgameOver(sceneManager)){
+      gameOver.value = gameManager.gameOver;
+      playerManager.stop();
+      GameOver();
     }
 
-
     tick ++;
-    renderer.render(sceneManager._scene, camera)
+    renderer.render(sceneManager._scene, cameraManager._camera)
 
     //녹화 테스트
     // 얼굴 영상 + js 캔버스를 mergeCanvas에 합성
     if (ref_video.value) {
-      mergeCtx.drawImage(ref_video.value, 0, 0, mergeCanvas.width, mergeCanvas.height)
+      mediaManager.mergeCtx.drawImage(ref_video.value, 0, 0, mediaManager.mergeCanvas.width, mediaManager.mergeCanvas.height)
     }
-    mergeCtx.drawImage(renderer.domElement, 0, 0, mergeCanvas.width, mergeCanvas.height)
+    mediaManager.mergeCtx.drawImage(renderer.domElement, 0, 0, mediaManager.mergeCanvas.width, mediaManager.mergeCanvas.height)
 
     updateId = requestAnimationFrame(update)
   }
-   // detect()
-    update()
-}
-
 
 onBeforeUnmount(() => {
   // 스트림 정리
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop())
-  }
+  mediaManager.dispose();
   cancelAnimationFrame(updateId)
   renderer?.dispose()
 })
-
-
-function StopRecording(){
-  if (mediaRecorder && mediaRecorder.state === 'recording') {
-    mediaRecorder.stop()
-  }
-}
-
 
 
 function updateTime(){
@@ -432,34 +363,6 @@ function showCropImage(info_image: EmojiImageInfo){
         ref_capturedImage.value = info_image.image
       ref_capturedImages.value.push(info_image)
       console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
-}
-
-function cropImage(temp_state_emoji : EmojiState) : EmojiImageInfo{
-  let video : HTMLVideoElement = ref_video.value!
-  if(video == null){
-    console.log("멸망");
-  }
-
-  const temp_canvas = document.createElement('canvas')
-  console.log( video.videoHeight + " " + video.videoWidth)
-  temp_canvas.height = video.videoHeight
-  temp_canvas.width = video.videoWidth
-
-  const ctx = temp_canvas.getContext('2d')!
-  if(!ctx){
-    console.error("2d context가 없다 아이가")
-    return {
-      image : '',
-      imageName : ''
-    }
-  }
-  
-  console.log(temp_state_emoji.emojiStr  + " 캡처 완료!!")
-  ctx.drawImage(video, 0,0, temp_canvas.width, temp_canvas.height)
-  return {
-    image :  temp_canvas.toDataURL('image/png'),
-    imageName : temp_state_emoji.emojiStr + repeatCount
-  }
 }
 
 

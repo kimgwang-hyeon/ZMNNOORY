@@ -1,4 +1,4 @@
-import { BoxGeometry, Camera, CircleGeometry, CylinderGeometry, DirectionalLight, Group, Mesh, MeshStandardMaterial, TextureLoader, type Scene } from "three"
+import { BoxGeometry, Camera, CircleGeometry, CylinderGeometry, DirectionalLight, Group, MathUtils, Mesh, MeshStandardMaterial, TextureLoader, type Scene } from "three"
 import type { ObjectInfo } from "../types/Types"
 import { EmojiManager } from "./EmojiManager"
 import { GameUtils } from "./GameUtils"
@@ -131,6 +131,7 @@ export class SceneManager{
 
     initializeSceneObjectPosition(){
         this.obj_agent.position.z = 5
+        this.obj_agent.rotation.y = MathUtils.degToRad(90)
         this.obj_land.position.y = -5
 
         let zposition = 0;
