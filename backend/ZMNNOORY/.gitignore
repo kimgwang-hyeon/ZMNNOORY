@@ -1,6 +1,6 @@
 ### ZMNNOORY ###
 *.yml
-
+.env
 
 HELP.md
 .gradle
