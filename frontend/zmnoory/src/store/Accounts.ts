@@ -4,7 +4,7 @@ import axios from '@/services/axios'
 import type { Member, SignupPayload, UpdatePayload, LoginPayload, PasswordUpdate } from '@/services/info'
 
 export const useAccountStore = defineStore('account', () => {
-  const API_URL = "https://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
+  const API_URL = "http://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
 
   // 토큰 키
   const TOKEN_KEY = 'accessToken'

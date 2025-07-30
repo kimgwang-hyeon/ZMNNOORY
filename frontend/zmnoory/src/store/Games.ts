@@ -4,7 +4,7 @@ import axios from '@/services/axios'
 import type { Game, GameRegisterPayload } from '@/services/info'
 
 export const useGameStore = defineStore('game', () => {
-  const API_URL = "https://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
+  const API_URL = "http://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
   
   // 게임 삭제
   const deleteGame = async (id: number): Promise<void> => {
