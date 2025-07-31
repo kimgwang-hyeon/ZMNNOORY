@@ -119,11 +119,12 @@ import { useAccountStore } from '@/store/Accounts';
 const accounStore = useAccountStore();
 
 function awake(){
-  
+  console.log("checking login test ver")
   accounStore.login({
     email : "etanolfly98@gmail.com",
     password : " 415415asdzxc!"
   })
+  
 
   //카메라 셋팅
   const camera = new PerspectiveCamera(60, mediaManager.width / mediaManager.height, 0.1, 1000)
@@ -144,7 +145,7 @@ function awake(){
   cameraManager =  new CameraManager(camera, 15);
   playerManager = new PlayerManager(sceneManager.obj_agent);
 
-  
+
   const list_States :State_Current[] = [];
   for(let i=0; i<sceneManager.wallCount; ++i){
       list_States.push({

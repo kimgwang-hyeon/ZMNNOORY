@@ -100,7 +100,7 @@ export class EmojiManager{
         GameUtils.changeTexture(obj_temp_emoji, this.list_tex_emoji[idx]);
 
         let label = EmojiManager.list_emoji_state[idx];
-        console.log("random emoji! " + obj_temp_emoji.id + " " + "emojiidx : " + idx  + " label :  " + label + " " + EmojiManager.map_state_name.get(label));
+       // console.log("random emoji! " + obj_temp_emoji.id + " " + "emojiidx : " + idx  + " label :  " + label + " " + EmojiManager.map_state_name.get(label));
         return label;
     }
 
@@ -123,7 +123,7 @@ export class EmojiManager{
                 maxidx = i;
             }
             }
-        console.log(EmojiManager.map_state_name.get(maxidx) + " " + max + " " + maxidx);
+        //console.log(EmojiManager.map_state_name.get(maxidx) + " " + max + " " + maxidx);
         this.current_emotionState = maxidx;
         dirtycheck  = false;
         }
