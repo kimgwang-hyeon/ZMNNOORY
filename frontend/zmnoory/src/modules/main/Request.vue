@@ -78,4 +78,66 @@
     height: 100%;
     object-fit: cover;
   }
+
+  /* 반응형 스타일 */
+  @media (max-width: 768px) {
+    .request-container {
+      height: 300px;
+      flex-direction: column;
+    }
+    
+    .text-area {
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      padding: 0 20px;
+    }
+    
+    .main-text {
+      font-size: 24px;
+      margin-bottom: 12px;
+    }
+    
+    .sub-text {
+      font-size: 14px;
+      margin-bottom: 20px;
+      margin-right: 0;
+      text-align: center;
+    }
+    
+    .request-button {
+      margin-right: 0;
+      padding: 10px 20px;
+      font-size: 14px;
+    }
+    
+    .image-area {
+      display: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .request-container {
+      height: 250px;
+    }
+    
+    .text-area {
+      padding: 0 16px;
+    }
+    
+    .main-text {
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+    
+    .sub-text {
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    
+    .request-button {
+      padding: 8px 16px;
+      font-size: 13px;
+    }
+  }
 </style>

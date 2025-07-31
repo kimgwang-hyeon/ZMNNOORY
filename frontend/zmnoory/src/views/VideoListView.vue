@@ -1,7 +1,6 @@
 <template>
+    <AppHeader />
     <div class="videos-page">
-        <AppHeader />
-
         <main class="container">
             <GameFilterBar
                 v-model:keyword="filters.keyword"
@@ -68,9 +67,10 @@
 
 <style scoped>
 .videos-page {
-    min-height: 100vh;
+    width: 100%;
     display: flex;
     flex-direction: column;
+    align-items: center;
 }
 
 .container {

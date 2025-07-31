@@ -1,7 +1,6 @@
 <template>
+    <AppHeader />
     <div class="store-page">
-        <AppHeader />
-
         <main class="container">
             <div class="store-header">
                 <div class="store-header-title">
@@ -451,9 +450,10 @@
 
 <style scoped>
 .store-page {
-    min-height: 100vh;
+    width: 100%;
     display: flex;
     flex-direction: column;
+    align-items: center;
 }
 
 .container {
