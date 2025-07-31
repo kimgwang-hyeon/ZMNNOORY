@@ -114,23 +114,37 @@ let gameManager : GameManager;
 let mediaManager : MediaManager
 /* -----------------------------------*/
 
+import { useAccountStore } from '@/store/Accounts';
+
+const accounStore = useAccountStore();
+
 function awake(){
   
+  accounStore.login({
+    email : "etanolfly98@gmail.com",
+    password : " 415415asdzxc!"
+  })
+
+  //카메라 셋팅
   const camera = new PerspectiveCamera(60, mediaManager.width / mediaManager.height, 0.1, 1000)
   const scene = new Scene()
+
+  //캔버스 셋팅
   canvas = ref_threeCanvas.value!
+
+  //렌더러 셋팅
   renderer = new WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
   renderer.setSize(mediaManager.width, mediaManager.height)
   renderer.setPixelRatio(window.devicePixelRatio)
   renderer.shadowMap.enabled = true
 
-
+  //각종 서비스 로직 초기화
   sceneManager = new SceneManager(scene, 2);
   emojiManager = new EmojiManager(sceneManager.list_obj_emojiface);
   cameraManager =  new CameraManager(camera, 15);
   playerManager = new PlayerManager(sceneManager.obj_agent);
 
-
+  
   const list_States :State_Current[] = [];
   for(let i=0; i<sceneManager.wallCount; ++i){
       list_States.push({
