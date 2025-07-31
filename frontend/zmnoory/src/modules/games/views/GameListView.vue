@@ -1,7 +1,6 @@
 <template>
+  <AppHeader />
   <div class="games-page">
-    <AppHeader />
-
     <main class="container">
       <GameFilterBar
         v-model:keyword="filters.keyword"
@@ -88,9 +87,10 @@ onMounted(loadGames)
 
 <style scoped>
 .games-page {
-  min-height: 100vh;
+  width: 100%;
   display: flex;
   flex-direction: column;
+  align-items: center;
 }
 .container {
   width: 100%;
