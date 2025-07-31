@@ -1,39 +1,55 @@
 <template>
-    <MainLayout>
-        <div class="store-view">
-            <div class="store-view-header">
-                <div class="store-view-header-title">
-                    <h1 class="store-view-header-title">OOO님,</h1>
+    <AppHeader />
+    <div class="store-page">
+        <main class="container">
+            <div class="store-header">
+                <div class="store-header-title">
+                    <h1>OOO님,</h1>
                     <span>어서오세요</span>
                 </div>
-                <div class="store-view-header-point">
+                <div class="store-header-point">
                     <h1>10000</h1>
-                    <img src="@/assets/money.svg" alt="m oney" />
+                    <img src="@/assets/money.svg" alt="money" />
                 </div>
             </div>
-        </div>
-    <hr style="border: none; border-top: 1px solid #a0a0a0; margin: 18px 0;" />
-    <div class="store-view-content">
-        <div class="store-view-content-search">
-            <SearchView :filters="['난이도', '데이터']" :first_options="['쉬움', '보통', '어려움']" :second_options="['영상', '문제']" :isRange="false" />
-        </div>
 
-        <div class="store-view-content-header">
-            <ProductCard v-for="product in productList" :product="product" />
-        </div>
+            <hr style="border: none; border-top: 1px solid #a0a0a0; margin: 18px 0;" />
+
+            <GameFilterBar
+                v-model:keyword="filters.keyword"
+                v-model:difficulty="filters.difficulty"
+                v-model:reward="filters.reward"
+                @search="loadProducts"
+            />
+
+            <section class="grid">
+                <ProductCard v-for="product in filteredProducts" :key="product.id" :product="product" />
+            </section>
+
+            <!-- 상품 목록이 끝났을 때 표시할 섹션 -->
+            <section v-if="filteredProducts.length > 0" class="coming-soon-section">
+                <div class="coming-soon-content">
+                    <div class="coming-soon-image">
+                        <img src="@/assets/SendingHeart.png" alt="Coming Soon" />
+                    </div>
+                    <div class="coming-soon-text">
+                        <h3>상품을 계속해서 추가중입니다.</h3>
+                        <p>다음상품을 기대해주세요!</p>
+                    </div>
+                </div>
+            </section>
+        </main>
     </div>
-    </MainLayout>
 </template>
-<script setup lang="ts">
-    import MainLayout from '@/layouts/MainLayout.vue'
-    import SearchView from '@/common/components/shared/SearchView.vue'
-    import ProductCard from '@/common/components/shared/ProductCard.vue'
-    import { ref } from 'vue'
 
+<script setup lang="ts">
+    import AppHeader from '@common/components/shared/AppHeader.vue'
+    import GameFilterBar from '@/modules/games/components/GameFilterBar.vue'
+    import ProductCard from '@/common/components/shared/ProductCard.vue'
+    import { ref, computed, onMounted } from 'vue'
     import type { Product } from '@/services/info'
 
-    
-    const productList = ref<Product[]>([
+    const products = ref<Product[]>([
         {
             id: 1,
             title: '치킨 상품권',
@@ -395,44 +411,171 @@
             Field2: '디저트'
         }
     ])
+
+    const filters = ref({
+        keyword: '',
+        difficulty: null as string | null,
+        reward: null as string | null
+    })
+
+    async function loadProducts() {
+        // 실제 API 호출로 대체 가능
+        // products.value는 이미 초기화되어 있음
+    }
+
+    const filteredProducts = computed(() => {
+        return products.value.filter(p => {
+            const k = filters.value.keyword.toLowerCase()
+            const matchKeyword =
+                !k || p.title.toLowerCase().includes(k) || p.category.toLowerCase().includes(k)
+
+            // 상품에는 difficulty 속성이 없으므로 항상 true 반환
+            const matchDiff = true
+
+            const matchReward = (() => {
+                const r = filters.value.reward
+                if (!r) return true
+                if (r === '0-50')   return p.price <= 5000
+                if (r === '51-100') return p.price >= 5100 && p.price <= 10000
+                if (r === '101+')   return p.price >= 10100
+                return true
+            })()
+
+            return matchKeyword && matchDiff && matchReward
+        })
+    })
+
+    onMounted(loadProducts)
 </script>
+
 <style scoped>
-.store-view-header {
+.store-page {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.container {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 30px 40px 80px;
+    box-sizing: border-box;
+}
+
+.store-header {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 20px;
 }
-.store-view-header-title {
-    /* font-size: 24px; */
+
+.store-header-title {
     display: flex;
     flex-direction: row;
     align-items: baseline;
     font-weight: bold;
 }
-.store-view-header-point {
+
+.store-header-point {
     display: flex;
     flex-direction: row;
     align-items: center;
     gap: 10px;
 }
-.store-view-content {
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 36px 32px;
+    justify-items: center;
+    margin-bottom: 60px;
+}
+
+/* 반응형 브레이크포인트 */
+@media (max-width: 1200px) {
+    .grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px 20px;
+    }
+}
+
+@media (max-width: 900px) {
+    .grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px 16px;
+    }
+    
+    .container {
+        padding: 20px 20px 60px;
+    }
+}
+
+@media (max-width: 600px) {
+    .grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    
+    .container {
+        padding: 16px 16px 40px;
+    }
+    
+    .store-header {
+        flex-direction: column;
+        gap: 16px;
+        align-items: flex-start;
+    }
+    
+    .coming-soon-image img {
+        width: 180px;
+        height: 180px;
+    }
+    
+    .coming-soon-text h3 {
+        font-size: 16px;
+    }
+    
+    .coming-soon-text p {
+        font-size: 12px;
+    }
+}
+
+/* Coming Soon 섹션 스타일 */
+.coming-soon-section {
     display: flex;
-    flex-direction: column;
     justify-content: center;
     align-items: center;
-    width: 100%;
+    padding: 40px 0;
+    opacity: 0.5; /* 50% 옅게 표시 */
 }
-.store-view-content-header {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    /* gap: 40px; */
-    row-gap: 40px;
-    column-gap: 42px;
-    width: 100%;
+
+.coming-soon-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 20px;
 }
-.store-view-content-search {
-    margin-bottom: 66px;
+
+.coming-soon-image img {
+    width: 240px;
+    height: 240px;
+    object-fit: contain;
+}
+
+.coming-soon-text h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #666;
+    margin: 0;
+}
+
+.coming-soon-text p {
+    font-size: 14px;
+    color: #999;
+    margin: 8px 0 0 0;
 }
 </style>

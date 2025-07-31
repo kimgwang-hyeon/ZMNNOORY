@@ -1,7 +1,6 @@
 <template>
+  <AppHeader />
   <div class="games-page">
-    <AppHeader />
-
     <main class="container">
       <GameFilterBar
         v-model:keyword="filters.keyword"
@@ -12,6 +11,19 @@
 
       <section class="grid">
         <GameCard v-for="g in filteredGames" :key="g.id" :game="g" />
+      </section>
+
+      <!-- 게임 목록이 끝났을 때 표시할 섹션 -->
+      <section v-if="filteredGames.length > 0" class="coming-soon-section">
+        <div class="coming-soon-content">
+          <div class="coming-soon-image">
+            <img src="@/assets/SendingHeart.png" alt="Coming Soon" />
+          </div>
+          <div class="coming-soon-text">
+            <h3>게임을 계속해서 추가중입니다.</h3>
+            <p>다음게임을 기대해주세요!</p>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -75,9 +87,10 @@ onMounted(loadGames)
 
 <style scoped>
 .games-page {
-  min-height: 100vh;
+  width: 100%;
   display: flex;
   flex-direction: column;
+  align-items: center;
 }
 .container {
   width: 100%;
@@ -94,8 +107,88 @@ onMounted(loadGames)
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 36px 32px;
   justify-items: center;
+  margin-bottom: 60px;
+}
+
+/* 반응형 브레이크포인트 */
+@media (max-width: 1200px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px 20px;
+  }
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px 16px;
+  }
+  
+  .container {
+    padding: 20px 20px 60px;
+  }
+}
+
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  
+  .container {
+    padding: 16px 16px 40px;
+  }
+  
+  .coming-soon-image img {
+    width: 180px;
+    height: 180px;
+  }
+  
+  .coming-soon-text h3 {
+    font-size: 16px;
+  }
+  
+  .coming-soon-text p {
+    font-size: 12px;
+  }
+}
+
+/* Coming Soon 섹션 스타일 */
+.coming-soon-section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 0;
+  opacity: 0.5; /* 50% 옅게 표시 */
+}
+
+.coming-soon-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+}
+
+.coming-soon-image img {
+  width: 240px;
+  height: 240px;
+  object-fit: contain;
+}
+
+.coming-soon-text h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #666;
+  margin: 0;
+}
+
+.coming-soon-text p {
+  font-size: 14px;
+  color: #999;
+  margin: 8px 0 0 0;
 }
 </style>
