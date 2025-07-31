@@ -22,6 +22,7 @@ export class GameManager{
 
     gameOver : boolean  = false;
     timeOver : boolean = false;
+    finishCheck  : boolean = false;
 
     constructor(gameData:GameData, land_obj:Mesh, list_States:State_Current[]){
         this._gameData = gameData;
@@ -60,10 +61,13 @@ export class GameManager{
 
     checkgameOver(sceneManager: SceneManager) :boolean{
         if(!this.state_current.current_info.isActive){
-            sceneManager.group_finish.position.z = sceneManager.obj_land.position.z - 20
-            sceneManager.group_finish.position.y = -4.5
-            sceneManager.obj_finishline.position.z = sceneManager.obj_finishland.position.z + 5
-            sceneManager.obj_finishline.position.y = sceneManager.obj_finishland.position.y + 0.125
+            if(!this.finishCheck){
+             sceneManager.group_finish.position.z = sceneManager.obj_land.position.z - 20
+             sceneManager.group_finish.position.y = -4.5
+             sceneManager.obj_finishline.position.z = sceneManager.obj_finishland.position.z + 5
+             sceneManager.obj_finishline.position.y = sceneManager.obj_finishland.position.y + 0.125
+            this.finishCheck = true;
+        }
 
         if(sceneManager.obj_agent.position.z < sceneManager.group_finish.position.z && !this.gameOver){
                     console.log("end the game")

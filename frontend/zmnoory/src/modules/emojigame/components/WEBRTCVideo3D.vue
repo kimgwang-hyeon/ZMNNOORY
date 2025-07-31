@@ -191,19 +191,18 @@ onMounted(async () => {
       detect()
     }
   }
-
   //초기화 작업
-    awake()
+    awake();
   }
 )
 
 //정상 종료
 async function GameOver(){
   overtick++;
+  cancelAnimationFrame(updateId);
   if(overtick > overTickFrame){
     mediaManager.stopRecording();
     cancelAnimationFrame(overId);
-    cancelAnimationFrame(updateId)
     console.log(" finish!! : " )
     return;
   }
@@ -250,6 +249,7 @@ const detect = async () => {
 
 
 function startCountdown(){
+
   ref_countdown.value = 3
   const interval = setInterval(() => {
     if (ref_countdown.value !== null) {
@@ -258,8 +258,18 @@ function startCountdown(){
       if (ref_countdown.value === 0) {
         clearInterval(interval)
         ref_countdown.value = null
-         mediaManager.startRecording(50, ref_recordedVideoURL)
+
+           sceneManager.group_finish.position.z = sceneManager.obj_land.position.z - 20
+           sceneManager.group_finish.position.y = -4.5
+          renderer.render(sceneManager._scene, cameraManager._camera)
+
+          //renderer.compile(sceneManager._scene, cameraManager._camera, sceneManager._scene)
+          mediaManager.startRecording(50, ref_recordedVideoURL)
           update();  // ⏰ 게임 시작
+
+           sceneManager.group_finish.position.z = 100
+           sceneManager.group_finish.position.y = 100
+          console.log("게임 시작!")
       }
     }
   }, 1000)
@@ -269,8 +279,10 @@ function restart() {
   location.reload()  // 간단하게 새로고침
 }
 
+
   // 4. 애니메이션 루프
-function update() {
+async function update() {
+
     const current_state : State_Current =  gameManager.state_current;
     GameUtils.timeDirtyChcek = true;
     
@@ -320,10 +332,14 @@ function update() {
             current_state.current_state_emoji.emojiStr = EmojiManager.map_state_name.get(state)!
             repeatCount++;
           }
-          //종료조건에 가까워 지는 경우 오브젝트를 삭제시켜서 최적화시키기
+          //종료조건에 가까워 지는 경우 오브젝트를 안보이게 만들어서 최적화시키기
           else{
-            current_state.current_group.visible = false;
-            current_state.current_info.isActive = false;
+
+               console.log("게임 종료?")
+              current_state.current_group.visible = false;
+              current_state.current_info.isActive = false;
+              repeatCount++;
+            
           }
 
           gameManager.changeCurrentState();
@@ -333,15 +349,7 @@ function update() {
     }
 
     playerManager.update();
-    
-    if(gameManager.checkgameOver(sceneManager)){
-      ref_gameOver.value = gameManager.gameOver;
-      playerManager.stop();
-      GameOver();
-    }
 
-    tick ++;
-    renderer.render(sceneManager._scene, cameraManager._camera)
 
     //녹화 테스트
     // 얼굴 영상 + js 캔버스를 mergeCanvas에 합성
@@ -350,7 +358,17 @@ function update() {
     }
     mediaManager.mergeCtx.drawImage(renderer.domElement, 0, 0, mediaManager.mergeCanvas.width, mediaManager.mergeCanvas.height)
 
-    updateId = requestAnimationFrame(update)
+    if(gameManager.checkgameOver(sceneManager)){
+      console.log("게임 오버??!!")
+      ref_gameOver.value = gameManager.gameOver;
+      cancelAnimationFrame(updateId)
+      playerManager.stop();
+      await GameOver();
+    }else{
+          tick ++;
+      renderer.render(sceneManager._scene, cameraManager._camera)
+      updateId = requestAnimationFrame(update)
+    }
   }
 
 
