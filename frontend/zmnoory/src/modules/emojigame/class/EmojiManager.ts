@@ -123,7 +123,7 @@ export class EmojiManager{
                 maxidx = i;
             }
             }
-        console.log(EmojiManager.map_state_name.get(maxidx) + " " + max + " " + maxidx);
+       // console.log(EmojiManager.map_state_name.get(maxidx) + " " + max + " " + maxidx);
         this.current_emotionState = maxidx;
         dirtycheck  = false;
         }
