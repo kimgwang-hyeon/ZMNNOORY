@@ -59,6 +59,7 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
   height: 80vh;
   max-width: 90vw;
   max-height: 90vh;
+  min-width: 320px;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -134,5 +135,79 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
 }
 .site-footer {
   width: 100%;
+}
+
+/* 반응형 스타일 */
+@media (max-width: 768px) {
+  .card-modal {
+    width: 90vw;
+    height: 85vh;
+    min-width: 320px;
+    max-width: 500px;
+  }
+  
+  .data-request-form {
+    width: 85%;
+    gap: 16px;
+  }
+  
+  .form-input,
+  .form-textarea {
+    padding: 10px;
+    font-size: 0.95rem;
+  }
+  
+  .base-button {
+    height: 45px;
+    font-size: 1rem;
+  }
+  
+  .card-title {
+    margin-bottom: 20px;
+    font-size: 1.8rem;
+  }
+  
+  .card-title img {
+    width: 200px;
+  }
+}
+
+@media (max-width: 480px) {
+  .card-modal {
+    width: 95vw;
+    height: 90vh;
+    min-width: 300px;
+    max-width: 400px;
+  }
+  
+  .data-request-form {
+    width: 90%;
+    gap: 14px;
+  }
+  
+  .form-input,
+  .form-textarea {
+    padding: 8px;
+    font-size: 0.9rem;
+  }
+  
+  .base-button {
+    height: 40px;
+    font-size: 0.95rem;
+  }
+  
+  .card-title {
+    margin-bottom: 18px;
+    font-size: 1.6rem;
+  }
+  
+  .card-title img {
+    width: 180px;
+  }
+  
+  .stamp-image {
+    width: 80px;
+    height: 80px;
+  }
 }
 </style>

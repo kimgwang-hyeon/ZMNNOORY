@@ -1,7 +1,7 @@
 <!-- [FILEPATH] src/views/MainView.vue -->
 <template>
   <AppHeader></AppHeader>
-  
+  <div class="main-container"> 
   <!-- 메인 배너 이미지 -->
   <img class="main-image" src="@/assets/main_image.png" alt="main">
 
@@ -29,7 +29,7 @@
   <div class="container">
     <div>
       <span class="title">영상 목록</span>
-      <RouterLink :to="{ name: 'games' }" class="wrapper">
+      <RouterLink :to="{ name: 'Videos' }" class="wrapper">
         <span class="link">전체 영상 보러가기</span>
         <div class="triangle-right"></div>
       </RouterLink>
@@ -42,11 +42,12 @@
       />
     </div>
   </div>
-
+  <div class="request-container">
   <!-- 데이터 요청 -->
   <Request></Request>
-
-  <SiteFooter></SiteFooter>
+  </div>
+</div>
+<SiteFooter></SiteFooter>
 </template>
 
 <script setup lang="ts">
@@ -97,8 +98,14 @@
 </script>
 
 <style scoped>
+  .main-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
   .main-image {
-    width: 1440px;
+    width: 100%;
     margin-top: 25px;
   }
 
@@ -175,5 +182,163 @@
     flex-wrap: wrap;
     gap: 22px;
     margin-top: 30px;
+  }
+  
+  .request-container {
+    width: 100%;
+    margin-top: 40px;
+  }
+
+  /* 반응형 스타일 */
+  @media (max-width: 1280px) {
+    .container {
+      width: 100%;
+      max-width: 1220px;
+      padding: 0 20px;
+    }
+    
+    .game-list {
+      gap: 18px;
+    }
+    
+    .video-list {
+      gap: 18px;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .container {
+      margin: 60px auto 0 auto;
+    }
+    
+    .title {
+      font-size: 32px;
+    }
+    
+    .tag {
+      font-size: 18px;
+    }
+    
+    .link {
+      font-size: 16px;
+    }
+    
+    .game-list {
+      gap: 16px;
+    }
+    
+    .video-list {
+      gap: 16px;
+    }
+    
+    /* 4개 → 3개로 줄이기 */
+    .game-list > *:nth-child(n+4) {
+      display: none;
+    }
+    
+    .video-list > *:nth-child(n+4) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .container {
+      margin: 40px auto 0 auto;
+      padding: 0 16px;
+    }
+    
+    .container > div {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    
+    .title {
+      font-size: 28px;
+      margin-right: 0;
+    }
+    
+    .tag {
+      font-size: 16px;
+      margin-top: 12px;
+    }
+    
+    .link {
+      font-size: 14px;
+      top: 0;
+    }
+    
+    .triangle-right {
+      top: 4px;
+    }
+    
+    .game-list {
+      gap: 12px;
+      margin-top: 20px;
+      justify-content: center;
+    }
+    
+    .video-list {
+      gap: 12px;
+      margin-top: 20px;
+      justify-content: center;
+    }
+    
+    .main-image {
+      margin-top: 15px;
+    }
+    
+    /* 3개 → 2개로 줄이기 */
+    .game-list > *:nth-child(n+3) {
+      display: none;
+    }
+    
+    .video-list > *:nth-child(n+3) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .container {
+      margin: 30px auto 0 auto;
+      padding: 0 12px;
+    }
+    
+    .title {
+      font-size: 24px;
+    }
+    
+    .tag {
+      font-size: 14px;
+    }
+    
+    .link {
+      font-size: 13px;
+    }
+    
+    .game-list {
+      gap: 10px;
+      margin-top: 16px;
+      justify-content: center;
+    }
+    
+    .video-list {
+      gap: 10px;
+      margin-top: 16px;
+      justify-content: center;
+    }
+    
+    .main-image {
+      margin-top: 10px;
+    }
+    
+    /* 2개 → 1개로 줄이기 */
+    .game-list > *:nth-child(n+2) {
+      display: none;
+    }
+    
+    .video-list > *:nth-child(n+2) {
+      display: none;
+    }
   }
 </style>
