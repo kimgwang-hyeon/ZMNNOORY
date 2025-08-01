@@ -129,6 +129,22 @@ export interface StartPayload {
   gameTitle: string
 }
 
+export interface ParticipateReward {
+  email: string
+  gameTitle: string
+  videoUrl: string
+  thumbnailUrl: string
+  title: string
+  description: string
+}
+
+export interface UrlPayload {
+  email: string
+  gameTitle: string
+  fileName: string
+  contentType: string
+}
+
 // 테스트용 더미데이터
 export const dummyGames: Game[] = [
   {

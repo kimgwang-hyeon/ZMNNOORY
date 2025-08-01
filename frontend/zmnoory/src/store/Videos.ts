@@ -42,16 +42,6 @@ export const useVideoStore = defineStore('video', () => {
     }
   }
 
-  // S3 Pre-signed URL 생성
-  const createURL = async (videoId: number, fileName: string): Promise<void> => {
-    try {
-      const res = await axios.post(`${API_URL}/api/videos/${videoId}/upload-url`, fileName)
-      console.log('S3 URL post', res)
-    } catch (err) {
-      console.log(err)
-    }
-  }
-
   // 비디오 정보 업데이트
   const updateVideo = async (videoId: number, payload: VideoUpdatePayload): Promise<void> => {
     try {
@@ -69,7 +59,6 @@ export const useVideoStore = defineStore('video', () => {
     getVideoList,
     member_videos,
     getMemberVideos,
-    createURL,
     updateVideo,
   }
 })
