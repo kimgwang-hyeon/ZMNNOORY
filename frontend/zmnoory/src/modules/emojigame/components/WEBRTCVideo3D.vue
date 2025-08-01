@@ -364,10 +364,7 @@ function update() {
       mediaManager.mergeCtx.drawImage(ref_video.value, 0, 0, mediaManager.mergeCanvas.width, mediaManager.mergeCanvas.height)
     }
     mediaManager.mergeCtx.drawImage(renderer.domElement, 0, 0, mediaManager.mergeCanvas.width, mediaManager.mergeCanvas.height)
-
-
-      updateId = requestAnimationFrame(update)
-    
+    updateId = requestAnimationFrame(update)
   }
 
 
