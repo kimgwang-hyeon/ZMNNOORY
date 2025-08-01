@@ -3,6 +3,7 @@ import LoginView from '../views/LoginView.vue'
 import TermsAgreementView from '../views/TermsAgreementView.vue'
 import SignupView from '../views/SignupView.vue'
 import MainView from '../views/MainView.vue'
+import VideoRoomView from '../views/catchface/VideoRoomView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -60,7 +61,13 @@ const router = createRouter({
       path: '/data-request',
       name: 'DataRequest',
       component: () => import('@/views/DataRequestView.vue')
-    }
+    },
+    {
+      path: '/room/:roomId',
+      name: 'room',
+      component: VideoRoomView,
+      props: true,
+    },
   ]
 })
 
