@@ -56,8 +56,6 @@
             category: '음식',
             price: 10000,
             thumbnail: 'https://picsum.photos/200/300?random=1',
-            Field1: '치킨 상품권',
-            Field2: '음식'
         },
         {
             id: 2,
@@ -65,8 +63,6 @@
             category: '음식',
             price: 12000,
             thumbnail: 'https://picsum.photos/200/300?random=2',
-            Field1: '피자 상품권',
-            Field2: '음식'
         },
         {
             id: 3,
@@ -74,8 +70,6 @@
             category: '음료',
             price: 4000,
             thumbnail: 'https://picsum.photos/200/300?random=3',
-            Field1: '카페 아메리카노',
-            Field2: '음료'
         },
         {
             id: 4,
@@ -83,8 +77,6 @@
             category: '기타',
             price: 5000,
             thumbnail: 'https://picsum.photos/200/300?random=4',
-            Field1: '편의점 상품권',
-            Field2: '기타'
         },
         {
             id: 5,
@@ -92,8 +84,6 @@
             category: '문화',
             price: 9000,
             thumbnail: 'https://picsum.photos/200/300?random=5',
-            Field1: '영화 관람권',
-            Field2: '문화'
         },
         {
             id: 6,
@@ -101,8 +91,6 @@
             category: '디저트',
             price: 6500,
             thumbnail: 'https://picsum.photos/200/300?random=6',
-            Field1: '치즈케이크',
-            Field2: '디저트'
         },
         {
             id: 7,
@@ -110,8 +98,6 @@
             category: '음식',
             price: 8000,
             thumbnail: 'https://picsum.photos/200/300?random=7',
-            Field1: '햄버거 세트',
-            Field2: '음식'
         },
         {
             id: 8,
@@ -119,8 +105,6 @@
             category: '디저트',
             price: 3000,
             thumbnail: 'https://picsum.photos/200/300?random=8',
-            Field1: '아이스크림',
-            Field2: '디저트'
         },
         {
             id: 9,
@@ -128,8 +112,6 @@
             category: '디저트',
             price: 5500,
             thumbnail: 'https://picsum.photos/200/300?random=9',
-            Field1: '도넛 세트',
-            Field2: '디저트'
         },
         {
             id: 10,
@@ -137,8 +119,6 @@
             category: '디저트',
             price: 2500,
             thumbnail: 'https://picsum.photos/200/300?random=10',
-            Field1: '초콜릿',
-            Field2: '디저트'
         },
         {
             id: 11,
@@ -146,8 +126,6 @@
             category: '음식',
             price: 6000,
             thumbnail: 'https://picsum.photos/200/300?random=11',
-            Field1: '떡볶이',
-            Field2: '음식'
         },
         {
             id: 12,
@@ -155,8 +133,6 @@
             category: '음식',
             price: 5500,
             thumbnail: 'https://picsum.photos/200/300?random=12',
-            Field1: '샌드위치',
-            Field2: '음식'
         },
         {
             id: 13,
@@ -164,8 +140,6 @@
             category: '음료',
             price: 5000,
             thumbnail: 'https://picsum.photos/200/300?random=13',
-            Field1: '스무디',
-            Field2: '음료'
         },
         {
             id: 14,
@@ -173,8 +147,6 @@
             category: '음료',
             price: 2000,
             thumbnail: 'https://picsum.photos/200/300?random=14',
-            Field1: '콜라',
-            Field2: '음료'
         },
         {
             id: 15,
@@ -182,8 +154,6 @@
             category: '음료',
             price: 2000,
             thumbnail: 'https://picsum.photos/200/300?random=15',
-            Field1: '사이다',
-            Field2: '음료'
         },
         {
             id: 16,
@@ -191,8 +161,6 @@
             category: '기타',
             price: 3500,
             thumbnail: 'https://picsum.photos/200/300?random=16',
-            Field1: '과자 세트',
-            Field2: '기타'
         },
         {
             id: 17,
@@ -200,8 +168,6 @@
             category: '음식',
             price: 5000,
             thumbnail: 'https://picsum.photos/200/300?random=17',
-            Field1: '편의점 도시락',
-            Field2: '음식'
         },
         {
             id: 18,
@@ -209,8 +175,6 @@
             category: '음식',
             price: 7000,
             thumbnail: 'https://picsum.photos/200/300?random=18',
-            Field1: '치킨버거',
-            Field2: '음식'
         },
         {
             id: 19,
@@ -218,8 +182,6 @@
             category: '음식',
             price: 3500,
             thumbnail: 'https://picsum.photos/200/300?random=19',
-            Field1: '핫도그',
-            Field2: '음식'
         },
         {
             id: 20,
@@ -227,8 +189,6 @@
             category: '디저트',
             price: 4000,
             thumbnail: 'https://picsum.photos/200/300?random=20',
-            Field1: '마카롱',
-            Field2: '디저트'
         },
         {
             id: 21,
@@ -236,8 +196,6 @@
             category: '음료',
             price: 4500,
             thumbnail: 'https://picsum.photos/200/300?random=21',
-            Field1: '딸기라떼',
-            Field2: '음료'
         },
         {
             id: 22,
@@ -245,8 +203,6 @@
             category: '음료',
             price: 4500,
             thumbnail: 'https://picsum.photos/200/300?random=22',
-            Field1: '카페라떼',
-            Field2: '음료'
         },
         {
             id: 23,
@@ -254,8 +210,6 @@
             category: '디저트',
             price: 3500,
             thumbnail: 'https://picsum.photos/200/300?random=23',
-            Field1: '치즈볼',
-            Field2: '디저트'
         },
         {
             id: 24,
@@ -263,8 +217,6 @@
             category: '음식',
             price: 3000,
             thumbnail: 'https://picsum.photos/200/300?random=24',
-            Field1: '감자튀김',
-            Field2: '음식'
         },
         {
             id: 25,
@@ -272,8 +224,6 @@
             category: '음료',
             price: 2000,
             thumbnail: 'https://picsum.photos/200/300?random=25',
-            Field1: '초코우유',
-            Field2: '음료'
         },
         {
             id: 26,
@@ -281,8 +231,6 @@
             category: '음료',
             price: 2000,
             thumbnail: 'https://picsum.photos/200/300?random=26',
-            Field1: '딸기우유',
-            Field2: '음료'
         },
         {
             id: 27,
@@ -290,8 +238,6 @@
             category: '음료',
             price: 2000,
             thumbnail: 'https://picsum.photos/200/300?random=27',
-            Field1: '바나나우유',
-            Field2: '음료'
         },
         {
             id: 28,
@@ -299,8 +245,6 @@
             category: '음식',
             price: 6000,
             thumbnail: 'https://picsum.photos/200/300?random=28',
-            Field1: '치킨텐더',
-            Field2: '음식'
         },
         {
             id: 29,
@@ -308,8 +252,6 @@
             category: '디저트',
             price: 3500,
             thumbnail: 'https://picsum.photos/200/300?random=29',
-            Field1: '에그타르트',
-            Field2: '디저트'
         },
         {
             id: 30,
@@ -317,8 +259,6 @@
             category: '디저트',
             price: 4000,
             thumbnail: 'https://picsum.photos/200/300?random=30',
-            Field1: '쿠키세트',
-            Field2: '디저트'
         },
         {
             id: 31,
@@ -326,8 +266,6 @@
             category: '음료',
             price: 3000,
             thumbnail: 'https://picsum.photos/200/300?random=31',
-            Field1: '아이스티',
-            Field2: '음료'
         },
         {
             id: 32,
@@ -335,8 +273,6 @@
             category: '음료',
             price: 3500,
             thumbnail: 'https://picsum.photos/200/300?random=32',
-            Field1: '핫초코',
-            Field2: '음료'
         },
         {
             id: 33,
@@ -344,8 +280,6 @@
             category: '음식',
             price: 11000,
             thumbnail: 'https://picsum.photos/200/300?random=33',
-            Field1: '치즈피자',
-            Field2: '음식'
         },
         {
             id: 34,
@@ -353,8 +287,6 @@
             category: '음식',
             price: 7500,
             thumbnail: 'https://picsum.photos/200/300?random=34',
-            Field1: '불고기버거',
-            Field2: '음식'
         },
         {
             id: 35,
@@ -362,8 +294,6 @@
             category: '음식',
             price: 5000,
             thumbnail: 'https://picsum.photos/200/300?random=35',
-            Field1: '콘치즈',
-            Field2: '음식'
         },
         {
             id: 36,
@@ -371,8 +301,6 @@
             category: '디저트',
             price: 3000,
             thumbnail: 'https://picsum.photos/200/300?random=36',
-            Field1: '팝콘',
-            Field2: '디저트'
         },
         {
             id: 37,
@@ -380,8 +308,6 @@
             category: '음료',
             price: 3500,
             thumbnail: 'https://picsum.photos/200/300?random=37',
-            Field1: '아메리카노',
-            Field2: '음료'
         },
         {
             id: 38,
@@ -389,8 +315,6 @@
             category: '음료',
             price: 4000,
             thumbnail: 'https://picsum.photos/200/300?random=38',
-            Field1: '카푸치노',
-            Field2: '음료'
         },
         {
             id: 39,
@@ -398,8 +322,6 @@
             category: '음식',
             price: 5000,
             thumbnail: 'https://picsum.photos/200/300?random=39',
-            Field1: '치킨너겟',
-            Field2: '음식'
         },
         {
             id: 40,
@@ -407,8 +329,6 @@
             category: '디저트',
             price: 7000,
             thumbnail: 'https://picsum.photos/200/300?random=40',
-            Field1: '딸기케이크',
-            Field2: '디저트'
         }
     ])
 

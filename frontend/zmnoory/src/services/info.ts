@@ -50,13 +50,11 @@ export interface Game {
 }
 
 export interface Product {
-  id: number,
-  title: string,
-  category: string,
-  price: number,
-  thumbnail: string,
-  Field1: string,
-  Field2: string,
+  id: number
+  title: string
+  category: string
+  price: number
+  thumbnail: string
 }
 
 export type Gender = 'MALE' | 'FEMALE'
