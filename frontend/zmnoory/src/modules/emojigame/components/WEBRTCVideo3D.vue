@@ -281,7 +281,7 @@ function restart() {
 
 
   // 4. 애니메이션 루프
-async function update() {
+function update() {
 
     const current_state : State_Current =  gameManager.state_current;
     GameUtils.timeDirtyChcek = true;
@@ -335,7 +335,6 @@ async function update() {
           //종료조건에 가까워 지는 경우 오브젝트를 안보이게 만들어서 최적화시키기
           else{
 
-               console.log("게임 종료?")
               current_state.current_group.visible = false;
               current_state.current_info.isActive = false;
               repeatCount++;
@@ -350,6 +349,14 @@ async function update() {
 
     playerManager.update();
 
+    if(gameManager.checkgameOver(sceneManager)){
+      ref_gameOver.value = gameManager.gameOver;
+      playerManager.stop();
+      GameOver();
+    }
+
+      tick ++;
+      renderer.render(sceneManager._scene, cameraManager._camera)
 
     //녹화 테스트
     // 얼굴 영상 + js 캔버스를 mergeCanvas에 합성
@@ -358,17 +365,9 @@ async function update() {
     }
     mediaManager.mergeCtx.drawImage(renderer.domElement, 0, 0, mediaManager.mergeCanvas.width, mediaManager.mergeCanvas.height)
 
-    if(gameManager.checkgameOver(sceneManager)){
-      console.log("게임 오버??!!")
-      ref_gameOver.value = gameManager.gameOver;
-      cancelAnimationFrame(updateId)
-      playerManager.stop();
-      await GameOver();
-    }else{
-          tick ++;
-      renderer.render(sceneManager._scene, cameraManager._camera)
+
       updateId = requestAnimationFrame(update)
-    }
+    
   }
 
 
