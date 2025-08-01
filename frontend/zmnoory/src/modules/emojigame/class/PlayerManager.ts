@@ -93,6 +93,7 @@ export class PlayerManager extends LifeCycle{
 
     isCollision(box_other:Box3):boolean{
         const box_agent = new Box3().setFromObject(this._obj_player)
+        console.log("iScOLLISION!")
         if(!this._is_knockback && box_agent.intersectsBox(box_other)){
             return true;
         }
