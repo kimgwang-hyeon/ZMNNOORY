@@ -13,6 +13,7 @@ const remoteVideos: Ref<Array<{ id: string; ref: HTMLVideoElement | null }>> = r
 const peers: Ref<Peer[]> = ref([]);
 const ws = ref<WebSocket | null>(null);
 const roomId = 'room1'; // Simple fixed room ID for local testing
+const localId = ref<string>('');
 
 const iceServers = [
   { urls: 'stun:stun.l.google.com:19302' },
@@ -38,30 +39,41 @@ async function initialize() {
       
       switch (message.type) {
         case 'user-joined':
-          if (message.id !== getLocalId()) {
+          if (message.id !== localId.value) {
             await createPeerConnection(message.id, stream);
           }
           break;
           
+        case 'user-left':
+          handleUserLeft(message.id);
+          break;
+          
         case 'offer':
-          await handleOffer(message);
+          if (message.targetId === localId.value) {
+            await handleOffer(message);
+          }
           break;
           
         case 'answer':
-          await handleAnswer(message);
+          if (message.targetId === localId.value) {
+            await handleAnswer(message);
+          }
           break;
           
         case 'ice-candidate':
-          await handleIceCandidate(message);
+          if (message.targetId === localId.value) {
+            await handleIceCandidate(message);
+          }
           break;
       }
     };
 
     ws.value.onopen = () => {
+      localId.value = getLocalId();
       ws.value?.send(JSON.stringify({
         type: 'join',
         roomId,
-        id: getLocalId(),
+        id: localId.value,
       }));
     };
 
@@ -80,13 +92,15 @@ async function createPeerConnection(peerId: string, localStream: MediaStream) {
 
   // Handle remote stream
   pc.ontrack = (event) => {
-    if (!remoteVideos.value.find(v => v.id === peerId)) {
-      remoteVideos.value.push({ id: peerId, ref: null });
-    }
-    
-    const videoElement = document.getElementById(`remote-${peerId}`) as HTMLVideoElement;
-    if (videoElement && event.streams[0]) {
-      videoElement.srcObject = event.streams[0];
+    if (event.streams[0]) {
+      if (!remoteVideos.value.find(v => v.id === peerId)) {
+        remoteVideos.value.push({ id: peerId, ref: null });
+      }
+      
+      const videoElement = document.getElementById(`remote-${peerId}`) as HTMLVideoElement;
+      if (videoElement) {
+        videoElement.srcObject = event.streams[0];
+      }
     }
   };
 
@@ -99,6 +113,13 @@ async function createPeerConnection(peerId: string, localStream: MediaStream) {
         targetId: peerId,
         roomId,
       }));
+    }
+  };
+
+  // Handle connection state change
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed') {
+      handleUserLeft(peerId);
     }
   };
 
@@ -128,13 +149,15 @@ async function handleOffer(message: any) {
   });
 
   pc.ontrack = (event) => {
-    if (!remoteVideos.value.find(v => v.id === message.id)) {
-      remoteVideos.value.push({ id: message.id, ref: null });
-    }
-    
-    const videoElement = document.getElementById(`remote-${message.id}`) as HTMLVideoElement;
-    if (videoElement && event.streams[0]) {
-      videoElement.srcObject = event.streams[0];
+    if (event.streams[0]) {
+      if (!remoteVideos.value.find(v => v.id === message.id)) {
+        remoteVideos.value.push({ id: message.id, ref: null });
+      }
+      
+      const videoElement = document.getElementById(`remote-${message.id}`) as HTMLVideoElement;
+      if (videoElement) {
+        videoElement.srcObject = event.streams[0];
+      }
     }
   };
 
@@ -146,6 +169,12 @@ async function handleOffer(message: any) {
         targetId: message.id,
         roomId,
       }));
+    }
+  };
+
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed') {
+      handleUserLeft(message.id);
     }
   };
 
@@ -165,15 +194,39 @@ async function handleOffer(message: any) {
 
 async function handleAnswer(message: any) {
   const peer = peers.value.find(p => p.id === message.id);
-  if (peer) {
+  if (peer && peer.pc.signalingState !== 'stable') {
     await peer.pc.setRemoteDescription(new RTCSessionDescription(message.answer));
+  } else {
+    console.warn('Ignoring setRemoteDescription: Peer connection is in stable state');
   }
 }
 
 async function handleIceCandidate(message: any) {
   const peer = peers.value.find(p => p.id === message.id);
   if (peer && message.candidate) {
-    await peer.pc.addIceCandidate(new RTCIceCandidate(message.candidate));
+    try {
+      await peer.pc.addIceCandidate(new RTCIceCandidate(message.candidate));
+    } catch (e) {
+      console.error('Error adding ICE candidate:', e);
+    }
+  }
+}
+
+function handleUserLeft(peerId: string) {
+  const peerIndex = peers.value.findIndex(p => p.id === peerId);
+  if (peerIndex !== -1) {
+    peers.value[peerIndex].pc.close();
+    peers.value.splice(peerIndex, 1);
+  }
+
+  const videoIndex = remoteVideos.value.findIndex(v => v.id === peerId);
+  if (videoIndex !== -1) {
+    const videoElement = document.getElementById(`remote-${peerId}`) as HTMLVideoElement;
+    if (videoElement && videoElement.srcObject) {
+      (videoElement.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+      videoElement.srcObject = null;
+    }
+    remoteVideos.value.splice(videoIndex, 1);
   }
 }
 
@@ -186,7 +239,17 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  peers.value.forEach(peer => peer.pc.close());
+  peers.value.forEach(peer => {
+    peer.pc.close();
+    if (peer.stream) {
+      peer.stream.getTracks().forEach(track => track.stop());
+    }
+  });
+  ws.value?.send(JSON.stringify({
+    type: 'leave',
+    roomId,
+    id: localId.value,
+  }));
   ws.value?.close();
   if (localVideo.value?.srcObject) {
     (localVideo.value.srcObject as MediaStream).getTracks().forEach(track => track.stop());

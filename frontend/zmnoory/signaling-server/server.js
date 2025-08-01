@@ -16,14 +16,14 @@ wss.on('connection', (ws) => {
         currentRoom = data.roomId;
         
         if (!rooms.has(currentRoom)) {
-          rooms.set(currentRoom, new Set());
+          rooms.set(currentRoom, new Map());
         }
         
-        rooms.get(currentRoom).add(ws);
+        rooms.get(currentRoom).set(clientId, ws);
         
         // Notify other clients in the room
-        rooms.get(currentRoom).forEach((client) => {
-          if (client !== ws && client.readyState === WebSocket.OPEN) {
+        rooms.get(currentRoom).forEach((client, id) => {
+          if (id !== clientId && client.readyState === WebSocket.OPEN) {
             client.send(JSON.stringify({
               type: 'user-joined',
               id: clientId,
@@ -33,24 +33,52 @@ wss.on('connection', (ws) => {
         });
         break;
 
+      case 'leave':
+        if (currentRoom && rooms.has(currentRoom)) {
+          rooms.get(currentRoom).delete(clientId);
+          // Notify other clients in the room
+          rooms.get(currentRoom).forEach((client, id) => {
+            if (id !== clientId && client.readyState === WebSocket.OPEN) {
+              client.send(JSON.stringify({
+                type: 'user-left',
+                id: clientId,
+                roomId: currentRoom,
+              }));
+            }
+          });
+          if (rooms.get(currentRoom).size === 0) {
+            rooms.delete(currentRoom);
+          }
+        }
+        break;
+
       case 'offer':
       case 'answer':
       case 'ice-candidate':
-        rooms.get(currentRoom)?.forEach((client) => {
-          if (client.readyState === WebSocket.OPEN) {
-            client.send(JSON.stringify({
-              ...data,
-              id: clientId,
-            }));
-          }
-        });
+        const targetClient = rooms.get(currentRoom)?.get(data.targetId);
+        if (targetClient && targetClient.readyState === WebSocket.OPEN) {
+          targetClient.send(JSON.stringify({
+            ...data,
+            id: clientId,
+          }));
+        }
         break;
     }
   });
 
   ws.on('close', () => {
-    if (currentRoom && rooms.has(currentRoom)) {
-      rooms.get(currentRoom).delete(ws);
+    if (currentRoom && rooms.has(currentRoom) && clientId) {
+      rooms.get(currentRoom).delete(clientId);
+      // Notify other clients in the room
+      rooms.get(currentRoom).forEach((client, id) => {
+        if (id !== clientId && client.readyState === WebSocket.OPEN) {
+          client.send(JSON.stringify({
+            type: 'user-left',
+            id: clientId,
+            roomId: currentRoom,
+          }));
+        }
+      });
       if (rooms.get(currentRoom).size === 0) {
         rooms.delete(currentRoom);
       }
