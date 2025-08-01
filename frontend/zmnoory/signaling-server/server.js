@@ -1,5 +1,11 @@
 const WebSocket = require('ws');
 
+// Simulated room code validation (in production, use a database)
+const validRoomCodes = new Map([
+  ['ROOM123', true], // Example room code
+  ['TEST456', true], // Another example room code
+]);
+
 const wss = new WebSocket.Server({ port: 3000 });
 const rooms = new Map();
 
@@ -15,28 +21,39 @@ wss.on('connection', (ws) => {
         clientId = data.id;
         currentRoom = data.roomId;
         
-        if (!rooms.has(currentRoom)) {
-          rooms.set(currentRoom, new Map());
-        }
-        
-        rooms.get(currentRoom).set(clientId, ws);
-        
-        // Notify other clients in the room
-        rooms.get(currentRoom).forEach((client, id) => {
-          if (id !== clientId && client.readyState === WebSocket.OPEN) {
-            client.send(JSON.stringify({
-              type: 'user-joined',
-              id: clientId,
-              roomId: currentRoom,
-            }));
+        if (validRoomCodes.has(currentRoom)) {
+          if (!rooms.has(currentRoom)) {
+            rooms.set(currentRoom, new Map());
           }
-        });
+          
+          rooms.get(currentRoom).set(clientId, ws);
+          
+          // Notify other clients in the room
+          rooms.get(currentRoom).forEach((client, id) => {
+            if (id !== clientId && client.readyState === WebSocket.OPEN) {
+              client.send(JSON.stringify({
+                type: 'user-joined',
+                id: clientId,
+                roomId: currentRoom,
+              }));
+            }
+          });
+          
+          ws.send(JSON.stringify({
+            type: 'join-success',
+            roomId: currentRoom,
+          }));
+        } else {
+          ws.send(JSON.stringify({
+            type: 'join-failure',
+            roomId: currentRoom,
+          }));
+        }
         break;
 
       case 'leave':
         if (currentRoom && rooms.has(currentRoom)) {
           rooms.get(currentRoom).delete(clientId);
-          // Notify other clients in the room
           rooms.get(currentRoom).forEach((client, id) => {
             if (id !== clientId && client.readyState === WebSocket.OPEN) {
               client.send(JSON.stringify({
@@ -69,7 +86,6 @@ wss.on('connection', (ws) => {
   ws.on('close', () => {
     if (currentRoom && rooms.has(currentRoom) && clientId) {
       rooms.get(currentRoom).delete(clientId);
-      // Notify other clients in the room
       rooms.get(currentRoom).forEach((client, id) => {
         if (id !== clientId && client.readyState === WebSocket.OPEN) {
           client.send(JSON.stringify({

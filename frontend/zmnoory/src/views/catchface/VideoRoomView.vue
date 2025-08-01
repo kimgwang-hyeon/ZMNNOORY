@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import type { Ref } from 'vue';
 
 interface Peer {
@@ -12,26 +12,18 @@ const localVideo: Ref<HTMLVideoElement | null> = ref(null);
 const remoteVideos: Ref<Array<{ id: string; ref: HTMLVideoElement | null }>> = ref([]);
 const peers: Ref<Peer[]> = ref([]);
 const ws = ref<WebSocket | null>(null);
-const roomId = 'room1'; // Simple fixed room ID for local testing
 const localId = ref<string>('');
+const roomCode = ref<string>(''); // Room code input
+const isJoined = ref<boolean>(false); // Track join status
+const localStream = ref<MediaStream | null>(null); // Store local stream
+const delayedOffers: Ref<Array<any>> = ref([]); // Queue for delayed offers
 
 const iceServers = [
   { urls: 'stun:stun.l.google.com:19302' },
 ];
 
-async function initialize() {
+async function initializeWebSocket() {
   try {
-    // Get local media stream
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: true,
-      audio: true,
-    });
-
-    if (localVideo.value) {
-      localVideo.value.srcObject = stream;
-    }
-
-    // Initialize WebSocket connection
     ws.value = new WebSocket('ws://localhost:3000');
     
     ws.value.onmessage = async (event) => {
@@ -40,7 +32,11 @@ async function initialize() {
       switch (message.type) {
         case 'user-joined':
           if (message.id !== localId.value) {
-            await createPeerConnection(message.id, stream);
+            if (localStream.value) {
+              await createPeerConnection(message.id, localStream.value);
+            } else {
+              console.warn('User joined before local stream is ready, delaying peer connection');
+            }
           }
           break;
           
@@ -50,7 +46,12 @@ async function initialize() {
           
         case 'offer':
           if (message.targetId === localId.value) {
-            await handleOffer(message);
+            if (localStream.value) {
+              await handleOffer(message);
+            } else {
+              console.warn('Offer received before local stream is ready, queuing offer');
+              delayedOffers.value.push(message);
+            }
           }
           break;
           
@@ -65,32 +66,71 @@ async function initialize() {
             await handleIceCandidate(message);
           }
           break;
+          
+        case 'join-success':
+          isJoined.value = true;
+          await initializeLocalStream();
+          // Process any queued offers after stream is ready
+          while (delayedOffers.value.length > 0 && localStream.value) {
+            await handleOffer(delayedOffers.value.shift());
+          }
+          break;
+          
+        case 'join-failure':
+          alert('Invalid room code. Please try again.');
+          ws.value?.close();
+          break;
       }
     };
 
     ws.value.onopen = () => {
       localId.value = getLocalId();
-      ws.value?.send(JSON.stringify({
-        type: 'join',
-        roomId,
-        id: localId.value,
-      }));
     };
 
   } catch (error) {
-    console.error('Initialization error:', error);
+    console.error('WebSocket initialization error:', error);
   }
+}
+
+async function initializeLocalStream() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: true,
+    });
+    localStream.value = stream;
+
+    await nextTick();
+    if (localVideo.value) {
+      localVideo.value.srcObject = stream;
+      localVideo.value.play().catch((error) => {
+        console.error('Failed to play local video:', error);
+      });
+    } else {
+      console.error('localVideo ref is not available after join');
+    }
+  } catch (error) {
+    console.error('Local stream initialization error:', error);
+  }
+}
+
+async function joinRoom() {
+  if (!roomCode.value || ws.value?.readyState !== WebSocket.OPEN) return;
+
+  ws.value?.send(JSON.stringify({
+    type: 'join',
+    roomId: roomCode.value,
+    id: localId.value,
+  }));
 }
 
 async function createPeerConnection(peerId: string, localStream: MediaStream) {
   const pc = new RTCPeerConnection({ iceServers });
   
-  // Add local tracks to peer connection
   localStream.getTracks().forEach(track => {
     pc.addTrack(track, localStream);
   });
 
-  // Handle remote stream
   pc.ontrack = (event) => {
     if (event.streams[0]) {
       if (!remoteVideos.value.find(v => v.id === peerId)) {
@@ -100,23 +140,24 @@ async function createPeerConnection(peerId: string, localStream: MediaStream) {
       const videoElement = document.getElementById(`remote-${peerId}`) as HTMLVideoElement;
       if (videoElement) {
         videoElement.srcObject = event.streams[0];
+        videoElement.play().catch((error) => {
+          console.error('Failed to play remote video:', error);
+        });
       }
     }
   };
 
-  // Handle ICE candidates
   pc.onicecandidate = (event) => {
     if (event.candidate && ws.value) {
       ws.value.send(JSON.stringify({
         type: 'ice-candidate',
         candidate: event.candidate,
         targetId: peerId,
-        roomId,
+        roomId: roomCode.value,
       }));
     }
   };
 
-  // Handle connection state change
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed') {
       handleUserLeft(peerId);
@@ -125,7 +166,6 @@ async function createPeerConnection(peerId: string, localStream: MediaStream) {
 
   peers.value.push({ id: peerId, pc, stream: null });
 
-  // Create offer
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
   
@@ -133,20 +173,19 @@ async function createPeerConnection(peerId: string, localStream: MediaStream) {
     type: 'offer',
     offer,
     targetId: peerId,
-    roomId,
+    roomId: roomCode.value,
   }));
 }
 
 async function handleOffer(message: any) {
   const pc = new RTCPeerConnection({ iceServers });
-  const localStream = await navigator.mediaDevices.getUserMedia({
-    video: true,
-    audio: true,
-  });
-
-  localStream.getTracks().forEach(track => {
-    pc.addTrack(track, localStream);
-  });
+  if (localStream.value) {
+    localStream.value.getTracks().forEach(track => {
+      pc.addTrack(track, localStream.value!); // Non-null assertion since checked above
+    });
+  } else {
+    throw new Error('Local stream not available for handleOffer');
+  }
 
   pc.ontrack = (event) => {
     if (event.streams[0]) {
@@ -157,6 +196,9 @@ async function handleOffer(message: any) {
       const videoElement = document.getElementById(`remote-${message.id}`) as HTMLVideoElement;
       if (videoElement) {
         videoElement.srcObject = event.streams[0];
+        videoElement.play().catch((error) => {
+          console.error('Failed to play remote video:', error);
+        });
       }
     }
   };
@@ -167,7 +209,7 @@ async function handleOffer(message: any) {
         type: 'ice-candidate',
         candidate: event.candidate,
         targetId: message.id,
-        roomId,
+        roomId: message.roomId,
       }));
     }
   };
@@ -188,7 +230,7 @@ async function handleOffer(message: any) {
     type: 'answer',
     answer,
     targetId: message.id,
-    roomId,
+    roomId: message.roomId,
   }));
 }
 
@@ -235,7 +277,7 @@ function getLocalId() {
 }
 
 onMounted(() => {
-  initialize();
+  initializeWebSocket();
 });
 
 onUnmounted(() => {
@@ -247,19 +289,28 @@ onUnmounted(() => {
   });
   ws.value?.send(JSON.stringify({
     type: 'leave',
-    roomId,
+    roomId: roomCode.value,
     id: localId.value,
   }));
   ws.value?.close();
-  if (localVideo.value?.srcObject) {
-    (localVideo.value.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+  if (localStream.value) {
+    localStream.value.getTracks().forEach(track => track.stop());
   }
 });
 </script>
 
 <template>
   <div class="video-room">
-    <div class="video-grid">
+    <div v-if="!isJoined" class="join-container">
+      <input
+        v-model="roomCode"
+        type="text"
+        placeholder="Enter room code"
+        class="room-code-input"
+      />
+      <button @click="joinRoom" class="join-button">Join Room</button>
+    </div>
+    <div v-else class="video-grid">
       <div class="video-container">
         <video ref="localVideo" autoplay muted playsinline></video>
         <span class="label">Local</span>
@@ -286,6 +337,36 @@ onUnmounted(() => {
   padding: 20px;
   height: 100vh;
   background-color: #f0f2f5;
+}
+
+.join-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px;
+}
+
+.room-code-input {
+  padding: 8px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  width: 200px;
+}
+
+.join-button {
+  padding: 8px 16px;
+  font-size: 16px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.join-button:hover {
+  background-color: #0056b3;
 }
 
 .video-grid {
