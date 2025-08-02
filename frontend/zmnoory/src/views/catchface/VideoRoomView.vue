@@ -24,8 +24,10 @@ const iceServers = [
 
 async function initializeWebSocket() {
   try {
-    ws.value = new WebSocket('ws://localhost:3000');
-    
+    ws.value = new WebSocket("ws://3.35.175.44:3000");
+    //"ws://3.35.175.44:3000"
+    //`ws://${location.hostname}:3000`
+    //"ws://localhost:3000"
     ws.value.onmessage = async (event) => {
       const message = JSON.parse(event.data);
       
