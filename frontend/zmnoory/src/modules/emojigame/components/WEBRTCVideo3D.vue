@@ -117,6 +117,7 @@ let mediaManager : MediaManager
 import { useAccountStore } from '@/store/Accounts';
 import { useGameStore } from '@/store/Games';
 import { useParticipationStore } from '@/store/Participations';
+import axios from 'axios';
 
 
 const accounStore = useAccountStore();
@@ -176,7 +177,7 @@ async function awake(){
   }
 
   const gameData: GameData = {
-    mapRepeat: 3,
+    mapRepeat: 1,
     knockBackDuration: 40,
     detectTick: 60,
   }
@@ -231,8 +232,20 @@ async function GameOver(){
     }, true)
 
     const s3_url = participationStore.presigned_url
-    
-    console.log("s3  url : ", s3_url)
+    const s3_data = new FormData();
+    console.log("s3  url : ", s3_url?.uploadUrl, "object key ",s3_url?.objectKey);
+
+    // await axios({
+    //   headers:{
+    //     "Content-Type":"multipart/form-data"
+    //   },
+    //   url:s3_url,
+    //   method:"POST",
+    //   data :s3_data
+    // }).then((res) => console.log("response ",res))
+    //   .catch((err) => console.log(err))
+  
+    ///s3_data.append(s3_url?.objectKey, )
     return;
   }
   overId = requestAnimationFrame(GameOver)
