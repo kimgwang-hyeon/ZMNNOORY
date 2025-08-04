@@ -143,6 +143,12 @@ export interface UrlPayload {
   contentType: string
 }
 
+export interface Comment {
+  memberNickname: string
+  content: string
+  createdAt: string
+}
+
 // 테스트용 더미데이터
 export const dummyGames: Game[] = [
   {
