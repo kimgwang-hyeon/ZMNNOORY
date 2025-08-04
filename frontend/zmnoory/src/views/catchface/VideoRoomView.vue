@@ -1,3 +1,5 @@
+
+
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import type { Ref } from 'vue';
@@ -115,6 +117,7 @@ async function initializeLocalStream() {
     await nextTick();
     if (localVideo.value) {
       localVideo.value.srcObject = stream;
+
       localVideo.value.play().catch((error) => {
         console.error('Failed to play local video:', error);
       });
@@ -235,15 +238,21 @@ async function handleOffer(message: any) {
       const videoElement = document.getElementById(`remote-${message.id}`) as HTMLVideoElement;
       if (videoElement) {
         videoElement.srcObject = event.streams[0];
-        videoElement.play().catch((error) => {
-          console.error('Failed to play remote video:', error);
-        });
+
+         videoElement.onloadedmetadata = () => {
+          videoElement.play().catch((error) => {
+              console.error('Failed to play remote video:', error);
+            });
+          console.log('Video metadata loaded');
+        };
+
+        // videoElement.play().catch((error) => {
+        //   console.error('Failed to play remote video:', error);
+        // });
         videoElement.oncanplay = () => {
           console.log(`Remote video ${message.id} is playing`);
         };
-        videoElement.onloadedmetadata = () => {
-          console.log('Video metadata loaded');
-      };
+
       }
     }
   };
