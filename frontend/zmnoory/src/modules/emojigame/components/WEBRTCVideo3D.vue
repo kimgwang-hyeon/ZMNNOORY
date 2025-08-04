@@ -115,16 +115,35 @@ let mediaManager : MediaManager
 /* -----------------------------------*/
 
 import { useAccountStore } from '@/store/Accounts';
+import { useGameStore } from '@/store/Games';
+import { useParticipationStore } from '@/store/Participations';
+
 
 const accounStore = useAccountStore();
+const gameStore = useGameStore();
+const participationStore  = useParticipationStore();
 
-function awake(){
+async function awake(){
   console.log("checking login test ver")
-  accounStore.login({
-    email : "etanolfly98@gmail.com",
-    password : " 415415asdzxc!"
+  await accounStore.login({
+    email : "mike415415@gmail.com",
+    password : "415415asdzxc!"
   })
-  
+
+  const token  = localStorage.getItem("accessToken");
+  console.log("token " +localStorage.getItem("accessToken"));
+
+
+//   // 게임시작용
+// export interface StartPayload {
+//   email: string
+//   gameTitle: string
+// }
+
+  await participationStore.gameStart({
+    email: "mike415415@gmail.com",
+    gameTitle: "이모지 게임"
+  })
 
   //카메라 셋팅
   const camera = new PerspectiveCamera(60, mediaManager.width / mediaManager.height, 0.1, 1000)
@@ -140,7 +159,7 @@ function awake(){
   renderer.shadowMap.enabled = true
 
   //각종 서비스 로직 초기화
-  sceneManager = new SceneManager(scene, 2);
+  sceneManager = new SceneManager(scene, camera, renderer, 2, mediaManager.width, mediaManager.height);
   emojiManager = new EmojiManager(sceneManager.list_obj_emojiface);
   cameraManager =  new CameraManager(camera, 15);
   playerManager = new PlayerManager(sceneManager.obj_agent);
@@ -184,7 +203,7 @@ onMounted(async () => {
     mediaManager = new MediaManager(600,400, ref_video.value!);
 
     await mediaManager.initializeMedia();
-    
+    await awake();
     if (ref_video.value) {
     ref_video.value.srcObject = mediaManager.stream
     ref_video.value.onloadeddata = () => {
@@ -192,7 +211,6 @@ onMounted(async () => {
     }
   }
   //초기화 작업
-    awake();
   }
 )
 
@@ -354,10 +372,10 @@ function update() {
       playerManager.stop();
       GameOver();
     }
-
+      
       tick ++;
       renderer.render(sceneManager._scene, cameraManager._camera)
-
+      //sceneManager.composer.render()
     //녹화 테스트
     // 얼굴 영상 + js 캔버스를 mergeCanvas에 합성
     if (ref_video.value) {
@@ -365,8 +383,7 @@ function update() {
     }
     mediaManager.mergeCtx.drawImage(renderer.domElement, 0, 0, mediaManager.mergeCanvas.width, mediaManager.mergeCanvas.height)
     updateId = requestAnimationFrame(update)
-  }
-
+}
 
 
 onBeforeUnmount(() => {
