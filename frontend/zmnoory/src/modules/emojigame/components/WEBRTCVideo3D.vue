@@ -128,7 +128,7 @@ async function awake(){
   await accounStore.login({
     email : "mike415415@gmail.com",
     password : "415415asdzxc!"
-  })
+  }, true)
 
   const token  = localStorage.getItem("accessToken");
   console.log("token " +localStorage.getItem("accessToken"));
@@ -143,7 +143,7 @@ async function awake(){
   await participationStore.gameStart({
     email: "mike415415@gmail.com",
     gameTitle: "이모지 게임"
-  })
+  }, true)
 
   //카메라 셋팅
   const camera = new PerspectiveCamera(60, mediaManager.width / mediaManager.height, 0.1, 1000)
@@ -222,6 +222,17 @@ async function GameOver(){
     mediaManager.stopRecording();
     cancelAnimationFrame(overId);
     console.log(" finish!! : " )
+
+    await participationStore.createUrl({
+      email:"mike415415@gmail.com",
+      gameTitle:"이모지 게임",
+      fileName:"emoji_data_image",
+      contentType:"Image"
+    }, true)
+
+    const s3_url = participationStore.presigned_url
+    
+    console.log("s3  url : ", s3_url)
     return;
   }
   overId = requestAnimationFrame(GameOver)
