@@ -18,5 +18,24 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
+  ],
+  "headers": [
+    {
+      "source": "/v1/(.*)",
+      "headers": [
+        {
+          "key": "X-Forwarded-Host",
+          "value": "zmnoory.vercel.app"
+        },
+        {
+          "key": "X-Forwarded-Proto", 
+          "value": "https"
+        },
+        {
+          "key": "X-Forwarded-Prefix",
+          "value": "/v1"
+        }
+      ]
+    }
   ]
 }
