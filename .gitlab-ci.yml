@@ -1,6 +1,7 @@
 # .gitlab-ci.yml
 
 stages:
+  - test
   - build
   - deploy
 
@@ -12,7 +13,31 @@ cache:
   paths:
     - frontend/zmnoory/node_modules/
 
-# 1. 빌드 단계: 정적 파일을 생성하는 작업
+# 1. 프론트엔드 빌드 테스트 (Merge Request 시)
+test_frontend_build:
+  stage: test
+  image: node:22-alpine
+  
+  before_script:
+    - cd frontend/zmnoory
+  
+  script:
+    - echo "Testing frontend build process..."
+    - npm ci
+    - npm run build
+    - echo "Frontend build test successful."
+  
+  artifacts:
+    paths:
+      - frontend/zmnoory/dist/
+    expire_in: 1 hour
+    when: always
+  
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "frontend-dev" || $CI_COMMIT_BRANCH == "frontend-prod"'
+
+# 2. 빌드 단계: 정적 파일을 생성하는 작업
 build_assets:
   stage: build
   image: node:22-alpine
@@ -36,7 +61,7 @@ build_assets:
   rules:
     - if: '$CI_COMMIT_BRANCH == "frontend-dev" || $CI_COMMIT_BRANCH == "frontend-prod"'
 
-# 2. Vercel 배포 단계 (개발 환경)
+# 3. Vercel 배포 단계 (개발 환경)
 deploy_vercel_dev:
   stage: deploy
   image: node:22-alpine
@@ -59,7 +84,7 @@ deploy_vercel_dev:
   rules:
     - if: '$CI_COMMIT_BRANCH == "frontend-dev"'
 
-# 3. Vercel 배포 단계 (운영 환경)
+# 4. Vercel 배포 단계 (운영 환경)
 deploy_vercel_prod:
   stage: deploy
   image: node:22-alpine
