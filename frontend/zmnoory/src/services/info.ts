@@ -50,13 +50,11 @@ export interface Game {
 }
 
 export interface Product {
-  id: number,
-  title: string,
-  category: string,
-  price: number,
-  thumbnail: string,
-  Field1: string,
-  Field2: string,
+  id: number
+  title: string
+  category: string
+  price: number
+  thumbnail: string
 }
 
 export type Gender = 'MALE' | 'FEMALE'
@@ -127,6 +125,35 @@ export interface ParticipatedPayload {
 export interface StartPayload {
   email: string
   gameTitle: string
+}
+
+export interface ParticipateReward {
+  email: string
+  gameTitle: string
+  videoUrl: string
+  thumbnailUrl: string
+  title: string
+  description: string
+}
+
+export interface UrlPayload {
+  email: string
+  gameTitle: string
+  fileName: string
+  contentType: string
+}
+
+export interface UrlResponse {
+  participationId: number
+  uploadUrl: string
+  objectKey: string
+  message: string
+}
+
+export interface Comment {
+  memberNickname: string
+  content: string
+  createdAt: string
 }
 
 // 테스트용 더미데이터

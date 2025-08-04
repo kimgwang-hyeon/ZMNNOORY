@@ -5,15 +5,17 @@ import type { Member, SignupPayload, UpdatePayload, LoginPayload, PasswordUpdate
 
 export const useAccountStore = defineStore('account', () => {
   const API_URL = "http://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
+  const LOCAL_URL = "http://localhost:8080"
 
   // 토큰 키
   const TOKEN_KEY = 'accessToken'
 
   // 로그인
-  const login = async (payload: LoginPayload) => {
+  const login = async (payload: LoginPayload, isTest?: boolean) => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.post(`${API_URL}/api/members/login`, payload)
-      const token = res.data.data
+      const res = await axios.post(`${connect_url}/api/members/login`, payload)
+      const token = res.data.body.data
       localStorage.setItem(TOKEN_KEY, token)
       console.log('로그인 post')
     } catch (err) {
@@ -29,11 +31,12 @@ export const useAccountStore = defineStore('account', () => {
 
   // 전체 사용자 목록 조회
   const member_list = ref<Member[] | null>(null)
-  const getMemberList = async () : Promise<void> => {
+  const getMemberList = async (isTest?: boolean) : Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.get<Member[]>(`${API_URL}/api/members`)
+      const res = await axios.get(`${connect_url}/api/members`)
       console.log('전체 사용자 목록 get')
-      member_list.value = res.data
+      member_list.value = res.data.body.data
     } catch (err) {
       console.log(err)
     }
@@ -41,20 +44,22 @@ export const useAccountStore = defineStore('account', () => {
 
   // 단일 사용자 조회
   const member_detail = ref<Member | null>(null)
-  const getMemberDetail = async (memberId: number) : Promise<void> => {
+  const getMemberDetail = async (memberId: number, isTest?: boolean) : Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.get<Member>(`${API_URL}/api/members/${memberId}`)
+      const res = await axios.get(`${connect_url}/api/members/${memberId}`)
       console.log('단일 사용자 get')
-      member_detail.value = res.data
+      member_detail.value = res.data.body.data
     } catch (err) {
       console.log(err)
     }
   }
 
   // 사용자 비밀번호 수정
-  const passwordChange = async (payload: PasswordUpdate) : Promise<void> => {
+  const passwordChange = async (payload: PasswordUpdate, isTest?: boolean) : Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.patch(`${API_URL}/api/members/password`, payload)
+      const res = await axios.patch(`${connect_url}/api/members/password`, payload)
       console.log('비밀번호 수정 patch', res)
     } catch (err) {
       console.log(err)
@@ -62,9 +67,10 @@ export const useAccountStore = defineStore('account', () => {
   }
 
   // 사용자 권한 수정
-  const roleChange = async (targetId: number) : Promise<void> => {
+  const roleChange = async (targetId: number, isTest?: boolean) : Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.patch(`${API_URL}/api/memebrs/admin/role-change/${targetId}`)
+      const res = await axios.patch(`${connect_url}/api/memebrs/admin/role-change/${targetId}`)
       console.log('사용자 권한 수정 patch', res)
     } catch (err) {
       console.log(err)
@@ -72,9 +78,10 @@ export const useAccountStore = defineStore('account', () => {
   }
 
   // 회원가입
-  const signUp = async (member: SignupPayload) : Promise<void> => {
+  const signUp = async (member: SignupPayload, isTest?: boolean) : Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.post(`${API_URL}/api/members/sign-up`, member)
+      const res = await axios.post(`${connect_url}/api/members/sign-up`, member)
       console.log('회원가입 post', res)
     } catch (err) {
       console.log(err)
@@ -82,9 +89,10 @@ export const useAccountStore = defineStore('account', () => {
   }
 
   // 회원정보 수정
-  const Update = async (email: string, memberUpdateRequest: UpdatePayload) : Promise<void> => {
+  const Update = async (email: string, memberUpdateRequest: UpdatePayload, isTest?: boolean) : Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.put(`${API_URL}/api/members/${email}`, memberUpdateRequest)
+      const res = await axios.put(`${connect_url}/api/members/${email}`, memberUpdateRequest)
       console.log('회원정보 수정 put', res)
     } catch (err) {
       console.log(err)
