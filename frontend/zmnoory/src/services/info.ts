@@ -143,6 +143,13 @@ export interface UrlPayload {
   contentType: string
 }
 
+export interface UrlResponse {
+  participationId: number
+  uploadUrl: string
+  objectKey: string
+  message: string
+}
+
 export interface Comment {
   memberNickname: string
   content: string

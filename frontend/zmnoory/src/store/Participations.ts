@@ -1,27 +1,30 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'
-import type { ParticipatedPayload, StartPayload, ParticipateReward, UrlPayload } from '@/services/info' 
+import type { ParticipatedPayload, StartPayload, ParticipateReward, UrlPayload, UrlResponse } from '@/services/info' 
 
 export const useParticipationStore = defineStore('participation', () => {
   const API_URL = "http://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
+  const LOCAL_URL = "http://localhost:8080"
 
   // 로그인한 유저 게임 참여내역 조회
   const participated_game = ref<ParticipatedPayload[] | null>(null)
-  const getParticipatedGame = async (): Promise<void> => {
+  const getParticipatedGame = async (isTest?: boolean): Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.get<ParticipatedPayload[]>(`${API_URL}/api/participations/member/me`)
+      const res = await axios.get(`${connect_url}/api/participations/member/me`)
       console.log('참여 내역 조희 get', res)
-      participated_game.value = res.data
+      participated_game.value = res.data.body.data
     } catch (err) {
       console.log(err)
     }
   }
 
   // 게임 참여 시작
-  const gameStart = async (payload: StartPayload): Promise<void> => {
+  const gameStart = async (payload: StartPayload, isTest?: boolean): Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.post(`${API_URL}/participations/start`, payload)
+      const res = await axios.post(`${connect_url}/api/participations/start`, payload)
       console.log('게임 시작 post', res)
     } catch (err) {
       console.log(err)
@@ -29,19 +32,23 @@ export const useParticipationStore = defineStore('participation', () => {
   }
 
   // 영상 업로드용 Presigned URL 생성
-  const createUrl = async (payload: UrlPayload): Promise<void> => {
+  const presigned_url = ref<UrlResponse | null>(null)
+  const createUrl = async (payload: UrlPayload, isTest?: boolean): Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.post(`${API_URL}/api/participations/presigned-url`, payload)
-      console.log('URL 생성 post', res)
+      const res = await axios.post(`${connect_url}/api/participations/presigned-url`, payload)
+      console.log('URL 생성 post')
+      presigned_url.value = res.data.body.data
     } catch (err) {
       console.log(err)
     }
   }
 
   // 참여 완료 및 리워드 지급
-  const gameEnd = async (payload: ParticipateReward): Promise<void> => {
+  const gameEnd = async (payload: ParticipateReward, isTest?: boolean): Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.put(`${API_URL}/api/participations/complete`, payload)
+      const res = await axios.put(`${connect_url}/api/participations/complete`, payload)
       console.log('리워드 지급 put', res)
     } catch (err) {
       console.log(err)
@@ -52,6 +59,7 @@ export const useParticipationStore = defineStore('participation', () => {
     participated_game,
     getParticipatedGame,
     gameStart,
+    presigned_url,
     createUrl,
     gameEnd,
   }
