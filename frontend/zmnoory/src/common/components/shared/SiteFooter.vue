@@ -1,4 +1,4 @@
-<!-- src/common/components/shared/SiteFooter.vue -->
+<!-- [FILEPATH] src/common/components/shared/SiteFooter.vue -->
 <template>
   <footer class="site-footer">
     <!-- 1) 왼쪽에 카피라이트 -->

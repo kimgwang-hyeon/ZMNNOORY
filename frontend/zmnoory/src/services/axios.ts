@@ -1,12 +1,13 @@
+// [FILEPATH] src/services/axios.ts
 import axios from 'axios'
 
 const instance = axios.create({
-  baseURL: 'https://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com',
+  baseURL: '',
 })
 
 instance.interceptors.request.use(
   config => {
-    const token = localStorage.getItem('accessToken')
+    const token = sessionStorage.getItem('accessToken')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }

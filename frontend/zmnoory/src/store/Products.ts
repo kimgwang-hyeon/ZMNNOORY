@@ -1,3 +1,4 @@
+// [FILEPATH] src/store/Products.ts
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'

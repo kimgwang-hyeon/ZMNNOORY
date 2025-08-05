@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/views/SignupView.vue -->
 <template>
   <MainLayout>
     <SignupForm />

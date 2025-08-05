@@ -1,3 +1,4 @@
+// [FILEPATH] src/modules/emojigame/class/PlayerManager.ts
 import { Box3, type Mesh, type Vector3 } from "three";
 import { LifeCycle } from "./LifeCycle";
 import { GameUtils } from "./GameUtils";

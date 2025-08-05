@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/common/components/shared/VideoCard.vue -->
 <template>
   <div class="video-wrapper">
     <div class="video-card">
