@@ -3,7 +3,6 @@ import { createRouter, createWebHistory } from 'vue-router'
 import LoginView from '../views/LoginView.vue'
 import TermsAgreementView from '../views/TermsAgreementView.vue'
 import SignupView from '../views/SignupView.vue'
-import { useAccountStore } from '@/store/Accounts'
 import MainView from '../views/MainView.vue'
 import VideoRoomView from '../views/catchface/VideoRoomView.vue'
 
