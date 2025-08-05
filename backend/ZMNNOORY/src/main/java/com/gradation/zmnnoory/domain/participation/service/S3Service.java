@@ -1,72 +1,59 @@
-    package com.gradation.zmnnoory.domain.participation.service;
+package com.gradation.zmnnoory.domain.participation.service;
 
-    import com.gradation.zmnnoory.domain.participation.dto.response.PresignedUrlResponse;
-    import com.gradation.zmnnoory.domain.video.exception.VideoUploadFailedException;
-    import lombok.RequiredArgsConstructor;
-    import lombok.extern.slf4j.Slf4j;
-    import org.springframework.beans.factory.annotation.Value;
-    import org.springframework.stereotype.Service;
-    import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-    import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-    import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
-    import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
+import com.gradation.zmnnoory.common.s3.S3KeyProvider;
+import com.gradation.zmnnoory.common.s3.S3MessageResolver;
+import com.gradation.zmnnoory.common.s3.S3Uploader;
+import com.gradation.zmnnoory.domain.member.dto.request.ProfileImageUpdateRequest;
+import com.gradation.zmnnoory.domain.member.dto.response.MemberResponse;
+import com.gradation.zmnnoory.domain.member.entity.Member;
+import com.gradation.zmnnoory.domain.participation.dto.response.VideoPresignedUrlResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 
-    import java.time.Duration;
-    import java.util.UUID;
+/**
+ * S3 관련 서비스 클래스
+ * S3Uploader를 사용하여 S3 관련 기능을 제공합니다.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class S3Service {
 
-    @Slf4j
-    @Service
-    @RequiredArgsConstructor
-    public class S3Service {
+    private final S3Uploader s3Uploader;
+    private final S3KeyProvider s3KeyProvider;
+    private final S3MessageResolver s3MessageResolver;
 
-        @Value("${aws.s3.bucket-name}")
-        private String bucketName;
-    
-        private final S3Presigner presigner;
-
-        public PresignedUrlResponse generatePreSignedUrl(
-                Long participationId, Long userId, Long gameId,
-                String originalFileName, String contentType) {
-
-            try {
-                String uuidFileName = generateUniqueFileName(originalFileName);
-                String key = String.format("zmnnoory/%d/%d/%s", userId, gameId, uuidFileName);
-
-                PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                        .bucket(bucketName)
-                        .key(key)
-                        .contentType(contentType)
-                        .build();
-
-                PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
-                        .signatureDuration(Duration.ofMinutes(15))
-                        .putObjectRequest(putObjectRequest)
-                        .build();
-
-                PresignedPutObjectRequest presignedRequest = presigner.presignPutObject(presignRequest);
-
-                log.info("Pre-signed URL 생성 완료 - participationId: {}, key: {}, url: {}",
-                        participationId, key, presignedRequest.url());
-
-                return PresignedUrlResponse.of(
-                        participationId,
-                        presignedRequest.url().toString(),
-                        key,
-                        "Pre-signed URL이 생성되었습니다. 15분 내에 업로드를 완료해주세요."
-                );
+    public MemberResponse generateProfileImagePreSignedUrl(
+            Member member,
+            ProfileImageUpdateRequest request
+    ) {
+        String key = s3KeyProvider.buildKey(member.getId(), "profile", request.getMultipartFile().getOriginalFilename());
+        String url = s3Uploader.generatePresignedUrl(key, request.getMultipartFile().getContentType());
+        member.updateProfileImageUrl(url);
+        log.info("프로필 이미지 Pre-signed URL 생성 완료 - memberId: {}, key: {}, url: {}", member.getId(), key, url);
 
 
-            } catch (Exception e) {
-                log.error("Pre-signed URL 생성 실패: {}", e.getMessage(), e);
-                throw new VideoUploadFailedException();
-            }
-        }
-
-        private String generateUniqueFileName(String originalFileName) {
-            String extension = "";
-            if (originalFileName != null && originalFileName.contains(".")) {
-                extension = originalFileName.substring(originalFileName.lastIndexOf("."));
-            }
-            return UUID.randomUUID().toString() + extension;
-        }
+        return MemberResponse.of(member);
     }
+
+    public VideoPresignedUrlResponse generateVideoPreSignedUrl(
+            Long participationId,
+            Long userId,
+            Long gameId,
+            String originalFileName,
+            String contentType
+    ) {
+        String key = s3KeyProvider.buildKey(userId, gameId.toString(), originalFileName);
+        String url = s3Uploader.generatePresignedUrl(key, contentType);
+
+        log.info("Pre-signed URL 생성 완료 - participationId: {}, key: {}, url: {}", participationId, key, url);
+
+        return VideoPresignedUrlResponse.of(
+                participationId,
+                url,
+                key,
+                s3MessageResolver.getExpirationMessage()
+        );
+    }
+}

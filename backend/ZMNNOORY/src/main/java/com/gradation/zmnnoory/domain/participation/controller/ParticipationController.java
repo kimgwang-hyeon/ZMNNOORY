@@ -7,7 +7,7 @@ import com.gradation.zmnnoory.domain.participation.dto.request.CompleteParticipa
 import com.gradation.zmnnoory.domain.participation.dto.request.PresignedUrlRequest;
 import com.gradation.zmnnoory.domain.participation.dto.request.StartParticipationRequest;
 import com.gradation.zmnnoory.domain.participation.dto.response.ParticipationResponse;
-import com.gradation.zmnnoory.domain.participation.dto.response.PresignedUrlResponse;
+import com.gradation.zmnnoory.domain.participation.dto.response.VideoPresignedUrlResponse;
 import com.gradation.zmnnoory.domain.participation.service.ParticipationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -57,12 +57,12 @@ public class ParticipationController {
             """
     )
     @PostMapping("/presigned-url")
-    public BaseResponse<PresignedUrlResponse> getPresignedUrl(
+    public BaseResponse<VideoPresignedUrlResponse> getPresignedUrl(
             @Valid @RequestBody PresignedUrlRequest request) {
 
-        return BaseResponse.<PresignedUrlResponse>builder()
+        return BaseResponse.<VideoPresignedUrlResponse>builder()
                 .status(HttpStatus.OK)
-                .data(participationService.getPresignedUrl(request))
+                .data(participationService.getVideoPresignedUrl(request))
                 .build();
     }
 

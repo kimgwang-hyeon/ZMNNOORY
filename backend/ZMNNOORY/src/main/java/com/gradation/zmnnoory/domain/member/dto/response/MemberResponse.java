@@ -16,15 +16,17 @@ public class MemberResponse {
     private final Gender gender;
     private final String recommenderEmail;
     private final Long point;
+    private final String profileImageUrl;
 
     @Builder
-    private MemberResponse(String email, String nickname, LocalDate birthday, Gender gender, String recommenderEmail, Long point) {
+    private MemberResponse(String email, String nickname, LocalDate birthday, Gender gender, String recommenderEmail, Long point, String profileImageUrl) {
         this.email = email;
         this.nickname = nickname;
         this.birthday = birthday;
         this.gender = gender;
         this.recommenderEmail = recommenderEmail;
         this.point = point;
+        this.profileImageUrl = profileImageUrl;
     }
 
     public static MemberResponse of(Member member) {
@@ -35,6 +37,7 @@ public class MemberResponse {
                 .gender(member.getGender())
                 .recommenderEmail(member.getRecommender() != null ? member.getRecommender().getEmail() : "추천인 없음")
                 .point(member.getPoint())
+                .profileImageUrl(member.getProfileImageUrl())
                 .build();
     }
 }

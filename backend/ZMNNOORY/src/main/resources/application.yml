@@ -55,10 +55,11 @@ jwt:
   token-prefix: ${JWT_TOKEN_PREFIX}
   header: ${JWT_HEADER}
 
-
 aws:
   s3:
     bucket-name: ${AWS_S3_BUCKET_NAME}
+    base-dir: ${AWS_S3_BASE_DIR}
     region: ${AWS_S3_REGION}
+    presigned-url-expiration: ${AWS_S3_PRESIGNED_URL_EXPIRATION}
   access-key: ${AWS_ACCESS_KEY_BACK}
   secret-key: ${AWS_SECRET_KEY_BACK}

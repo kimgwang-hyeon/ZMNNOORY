@@ -1,7 +1,7 @@
 package com.gradation.zmnnoory.domain.member.entity;
 
 import com.gradation.zmnnoory.common.entity.BaseEntity;
-import com.gradation.zmnnoory.domain.member.dto.MemberUpdateRequest;
+import com.gradation.zmnnoory.domain.member.dto.request.MemberUpdateRequest;
 import com.gradation.zmnnoory.domain.member.exception.IllegalPointUsageException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -43,6 +43,9 @@ public class Member extends BaseEntity {
 
     @Column(nullable = false)
     private Long point = 0L;
+
+    @Column
+    private String profileImageUrl;
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
@@ -91,5 +94,9 @@ public class Member extends BaseEntity {
 
     public void updateRole() {
         this.role = Role.ADMIN;
+    }
+    
+    public void updateProfileImageUrl(String profileImageUrl) {
+        this.profileImageUrl = profileImageUrl;
     }
 }

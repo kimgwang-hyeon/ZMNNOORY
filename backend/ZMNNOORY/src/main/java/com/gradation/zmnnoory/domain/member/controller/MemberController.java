@@ -2,13 +2,15 @@ package com.gradation.zmnnoory.domain.member.controller;
 
 import com.gradation.zmnnoory.common.dto.BaseResponse;
 import com.gradation.zmnnoory.domain.member.annotation.LoginMember;
-import com.gradation.zmnnoory.domain.member.dto.MemberUpdateRequest;
+import com.gradation.zmnnoory.domain.member.dto.request.MemberUpdateRequest;
 import com.gradation.zmnnoory.domain.member.dto.request.LoginRequest;
 import com.gradation.zmnnoory.domain.member.dto.request.PasswordUpdateRequest;
+import com.gradation.zmnnoory.domain.member.dto.request.ProfileImageUpdateRequest;
 import com.gradation.zmnnoory.domain.member.dto.request.SignUpRequest;
 import com.gradation.zmnnoory.domain.member.dto.response.MemberResponse;
 import com.gradation.zmnnoory.domain.member.entity.Member;
 import com.gradation.zmnnoory.domain.member.service.MemberService;
+import com.gradation.zmnnoory.domain.participation.service.S3Service;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,7 @@ import java.util.List;
 public class MemberController {
 
     private final MemberService memberService;
+    private final S3Service s3Service;
 
     @Operation(summary = "닉네임 중복 체크", description = "주어진 닉네임이 사용 가능한지 확인합니다.")
     @GetMapping("/check-nickname")
@@ -183,6 +186,25 @@ public class MemberController {
         return BaseResponse.<String>builder()
                 .status(HttpStatus.ACCEPTED)
                 .data("JWT_TOKEN")
+                .build();
+    }
+
+    
+    @Operation(
+            summary = "프로필 이미지 업데이트",
+            description = """
+                    요청으로 받은 이미지를 s3에 저장하고 그 경로를 회원 정보에 업데이트합니다.
+                    - 로그인한 사용자만 접근 가능합니다.
+                    """
+    )
+    @PatchMapping("/profile-image")
+    public BaseResponse<MemberResponse> updateProfileImageUrl(
+            @LoginMember Member member,
+            @RequestBody @Validated ProfileImageUpdateRequest request
+    ) {
+        return BaseResponse.<MemberResponse>builder()
+                .status(HttpStatus.OK)
+                .data(s3Service.generateProfileImagePreSignedUrl(member, request))
                 .build();
     }
 }

@@ -1,4 +1,4 @@
-package com.gradation.zmnnoory.domain.member.dto;
+package com.gradation.zmnnoory.domain.member.dto.request;
 
 import com.gradation.zmnnoory.domain.member.entity.Gender;
 import jakarta.validation.constraints.Email;

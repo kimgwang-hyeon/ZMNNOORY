@@ -1,6 +1,6 @@
 package com.gradation.zmnnoory.domain.member.service;
 
-import com.gradation.zmnnoory.domain.member.dto.MemberUpdateRequest;
+import com.gradation.zmnnoory.domain.member.dto.request.MemberUpdateRequest;
 import com.gradation.zmnnoory.domain.member.dto.request.PasswordUpdateRequest;
 import com.gradation.zmnnoory.domain.member.dto.response.MemberResponse;
 import com.gradation.zmnnoory.domain.member.entity.Gender;

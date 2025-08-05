@@ -5,7 +5,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-public class PresignedUrlResponse {
+public class VideoPresignedUrlResponse {
 
     @Schema(description = "참여 ID", example = "1")
     private final Long participationId;
@@ -20,15 +20,15 @@ public class PresignedUrlResponse {
     private final String message;
 
     @Builder
-    private PresignedUrlResponse(Long participationId, String uploadUrl, String objectKey, String message) {
+    private VideoPresignedUrlResponse(Long participationId, String uploadUrl, String objectKey, String message) {
         this.participationId = participationId;
         this.uploadUrl = uploadUrl;
         this.objectKey = objectKey;
         this.message = message;
     }
 
-    public static PresignedUrlResponse of(Long participationId, String uploadUrl, String objectKey, String message) {
-        return PresignedUrlResponse.builder()
+    public static VideoPresignedUrlResponse of(Long participationId, String uploadUrl, String objectKey, String message) {
+        return VideoPresignedUrlResponse.builder()
                 .participationId(participationId)
                 .uploadUrl(uploadUrl)
                 .objectKey(objectKey)

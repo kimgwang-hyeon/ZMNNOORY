@@ -10,7 +10,7 @@ import com.gradation.zmnnoory.domain.participation.dto.request.CompleteParticipa
 import com.gradation.zmnnoory.domain.participation.dto.request.PresignedUrlRequest;
 import com.gradation.zmnnoory.domain.participation.dto.request.StartParticipationRequest;
 import com.gradation.zmnnoory.domain.participation.dto.response.ParticipationResponse;
-import com.gradation.zmnnoory.domain.participation.dto.response.PresignedUrlResponse;
+import com.gradation.zmnnoory.domain.participation.dto.response.VideoPresignedUrlResponse;
 import com.gradation.zmnnoory.domain.participation.entity.Participation;
 import com.gradation.zmnnoory.domain.participation.entity.ParticipationStatus;
 import com.gradation.zmnnoory.domain.participation.exception.AlreadyParticipatedException;
@@ -58,7 +58,7 @@ public ParticipationResponse startParticipation(StartParticipationRequest reques
 }
 
     // 2. Presigned URL 생성
-    public PresignedUrlResponse getPresignedUrl(PresignedUrlRequest request) {
+    public VideoPresignedUrlResponse getVideoPresignedUrl(PresignedUrlRequest request) {
         Participation participation = participationRepository
                 .findByMemberEmailAndGameTitle(request.email(), request.gameTitle())
                 .orElseThrow(ParticipationNotFoundException::new);
@@ -67,7 +67,7 @@ public ParticipationResponse startParticipation(StartParticipationRequest reques
             throw new ParticipationAlreadyCompletedException();
         }
 
-        return s3Service.generatePreSignedUrl(
+        return s3Service.generateVideoPreSignedUrl(
                 participation.getId(),
                 participation.getMember().getId(),
                 participation.getGame().getId(),
