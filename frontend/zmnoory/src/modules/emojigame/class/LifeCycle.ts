@@ -1,3 +1,4 @@
+// [FILEPATH] src/modules/emojigame/class/LifeCycle.ts
 
 
 export abstract class LifeCycle{

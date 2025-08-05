@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/common/components/shared/SearchView.vue -->
 <template>
   <div class="search-bar" :class="{ choice: isChoice }">
 

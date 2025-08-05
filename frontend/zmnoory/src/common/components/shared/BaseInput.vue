@@ -1,16 +1,25 @@
-<!-- [FILEPATH] src/common/components/BaseInput.vue -->
+<!-- [FILEPATH] src/common/components/shared/BaseInput.vue -->
 <!-- 상위 폴더에서 type="원하는거" placeholder='원하는거' 하면됨 -->
 <template>
-  <input :type="type" :placeholder="placeholder" class="base-input">
+  <input
+    :type="type"
+    :placeholder="placeholder"
+    class="base-input"
+    :value="modelValue"
+    @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
+  />
 </template>
 
-<script setup>
-  defineProps (
-    {
-      type: String,
-      placeholder: String
-    }
-  )
+<script setup lang="ts">
+  defineProps<{
+    modelValue: string
+    type: string
+    placeholder: string
+  }>()
+
+  defineEmits<{
+    (e: 'update:modelValue', value: string): void
+  }>()
 </script>
 
 <style scoped>

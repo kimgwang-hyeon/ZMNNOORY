@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/modules/games/views/GameListView.vue -->
 <template>
   <AppHeader />
   <div class="games-page">

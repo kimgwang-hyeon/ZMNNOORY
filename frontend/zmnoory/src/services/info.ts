@@ -1,3 +1,4 @@
+// [FILEPATH] src/services/info.ts
 import type { String } from "three/examples/jsm/transpiler/AST.js";
 
 export interface Video {

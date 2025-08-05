@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/common/components/shared/GameCard.vue -->
 <template>
   <RouterLink :to="{name: 'GameDetail', params: { id: game.id }}" style="text-decoration: none;">
     <div class="game-info">
