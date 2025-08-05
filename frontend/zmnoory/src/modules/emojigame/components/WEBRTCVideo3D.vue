@@ -2,7 +2,6 @@
   <div class="webrtc-container">
     <div class = "UIoverlay">
       <div id = "time-display">{{ ref_formatTime }}</div>
-      <div id = "temp"> {{ temp }} </div>
 
     </div>
 
@@ -15,7 +14,7 @@
     <div v-if="ref_countdown !== null" class="countdown-overlay">
       <p style="font-size: 48px; font-weight: bold;">{{ ref_countdown }}</p>
     </div>
-
+    
       <!-- 종료 UI 오버레이 -->
     <div v-if="ref_gameOver" class="game-over-overlay">
       <h1>🎉 게임 종료 🎉</h1>
@@ -71,7 +70,6 @@ const ref_threeCanvas = ref<HTMLCanvasElement | null>(null)
 
 // ⏱ 시간/텍스트 관련
 const ref_formatTime = ref("00:00")
-const temp = ref()
 const ref_countdown = ref<number | null>(null)
 
 // 📷 이미지 / 영상 기록
@@ -89,8 +87,7 @@ const ref_recognizeText = ref("얼굴을 인식 중입니다... 시작을 위해
 
 
 const emit_Result = defineEmits<{
-  (e:'emit_gameResult' , value : boolean) : void
-  (e:'emit_uploadResult' , value : boolean) : void
+  (e:'emit_gameResult' , value : string) : void
 }>()
 
 
@@ -138,13 +135,6 @@ async function awake(){
     password : "415415asdzxc!"
   }, true)
 
-
-//   // 게임시작용
-// export interface StartPayload {
-//   email: string
-//   gameTitle: string
-// }
-
   await participationStore.gameStart({
     email: "mike415415@gmail.com",
     gameTitle: "이모지 게임"
@@ -186,8 +176,6 @@ async function awake(){
     detectTick: 60,
   }
   gameManager = new GameManager(gameData, sceneManager.obj_land, list_States);
-
-
   gameManager.state_current = gameManager._list_States[0];
   cameraManager.initializeCamera(sceneManager.obj_agent);
   playerManager.initializePlayer();
@@ -195,6 +183,7 @@ async function awake(){
 
 
 onMounted(async () => {
+    emit_Result("emit_gameResult", "none");
     //0. lazy import
     [faceapi] = await Promise.all([
       import('face-api.js')
@@ -226,12 +215,12 @@ async function GameOver(){
   if(overtick > overTickFrame){
     mediaManager.stopRecording();
     cancelAnimationFrame(overId);
-    
-    emit_Result('emit_gameResult', true);
+    emit_Result('emit_gameResult', "update");
     console.log(" finish!! : " )
+
+    mediaManager.dispose();
+    renderer.dispose();
     
-
-
     await participationStore.createUrl({
       email:"mike415415@gmail.com",
       gameTitle:"이모지 게임",
@@ -239,15 +228,27 @@ async function GameOver(){
       contentType:"video/webm"
     }, true)
 
-
     const s3_url = participationStore.presigned_url?.uploadUrl
     const blob = new Blob(mediaManager.recordedChunks, {type:'video/webm'});
     let flag =  await uplodatVideoToS3(blob, s3_url!)
-
+      console.log("S3_url",s3_url)
     if(flag == true){
-      console.log("잘 업로드함")
+      //console.log("잘 업로드 함")
+      emit_Result("emit_gameResult", "success")
+      //console.log("S3_url",s3_url)
+
+      await participationStore.gameEnd({
+        email : "mike415415@gmail.com",
+        gameTitle : "이모지 게임",
+        videoUrl : s3_url!,
+        thumbnailUrl : "",
+        title : "",
+        description: "",
+      }, true)
+
     }    
     else{
+      emit_Result("emit_gameResult", "fail")
       console.log("잘 업로드 못 함")
     }
 
@@ -265,7 +266,7 @@ async function uplodatVideoToS3(blob:Blob, presigned_url:string) : Promise<boole
         'Content-Type' :'video/webm',
       }
     })
-    console.log("s3 업로드 성공")
+    console.log("s3 업로드 성공", res)
   }catch(error)
   {
     console.error('S3 업로드 실패', error);
@@ -454,29 +455,6 @@ function showCropImage(info_image: EmojiImageInfo){
       ref_capturedImages.value.push(info_image)
  //     console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
 }
-
-
-// async function uploadref_capturedImages() {
-//   for (const imageInfo of ref_capturedImages.value) {
-//     try {
-//       const res = await uploadImage(imageInfo)
-//       console.log('이미지 업로드 성공:', res.data)
-//     } catch (err) {
-//       console.error('이미지 업로드 실패:', err)
-//     }
-//   }
-// }
-
-// async function uploadRecordedVideo() {
-//   if (!ref_recordedVideoURL.value) return
-//   try {
-//     const res = await uploadVideo(ref_recordedVideoURL.value)
-//     console.log('영상 업로드 성공:', res.data)
-//   } catch (err) {
-//     console.error('영상 업로드 실패:', err)
-//   }
-// }
-
 
 
 </script>
