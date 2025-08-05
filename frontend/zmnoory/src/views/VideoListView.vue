@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/views/VideoListView.vue -->
 <template>
     <AppHeader />
     <div class="videos-page">

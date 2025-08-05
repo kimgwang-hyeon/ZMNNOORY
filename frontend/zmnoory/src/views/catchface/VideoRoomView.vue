@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/views/catchface/VideoRoomView.vue -->
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import type { Ref } from 'vue';

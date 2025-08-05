@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/views/StoreView.vue -->
 <template>
     <AppHeader />
     <div class="store-page">
