@@ -60,7 +60,8 @@ public class SecurityConfig {
                                 "/api/games/admin/**",
                                 "/api/rewards/admin/**",
                                 "/api/participations/admin/**",
-                                "/api/products/admin/**"
+                                "/api/products/admin/**",
+                                "/api/videos/admin/**"
                         )
                         .hasRole("ADMIN")
                         .requestMatchers(
@@ -68,7 +69,8 @@ public class SecurityConfig {
                                 "/api/games/**",
                                 "/api/rewards/**",
                                 "/api/participations/**",
-                                "/api/products/**"
+                                "/api/products/**",
+                                "/api/videos/**"
                         ).authenticated()
                         .anyRequest()
                         .denyAll() // 그외 주소는 로그인 해야만 접근 가능
