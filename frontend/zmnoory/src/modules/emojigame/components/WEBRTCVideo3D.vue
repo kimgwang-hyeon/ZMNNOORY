@@ -85,7 +85,10 @@ const ref_isFaceDetected = ref(false)
 // 🧠 UX 메시지
 const ref_recognizeText = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
 
-
+//none
+//update
+//success
+//fail
 const emit_Result = defineEmits<{
   (e:'emit_gameResult' , value : string) : void
 }>()
@@ -123,6 +126,7 @@ let mediaManager : MediaManager
 import { useAccountStore } from '@/store/Accounts';
 import { useParticipationStore } from '@/store/Participations';
 import axios from 'axios';
+import { nextTick } from 'process';
 
 
 const accounStore = useAccountStore();
@@ -144,13 +148,22 @@ async function awake(){
   const camera = new PerspectiveCamera(60, mediaManager.width / mediaManager.height, 0.1, 1000)
   const scene = new Scene()
 
+ 
   //캔버스 셋팅
   canvas = ref_threeCanvas.value!
 
-  //렌더러 셋팅
   renderer = new WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
-  renderer.setSize(mediaManager.width, mediaManager.height)
-  renderer.setPixelRatio(window.devicePixelRatio)
+  //렌더러 셋팅
+  const container = ref_threeCanvas.value?.parentElement
+  if(!container || !ref_threeCanvas.value || !renderer) return;
+
+  // const width = container.clientWidth;
+  // const height = container.clientHeight;
+  // renderer.setSize(width, height)
+  // camera.aspect = width/height
+  // camera.updateProjectionMatrix();  
+  // renderer.setPixelRatio(window.devicePixelRatio)
+
   renderer.shadowMap.enabled = true
 
   //각종 서비스 로직 초기화
@@ -159,6 +172,8 @@ async function awake(){
   cameraManager =  new CameraManager(camera, 15);
   playerManager = new PlayerManager(sceneManager.obj_agent);
 
+
+  resizeRendererToDisplaySize();
 
   const list_States :State_Current[] = [];
   for(let i=0; i<sceneManager.wallCount; ++i){
@@ -182,8 +197,32 @@ async function awake(){
 }
 
 
+function resizeRendererToDisplaySize (){
+  const container = ref_threeCanvas.value?.parentElement
+  if (!container || !ref_threeCanvas.value || !renderer) return;
+
+  const width = container.clientWidth;
+  const height = container.clientHeight;
+
+  // renderer 크기 재설정
+  renderer.setSize(width, height, false);
+
+  // camera 비율도 맞추기
+  cameraManager._camera.aspect = width / height;
+  cameraManager._camera.updateProjectionMatrix();
+}
+
 onMounted(async () => {
     emit_Result("emit_gameResult", "none");
+
+    window.addEventListener('resize',
+    resizeRendererToDisplaySize);
+
+    nextTick(() => resizeRendererToDisplaySize()); // 최초 1회 보정
+
+    
+
+
     //0. lazy import
     [faceapi] = await Promise.all([
       import('face-api.js')
@@ -462,8 +501,12 @@ function showCropImage(info_image: EmojiImageInfo){
 <style scoped>
 .webrtc-container {
   position: relative;
-  width: 600px;
-  height: 400px;
+  width: 100%;
+  aspect-ratio: 3/2;
+  max-width:960px;
+  margin:0 auto;
+  /* width: 600px;
+  height: 400px; */
   overflow: hidden;
   border-radius: 8px;
   background-color: black;
