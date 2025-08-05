@@ -1,24 +1,42 @@
 <!-- [FILEPATH] src/common/components/login/LoginForm.vue -->
 <template>
-  <form class="login-form" @submit.prevent>
-    <input type="text" class="form-input" placeholder="아이디" />
-    <input type="password" class="form-input" placeholder="비밀번호" />
+  <form class="login-form" @submit.prevent="handleLogin">
+    <input v-model="email" type="text" class="form-input" placeholder="아이디(이메일)" />
+    <input v-model="password" type="password" class="form-input" placeholder="비밀번호" />
     <button type="submit" class="login-button">로그인</button>
     <button type="button" @click="goToSignup" class="signup-link">회원가입</button>
   </form>
 </template>
 
 <script setup lang="ts">
-// 2. vue-router를 가져옵니다
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+// 1. Pinia 스토어 가져오기
+import { useAccountStore } from '@/store/Accounts';
 
 const router = useRouter();
+const accountStore = useAccountStore(); // 스토어 인스턴스 생성
 
-// 3. '/terms' 경로로 이동하는 함수를 만듭니다
+// 2. 아이디, 비밀번호를 위한 ref 생성
+const email = ref('');
+const password = ref('');
+
+// 3. 로그인 처리 함수
+async function handleLogin() {
+  if (!email.value || !password.value) {
+    alert('아이디와 비밀번호를 모두 입력해주세요.');
+    return;
+  }
+  // 스토어의 login 액션 호출
+  await accountStore.login({ email: email.value, password: password.value });
+  // 로그인 성공 후 페이지 이동은 스토어의 login 함수 내부에서 처리됩니다.
+}
+
 function goToSignup() {
   router.push('/terms');
 }
 </script>
+
 
 <style scoped>
 .login-form {

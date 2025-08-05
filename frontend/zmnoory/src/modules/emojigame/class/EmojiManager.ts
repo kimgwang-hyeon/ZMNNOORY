@@ -1,3 +1,4 @@
+// [FILEPATH] src/modules/emojigame/class/EmojiManager.ts
 import { TextureLoader, type Mesh, type Texture } from "three";
 import { GameUtils } from "./GameUtils";
 import type { FaceExpressions } from "face-api.js";

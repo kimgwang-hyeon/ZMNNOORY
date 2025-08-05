@@ -1,4 +1,4 @@
-// src/services/upload.ts
+// [FILEPATH] src/services/emojigame/upload.ts
 import axios from 'axios'
 const testUploadUrl = 'https://zmnoory.free.beeceptor.com'
 

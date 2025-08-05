@@ -1,3 +1,4 @@
+// [FILEPATH] src/router/index.ts
 import { createRouter, createWebHistory } from 'vue-router'
 import LoginView from '../views/LoginView.vue'
 import TermsAgreementView from '../views/TermsAgreementView.vue'
@@ -31,7 +32,8 @@ const router = createRouter({
     {
       path: '/games',
       name: 'games',
-      component: () => import('@/modules/games/views/GameListView.vue')
+      component: () => import('@/modules/games/views/GameListView.vue'),
+      meta: { requiresAuth: true },
     },
     // 👇 [추가] 상세 페이지를 위한 동적 라우트
     {
@@ -39,6 +41,7 @@ const router = createRouter({
       name: 'GameDetail',
       // GameDetailView.vue 파일을 동적으로 불러옵니다.
       component: () => import('@/modules/games/views/GameDetailView.vue'),
+      meta: { requiresAuth: true },
       // URL의 :id 값을 컴포넌트의 props로 전달합니다.
       props: true
     },
@@ -70,5 +73,7 @@ const router = createRouter({
     },
   ]
 })
+
+
 
 export default router

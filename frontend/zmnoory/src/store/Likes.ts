@@ -1,15 +1,15 @@
+// [FILEPATH] src/store/Likes.ts
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'
 
-export const useGameStore = defineStore('game', () => {
-  const API_URL = "http://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
+export const useLikeStore = defineStore('like', () => {
   const LOCAL_URL = "http://localhost:8080"
-  
+
   // 좋아요 상태 조회
   const like_status = ref<boolean | null>(null)
   const isLike = async(videoId: number, isTest?: boolean): Promise<void> => {
-    const connect_url = isTest ? LOCAL_URL : API_URL
+    const connect_url = isTest ? LOCAL_URL : ''
     try {
       const res = await axios.get(`${connect_url}/api/likes/videos/${videoId}`)
       console.log('좋아요 상태 get')
@@ -22,7 +22,7 @@ export const useGameStore = defineStore('game', () => {
   // 비디오 좋아요 수 조회
   const like_count = ref<number | null>(null)
   const countLike = async(videoId: number, isTest?: boolean): Promise<void> => {
-    const connect_url = isTest ? LOCAL_URL : API_URL
+    const connect_url = isTest ? LOCAL_URL : ''
     try {
       const res = await axios.get(`${connect_url}/api/likes/videos/${videoId}/count`)
       console.log('좋아요 개수 get')
@@ -34,7 +34,7 @@ export const useGameStore = defineStore('game', () => {
 
   // 좋아요 토글
   const toggleLike = async(videoId: number, isTest?: boolean): Promise<void> => {
-    const connect_url = isTest ? LOCAL_URL : API_URL
+    const connect_url = isTest ? LOCAL_URL : ''
     try {
       const res = await axios.post(`${connect_url}/api/likes/videos/${videoId}`)
       console.log('좋아요 토글 post', res)

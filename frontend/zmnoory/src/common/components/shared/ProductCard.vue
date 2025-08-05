@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/common/components/shared/ProductCard.vue -->
 <template>
   <div class="product-card">
     <div class="img-wrapper">

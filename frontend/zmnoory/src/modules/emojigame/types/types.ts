@@ -1,3 +1,4 @@
+// [FILEPATH] src/modules/emojigame/types/types.ts
 // 타입 정의 파일 내부에서 필요한 타입 import
 import type { Group, Mesh, Vector3 } from 'three'
 

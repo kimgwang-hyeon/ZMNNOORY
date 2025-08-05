@@ -1,11 +1,16 @@
 // [FILEPATH] vite.config.ts
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { fileURLToPath, URL } from 'url' // URL도 import 해주세요.
+import { fileURLToPath, URL } from 'url'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue()], // <-- 여기에 쉼표(,)가 필요합니다.
+  plugins: [vue()],
+  server: {                      
+    proxy: {                     
+      '/api': 'http://localhost:8080'
+    }
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

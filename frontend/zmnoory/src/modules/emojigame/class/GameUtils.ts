@@ -1,3 +1,4 @@
+// [FILEPATH] src/modules/emojigame/class/GameUtils.ts
 import { Clock, Mesh, MeshStandardMaterial, Texture, Vector3 } from 'three'
 import type { Type_FormatTime } from '@/modules/emojigame/types/types';
 

@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/modules/emojigame/components/WEBRTCVideo3D.vue -->
 <template>
   <div class="webrtc-container">
     <div class = "UIoverlay">
@@ -127,21 +128,31 @@ import { useAccountStore } from '@/store/Accounts';
 import { useParticipationStore } from '@/store/Participations';
 import axios from 'axios';
 import { nextTick } from 'process';
+import type { MyMember } from '@/services/info';
 
 
 const accounStore = useAccountStore();
 const participationStore  = useParticipationStore();
+let temp_info:MyMember
+let temp_email:string
+const game_name = "이모지 게임"
 
 async function awake(){
-  console.log("checking login test ver")
-  await accounStore.login({
-    email : "mike415415@gmail.com",
-    password : "415415asdzxc!"
-  }, true)
+  console.log("checking login test ver!!")
+  
+  await accounStore.getMyDetail();
+  if(accounStore.member_me == null){
+    console.warn("ㅋㅋ 없어 ㅅㄱ")
+  }
+  
+  temp_info = accounStore.member_me!;
+  temp_email = temp_info.email!
+
+
 
   await participationStore.gameStart({
-    email: "mike415415@gmail.com",
-    gameTitle: "이모지 게임"
+    email: temp_email,
+    gameTitle: game_name
   }, true)
 
   //카메라 셋팅
@@ -261,8 +272,8 @@ async function GameOver(){
     renderer.dispose();
     
     await participationStore.createUrl({
-      email:"mike415415@gmail.com",
-      gameTitle:"이모지 게임",
+      email:temp_email,
+      gameTitle:game_name,
       fileName:"emoji_video",
       contentType:"video/webm"
     }, true)
@@ -277,8 +288,8 @@ async function GameOver(){
       //console.log("S3_url",s3_url)
 
       await participationStore.gameEnd({
-        email : "mike415415@gmail.com",
-        gameTitle : "이모지 게임",
+        email : temp_email,
+        gameTitle :game_name,
         videoUrl : s3_url!,
         thumbnailUrl : "",
         title : "",

@@ -1,3 +1,4 @@
+// [FILEPATH] signaling-server/server.js
 const WebSocket = require('ws');
 
 // Simulated room code validation (in production, use a database)

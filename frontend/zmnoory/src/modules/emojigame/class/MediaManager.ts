@@ -1,3 +1,4 @@
+// [FILEPATH] src/modules/emojigame/class/MediaManager.ts
 import type { Ref } from "vue";
 import type { EmojiImageInfo, EmojiState } from "@/modules/emojigame/types/types";
 
