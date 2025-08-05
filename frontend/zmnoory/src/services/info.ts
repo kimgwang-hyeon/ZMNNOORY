@@ -74,6 +74,15 @@ export interface Member {
   recommender_id?: number
 }
 
+export interface MyMember{
+    email: string;
+  nickname: string;
+  birthday: string;
+  gender: string;
+  recommenderEmail: string;
+  point: number;
+}
+
 // 회원가입용
 export interface SignupPayload {
   email: string

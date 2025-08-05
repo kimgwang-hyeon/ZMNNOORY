@@ -49,8 +49,8 @@ export class MediaManager{
             console.log("멸망");
         }
 
+        // console.log( video.videoHeight + " " + video.videoWidth)
         const temp_canvas = document.createElement('canvas')
-        console.log( video.videoHeight + " " + video.videoWidth)
         temp_canvas.height = video.videoHeight
         temp_canvas.width = video.videoWidth
 
@@ -65,11 +65,40 @@ export class MediaManager{
     
         //console.log(temp_state_emoji.emojiStr  + " 캡처 완료!!")
         ctx.drawImage(video, 0,0, temp_canvas.width, temp_canvas.height)
+        const base64Data = temp_canvas.toDataURL('image/png');
+
+        console.log("이미지 ", base64Data)
+
+        const blob = this.base64ToBlob(base64Data); 
+        const bytes = blob.size;
+        const kb = (bytes / 1024).toFixed(2);   // KB로 변환 → 약 375.08 KB
+        const mb = (bytes / 1024 / 1024).toFixed(2);  // MB로 변환 → 약 0.37 MB
+        console.log("🎯 정확한 Blob 크기:", blob.size, "bytes ", kb, "kb ",mb,"mb ");
+
         return {
-            image :  temp_canvas.toDataURL('image/png'),
+            image :  base64Data,
             imageName : temp_state_emoji.emojiStr + repeatCount
         }
     }
+
+    base64ToBlob(base64Data: string, contentType = 'image/png') : Blob {
+        const byteCharacters = atob(base64Data.split(',')[1]);
+        const byteArrays = [];
+
+        for (let i = 0; i < byteCharacters.length; i += 512) {
+            const slice = byteCharacters.slice(i, i + 512);
+
+            const byteNumbers = new Array(slice.length);
+            for (let j = 0; j < slice.length; j++) {
+                byteNumbers[j] = slice.charCodeAt(j);
+            }
+
+            byteArrays.push(new Uint8Array(byteNumbers));
+        }
+
+        return new Blob(byteArrays, { type: contentType });
+    }
+
 
 
     
@@ -95,6 +124,7 @@ export class MediaManager{
 
         this.mediaRecorder.start() 
     }
+
 
 
 

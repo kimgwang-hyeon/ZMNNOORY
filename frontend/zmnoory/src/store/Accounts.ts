@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'
-import type { Member, SignupPayload, UpdatePayload, LoginPayload, PasswordUpdate } from '@/services/info'
+import type { Member, SignupPayload, UpdatePayload, LoginPayload, PasswordUpdate, MyMember } from '@/services/info'
 import { useRouter } from 'vue-router'
 
 export const useAccountStore = defineStore('account', () => {
@@ -87,7 +87,8 @@ export const useAccountStore = defineStore('account', () => {
    
     // 2) accessToken 추출 ─ 응답 구조에 맞춰 순서대로 검사
     const accessToken = res.data?.body?.data;
-   
+    console.log(res.data)
+
     if (!accessToken) {
       throw new Error('서버 응답에 accessToken 이 없습니다.')
     }
@@ -127,7 +128,6 @@ export const useAccountStore = defineStore('account', () => {
   }
 
 
-
   // 전체 사용자 목록 조회
   const member_list = ref<Member[] | null>(null)
   const getMemberList = async (isTest?: boolean) : Promise<void> => {
@@ -153,6 +153,24 @@ export const useAccountStore = defineStore('account', () => {
       console.log(err)
     }
   }
+
+  const member_me = ref<MyMember| null>(null)
+  const getMyDetail = async (isTest?: boolean): Promise<MyMember | null> => {
+  const connect_url = isTest ? LOCAL_URL : API_URL;
+  try {
+    const res = await axios.get(`${connect_url}/api/members/me`);
+    const result: MyMember = res.data.body.data;
+
+    member_me.value = result; // 응답 데이터 저장
+    console.log("res detail:", result);
+
+    return result;
+  } catch (err) {
+    console.error('Failed to fetch member info:', err);
+    return null;
+  }
+};
+
 
   // 사용자 비밀번호 수정
   const passwordChange = async (payload: PasswordUpdate, isTest?: boolean) : Promise<void> => {
@@ -233,6 +251,8 @@ export const useAccountStore = defineStore('account', () => {
     signUp,
     Update,
     checkEmail,
-    checkNickname
+    checkNickname,
+    member_me,
+    getMyDetail
   }
 })

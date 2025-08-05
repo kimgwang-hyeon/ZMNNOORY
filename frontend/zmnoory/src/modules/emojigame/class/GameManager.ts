@@ -78,6 +78,11 @@ export class GameManager{
                     //return;
                 }
         }
+        else if (this.gameOver){
+            return false;
+        }
+
+
         return this.gameOver
     }    
          
