@@ -39,6 +39,10 @@ export class EmojiManager{
 
     static list_tex_emoji: Texture[] = []
 
+    //각 이모지가 몇 번 통과되었는지 기록함
+    //가령 지금 시스템에서 0번 배열이 ++되었다면 angry 표정을 한번 통과했다는 뜻
+    list_emoji_count:number[] = [0,0,0,0,0,0,0]
+
     /** 
      벽에 붙어있는 이모지 오브젝트들의 상태 배열
     */

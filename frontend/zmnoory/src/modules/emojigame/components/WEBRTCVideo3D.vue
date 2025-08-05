@@ -87,6 +87,15 @@ const ref_isFaceDetected = ref(false)
 // 🧠 UX 메시지
 const ref_recognizeText = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
 
+
+const emit_Result = defineEmits<{
+  (e:'emit_gameResult' , value : boolean) : void
+  (e:'emit_uploadResult' , value : boolean) : void
+}>()
+
+
+
+
 // 🎮 Three.js 기본 구성
 let renderer: WebGLRenderer
 let canvas: HTMLCanvasElement
@@ -115,13 +124,11 @@ let mediaManager : MediaManager
 /* -----------------------------------*/
 
 import { useAccountStore } from '@/store/Accounts';
-import { useGameStore } from '@/store/Games';
 import { useParticipationStore } from '@/store/Participations';
 import axios from 'axios';
 
 
 const accounStore = useAccountStore();
-const gameStore = useGameStore();
 const participationStore  = useParticipationStore();
 
 async function awake(){
@@ -130,9 +137,6 @@ async function awake(){
     email : "mike415415@gmail.com",
     password : "415415asdzxc!"
   }, true)
-
-  const token  = localStorage.getItem("accessToken");
-  console.log("token " +localStorage.getItem("accessToken"));
 
 
 //   // 게임시작용
@@ -222,35 +226,54 @@ async function GameOver(){
   if(overtick > overTickFrame){
     mediaManager.stopRecording();
     cancelAnimationFrame(overId);
+    
+    emit_Result('emit_gameResult', true);
     console.log(" finish!! : " )
+    
+
 
     await participationStore.createUrl({
       email:"mike415415@gmail.com",
       gameTitle:"이모지 게임",
-      fileName:"emoji_data_image",
-      contentType:"Image"
+      fileName:"emoji_video",
+      contentType:"video/webm"
     }, true)
 
-    const s3_url = participationStore.presigned_url
-    const s3_data = new FormData();
-    console.log("s3  url : ", s3_url?.uploadUrl, "object key ",s3_url?.objectKey);
 
-    // await axios({
-    //   headers:{
-    //     "Content-Type":"multipart/form-data"
-    //   },
-    //   url:s3_url,
-    //   method:"POST",
-    //   data :s3_data
-    // }).then((res) => console.log("response ",res))
-    //   .catch((err) => console.log(err))
-  
-    ///s3_data.append(s3_url?.objectKey, )
+    const s3_url = participationStore.presigned_url?.uploadUrl
+    const blob = new Blob(mediaManager.recordedChunks, {type:'video/webm'});
+    let flag =  await uplodatVideoToS3(blob, s3_url!)
+
+    if(flag == true){
+      console.log("잘 업로드함")
+    }    
+    else{
+      console.log("잘 업로드 못 함")
+    }
+
     return;
   }
   overId = requestAnimationFrame(GameOver)
 }
 
+
+
+async function uplodatVideoToS3(blob:Blob, presigned_url:string) : Promise<boolean>{
+  try{
+    const res = await axios.put(presigned_url, blob, {
+      headers:{
+        'Content-Type' :'video/webm',
+      }
+    })
+    console.log("s3 업로드 성공")
+  }catch(error)
+  {
+    console.error('S3 업로드 실패', error);
+    return false;
+  }
+
+  return true;
+}
 
 
 
@@ -274,7 +297,7 @@ const detect = async () => {
         ref_isFaceDetected.value = true
         gameStart = true
         console.log('얼굴 감지 됨!')
-        startCountdown()
+        startCountdown(3)
       }
       else if(!ref_isFaceDetected.value){
         ref_isFaceDetected.value = true
@@ -290,9 +313,8 @@ const detect = async () => {
 }
 
 
-function startCountdown(){
-
-  ref_countdown.value = 3
+function startCountdown(count : number){
+  ref_countdown.value = count
   const interval = setInterval(() => {
     if (ref_countdown.value !== null) {
       ref_countdown.value--
@@ -324,7 +346,6 @@ function restart() {
 
   // 4. 애니메이션 루프
 function update() {
-
     const current_state : State_Current =  gameManager.state_current;
     GameUtils.timeDirtyChcek = true;
     
@@ -357,6 +378,9 @@ function update() {
     // )
 
     if(isCollision && playerManager.state_emoji == current_state.current_state_emoji.emojistate){
+
+        let state = playerManager.state_emoji;
+        emojiManager.list_emoji_count[state]++;
         //성공 후 통과
           //image crop
           if(ref_video.value){
