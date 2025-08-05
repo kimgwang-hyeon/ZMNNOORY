@@ -47,6 +47,7 @@ deploy_vercel_dev:
   
   script:
     - echo "Deploying to Vercel Development..."
+    - vercel pull -y --token=$VERCEL_TOKEN
     - vercel build --prod --token=$VERCEL_TOKEN
     - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
     - echo "Vercel Development deployment successful."
@@ -69,6 +70,7 @@ deploy_vercel_prod:
   
   script:
     - echo "Deploying to Vercel Production..."
+    - vercel pull -y --token=$VERCEL_TOKEN
     - vercel build --prod --token=$VERCEL_TOKEN
     - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
     - echo "Vercel Production deployment successful."
