@@ -35,8 +35,14 @@
         <button class="search-button" @click="showSearch = !showSearch">
           <img src="@/assets/search-icon.png" alt="검색" />
         </button>
-        <router-link to="/login" class="login-button">로그인</router-link>
-        
+        <router-link v-if = "!loggedIn" to="/login" class="login-button">
+          로그인
+        </router-link>
+        <button v-else class = "login-button" @click="handleLogout">
+          로그아웃
+        </button>
+
+
         <!-- 검색 드롭다운 -->
         <div v-if="showSearch" class="search-dropdown">
           <input
@@ -65,13 +71,25 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAccountStore } from '@/store/Accounts'
+
+
 
 const showSearch = ref(false)
 const showMobileMenu = ref(false)
 const searchQuery = ref('')
 const router = useRouter()
+
+/* ── 로그인 상태 가져오기 ────────────────────────── */
+const accountStore = useAccountStore()
+const loggedIn     = computed(() => accountStore.isLoggedIn)
+
+function handleLogout () {
+  accountStore.logout()        // 스토어에 정의해 둔 logout()
+}
+
 
 function onSearch() {
   const q = searchQuery.value.trim()

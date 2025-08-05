@@ -1,5 +1,4 @@
 // [FILEPATH] src/services/info.ts
-import type { String } from "three/examples/jsm/transpiler/AST.js";
 
 export interface Video {
   id: number;
@@ -66,7 +65,7 @@ export interface Member {
   email: string
   password: string
   nickname: string
-  birthday: String
+  birthday: string
   gender: Gender
   role: Role
   created_at: string
@@ -80,7 +79,7 @@ export interface SignupPayload {
   email: string
   password: string
   nickname: string
-  birthday: String
+  birthday: string
   gender: Gender
   role: Role
 }
@@ -89,7 +88,7 @@ export interface SignupPayload {
 export interface UpdatePayload {
   email: string
   nickname: string
-  birthday: String
+  birthday: string
   gender: Gender
 }
 
