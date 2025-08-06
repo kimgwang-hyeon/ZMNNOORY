@@ -4,24 +4,31 @@
     <div class="img-wrapper">
       <img :src="product.thumbnail" alt="chicken"></img>
     </div>
-    <span class="category">{{ product.category }}</span>
-    <span class="title">{{ product.title }}</span>
+    <span class="category">{{ product.title }}</span>
+    <span class="title">{{ product.category }}</span>
     <div class="point">
       <span>{{ product.price }}</span>
       <img src="@/assets/currency_symbol.png" alt="point symbol" />
     </div>
-    <div class="buy">
+    <button class="buy" @click="buyRequest">
       <span>Buy</span>
-    </div>
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
   import type { Product } from '@/services/info'
+  import { useProductStore } from '@/store/Products';
 
-  defineProps<{
+  const props = defineProps<{
     product: Product
   }>()
+
+  const productStore = useProductStore()
+
+  const buyRequest= async() => {
+    productStore.orderProduct(props.product.title)
+  }
 </script>
 
 <style scoped>
@@ -103,5 +110,7 @@
     font-style: normal;
     font-weight: 400;
     line-height: normal;
+    border: none;
+    cursor: pointer;  
   }
 </style>

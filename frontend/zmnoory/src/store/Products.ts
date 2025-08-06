@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'
-import type { Product } from '@/services/info'
+import type { Product, CreateProductPayload } from '@/services/info'
 
 export const useProductStore = defineStore('product', () => {
   const LOCAL_URL = "http://localhost:8080"
@@ -49,7 +49,7 @@ export const useProductStore = defineStore('product', () => {
   }
 
   // 상품 등록
-  const createProduct = async(payload: Product, isTest?: boolean): Promise<void> => {
+  const createProduct = async(payload: CreateProductPayload, isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = axios.post(`${connect_url}/api/products`, payload)
@@ -70,6 +70,17 @@ export const useProductStore = defineStore('product', () => {
     }
   }
 
+  // 상품 구매
+  const orderProduct = async(productTitle: string, isTest?: boolean): Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
+    try {
+      const res = axios.post(`${connect_url}/api/orders`, productTitle)
+      console.log('상품 구매 post', res)
+    } catch(err) {
+      console.log(err)
+    }
+  }
+
   return {
     deleteProduct,
     product_detail,
@@ -77,6 +88,7 @@ export const useProductStore = defineStore('product', () => {
     product_list,
     getProductList,
     createProduct,
-    updateProduct
+    updateProduct,
+    orderProduct,
   }
 })
