@@ -1,7 +1,7 @@
 <!-- [FILEPATH] src/views/GameDetailView.vue -->
 <template>
   <AppHeader></AppHeader>
-  <div class="game-wrapper">
+  <div class="game-wrapper" v-if="game">
     <div class="main">
       <img :src="game.thumbnail" alt="game_thumbnail">
       <div class="main-text">
@@ -41,12 +41,11 @@
   import AppHeader from '@/common/components/shared/AppHeader.vue';
   import SiteFooter from '@/common/components/shared/SiteFooter.vue';
   import { ref, defineAsyncComponent } from 'vue'
-  import { dummyGames } from '@/services/info';
   import { useRoute } from 'vue-router'
-  // import { useGameStore } from '@/store/Games';
-  // import { onMounted } from 'vue';
+  import { useGameStore } from '@/store/Games';
+  import { onMounted } from 'vue';
 
-  // const gamestore = useGameStore()
+  const gamestore = useGameStore()
   // 비동기 컴포넌트 로딩
   const WEBRTCVideo3D = defineAsyncComponent(() =>
     import('@/modules/emojigame/components/WEBRTCVideo3D.vue')
@@ -56,13 +55,11 @@
   const gameId = Number(route.params.id)
   const showGame = ref<boolean>(false)
 
-  const game = dummyGames[gameId - 1]
+  onMounted(async () => {
+    gamestore.getGameDetail(gameId)
+  })
 
-  // onMounted(async () => {
-  //   gamestore.getGameDetail(gameId)
-  // })
-
-  // const game = gamestore.game_detail
+  const game = gamestore.game_detail
 
   const gameResult = ref<string | null>(null);
   function handleGameResult(result: string) {

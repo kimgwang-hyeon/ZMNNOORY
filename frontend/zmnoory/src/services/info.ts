@@ -76,12 +76,13 @@ export interface Member {
 }
 
 export interface MyMember{
-    email: string;
+  email: string;
   nickname: string;
   birthday: string;
   gender: string;
   recommenderEmail: string;
   point: number;
+  role: string;
 }
 
 // 회원가입용
