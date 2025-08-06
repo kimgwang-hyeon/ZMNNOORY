@@ -30,9 +30,10 @@
 
     <div class="divider"></div>
 
-    <div v-if="showGame">
-      <WEBRTCVideo3D @emit_game-result="handleGameResult"/>
+    <div v-if="showGame" class="overlay">
+       <WEBRTCVideo3D @emit_game-result="handleGameResult" v-if="showGame"/>
     </div>
+
   </div>
   <SiteFooter></SiteFooter>
 </template>
@@ -40,7 +41,7 @@
 <script setup lang="ts">
   import AppHeader from '@/common/components/shared/AppHeader.vue';
   import SiteFooter from '@/common/components/shared/SiteFooter.vue';
-  import { ref, defineAsyncComponent } from 'vue'
+  import { ref, defineAsyncComponent, computed } from 'vue'
   import { useRoute } from 'vue-router'
   import { useGameStore } from '@/store/Games';
   import { onMounted } from 'vue';
@@ -54,12 +55,13 @@
   const route = useRoute()
   const gameId = Number(route.params.id)
   const showGame = ref<boolean>(false)
-
+  const game  = computed(() => gamestore.game_detail)
+  
   onMounted(async () => {
     gamestore.getGameDetail(gameId)
+    console.log(game)
   })
 
-  const game = gamestore.game_detail
 
   const gameResult = ref<string | null>(null);
   function handleGameResult(result: string) {
@@ -174,4 +176,18 @@
       transform: rotate(1turn);
     }
   }
+
+  /* GameDetailView.vue 내부에 추가 */
+.overlay {
+  position: fixed;           /* 화면 전체를 덮기 */
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.7);  /* 약간 반투명 배경 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;             /* 다른 요소 위에 보이도록 */
+}
 </style>
