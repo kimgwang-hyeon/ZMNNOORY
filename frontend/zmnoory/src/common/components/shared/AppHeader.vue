@@ -35,15 +35,20 @@
         <button class="search-button" @click="showSearch = !showSearch">
           <img src="@/assets/search-icon.png" alt="검색" />
         </button>
-        <router-link v-if = "!loggedIn" to="/login" class="login-button">
+
+        <router-link v-if="!loggedIn" to="/login" class="login-button">
           로그인
         </router-link>
-        <button v-else class = "login-button" @click="handleLogout">
-          로그아웃
-        </button>
 
+        <div v-else class="logged-in-menu">
+          <button class="login-button" @click="handleLogout">
+            로그아웃
+          </button>
+          <router-link to="/mypage">
+            <img :src="userProfileImage" alt="마이페이지" class="profile-picture" />
+          </router-link>
+        </div>
 
-        <!-- 검색 드롭다운 -->
         <div v-if="showSearch" class="search-dropdown">
           <input
             v-model="searchQuery"
@@ -74,7 +79,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAccountStore } from '@/store/Accounts'
-
+import testProfileImage from '@/assets/test_profile.png';
 
 
 const showSearch = ref(false)
@@ -85,6 +90,14 @@ const router = useRouter()
 /* ── 로그인 상태 가져오기 ────────────────────────── */
 const accountStore = useAccountStore()
 const loggedIn     = computed(() => accountStore.isLoggedIn)
+const userProfileImage = computed(() => {
+  // 스토어의 userInfo를 사용. userInfo 객체 안의 프로필 이미지 속성명 무엇? 나중에 정해지면 주석해제
+  // return accountStore.userInfo?.profileImage 
+
+  return testProfileImage;
+
+})
+
 
 function handleLogout () {
   accountStore.logout()        // 스토어에 정의해 둔 logout()
@@ -358,5 +371,21 @@ function onSearch() {
     font-size: 16px;
     padding: 10px 0;
   }
+}
+
+
+.logged-in-menu {
+  display: flex;
+  align-items: center;
+  gap: 18px; 
+}
+
+.profile-picture {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  cursor: pointer;
 }
 </style>

@@ -6,7 +6,7 @@ import type { Member, SignupPayload, UpdatePayload, LoginPayload, PasswordUpdate
 import { useRouter } from 'vue-router'
 
 export const useAccountStore = defineStore('account', () => {
-  const LOCAL_URL = "http://localhost:8080"
+  const LOCAL_URL = "https://zmnoory.vercel.app/v1"
   const API_URL   =
     window.location.hostname === "localhost"
       ? LOCAL_URL                // 로컬 프론트 → 로컬 백엔드
