@@ -53,9 +53,9 @@
 <script setup lang="ts">
   import { ref, onMounted } from 'vue'
   import { RouterLink } from 'vue-router'
-  // import { useGameStore } from '@/store/Games';
+  import { useGameStore } from '@/store/Games';
   import { useParticipationStore } from '@/store/Participations';
-  import { dummyGames, type Game, dummyVideoList, type VideoList } from '@/services/info';
+  import { blankGame, type Game, dummyVideoList, type VideoList } from '@/services/info';
 
   import AppHeader from '@/common/components/shared/AppHeader.vue';
   import SiteFooter from '@/common/components/shared/SiteFooter.vue';
@@ -63,7 +63,7 @@
   import VideoCard from '@/common/components/shared/VideoCard.vue';
   import Request from '@/modules/main/Request.vue';
 
-  // const gamestore = useGameStore()
+  const gamestore = useGameStore()
   const participationstore = useParticipationStore()
   const randomGames = ref<Game[] | null>(null)
   const randomVideos = ref<VideoList[] | null>(null)
@@ -75,15 +75,26 @@
   }
 
   onMounted(async () => {
-    // await gamestore.getGameList()
+    await gamestore.getGameList()
     await participationstore.getParticipatedGame()
 
-    // const allGames = gamestore.game_list ?? []
-    const allGames = dummyGames
+    const allGames = gamestore.game_list ?? []
     if (allGames.length > 0) {
       // 랜덤 섞기 + 4개 선택
       const shuffled = [...allGames].sort(() => Math.random() - 0.5)
-      randomGames.value = shuffled.slice(0, 4)
+      const selected = shuffled.slice(0, 4)
+
+      // 4개가 안될 경우 blankGame으로 채우기
+      while (selected.length < 4) {
+        selected.push({ ...blankGame})
+      }
+
+      randomGames.value = selected
+    } else {
+      // 게임 리스트가 아예 없을 경우
+      randomGames.value = Array.from({ length: 4 }, (_) => ({
+        ...blankGame,
+      }))
     }
   })
 

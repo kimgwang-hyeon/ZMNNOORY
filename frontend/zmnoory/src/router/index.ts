@@ -32,7 +32,7 @@ const router = createRouter({
     {
       path: '/games',
       name: 'games',
-      component: () => import('@/modules/games/views/GameListView.vue'),
+      component: () => import('@/views/GameListView.vue'),
       meta: { requiresAuth: true },
     },
     // 👇 [추가] 상세 페이지를 위한 동적 라우트
@@ -40,7 +40,7 @@ const router = createRouter({
       path: '/games/:id',
       name: 'GameDetail',
       // GameDetailView.vue 파일을 동적으로 불러옵니다.
-      component: () => import('@/modules/games/views/GameDetailView.vue'),
+      component: () => import('@/views/GameDetailView.vue'),
       meta: { requiresAuth: true },
       // URL의 :id 값을 컴포넌트의 props로 전달합니다.
       props: true

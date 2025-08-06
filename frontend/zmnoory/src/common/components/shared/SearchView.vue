@@ -144,8 +144,18 @@
     }
   }
 
+  const emit = defineEmits<{
+    (e: 'search', payload: {
+      keyword: string
+      first: string
+      second: string
+      min: number
+      max: number
+    }): void
+  }>()
+
   function emitSearch() {
-    console.log('검색 실행:', {
+    emit('search', {
       keyword: keyword.value,
       first: firstLabel.value,
       second: secondLabel.value,
