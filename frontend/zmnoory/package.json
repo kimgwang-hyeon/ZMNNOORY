@@ -12,6 +12,7 @@
     "@headlessui/vue": "^1.7.23",
     "axios": "^1.11.0",
     "face-api.js": "^0.22.2",
+    "headlessui": "^0.0.0",
     "path": "^0.12.7",
     "pinia": "^3.0.3",
     "three": "^0.178.0",

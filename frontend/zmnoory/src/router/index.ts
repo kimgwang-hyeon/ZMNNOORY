@@ -5,7 +5,6 @@ import TermsAgreementView from '../views/TermsAgreementView.vue'
 import SignupView from '../views/SignupView.vue'
 import MainView from '../views/MainView.vue'
 import VideoRoomView from '../views/catchface/VideoRoomView.vue'
-import GameListView from '@/views/GameListView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),

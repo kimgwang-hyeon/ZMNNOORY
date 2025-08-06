@@ -4,9 +4,6 @@
   <div class="game-wrapper">
     <div class="main">
       <img :src="game.thumbnail" alt="game_thumbnail">
-      <div v-if="showGame">
-        <WEBRTCVideo3D @emit_game-result="handleGameResult"/>
-      </div>
       <div class="main-text">
         <span class="game-title">{{ game.title }}</span>
         <span class="base-text">{{ game.desc }}</span>
@@ -24,13 +21,18 @@
             <img src="@/assets/currency_symbol.png" alt="point">
           </div>
         </div>
-        <button v-if="gameResult === 'none'" class="start-button game-title" @click="showGame = true">게임 시작</button>
-        <!-- <div v-if="gameResult = 'update'" class="start-button game-title">저장 중</div>
-        <button v-if="gameResult = 'success'" class="start-button game-title">업로드</button> -->
+        <button v-if="gameResult === null" class="start-button game-title" @click="showGame = true">게임 시작</button>
+        <div v-if="gameResult === 'none'" class="status-button game-title">게임 중</div>
+        <div v-if="gameResult === 'update'" class="status-button game-title">저장 중</div>
+        <button v-if="gameResult === 'success'" class="start-button game-title">업로드</button>
       </div>
     </div>
 
     <div class="divider"></div>
+
+    <div v-if="showGame">
+      <WEBRTCVideo3D @emit_game-result="handleGameResult"/>
+    </div>
   </div>
   <SiteFooter></SiteFooter>
 </template>
@@ -136,6 +138,15 @@
 
   .start-button:hover {
     background-color: #DEC9B6;
+  }
+
+  .status-button {
+    width: 150px;
+    height: 60px;
+    border-radius: 10px;
+    background: #F5E7DA;
+    margin-top: 25px;
+    border: none;
   }
 
   .divider {
