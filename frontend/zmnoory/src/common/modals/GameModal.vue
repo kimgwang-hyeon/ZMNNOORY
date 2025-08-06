@@ -78,11 +78,11 @@
 <style scoped>
   .modal {
     width: 33.5625rem;
-    height: 45.6875rem;
+    height: 43.6875rem;
     flex-shrink: 0;
     background: #FFF;
     border: 1px solid black;
-    padding: 40px 48px;
+    padding: 24px 48px;
   }
 
   .modal-input {

@@ -156,20 +156,20 @@ export const useAccountStore = defineStore('account', () => {
 
   const member_me = ref<MyMember| null>(null)
   const getMyDetail = async (isTest?: boolean): Promise<MyMember | null> => {
-  const connect_url = isTest ? LOCAL_URL : API_URL;
-  try {
-    const res = await axios.get(`${connect_url}/api/members/me`);
-    const result: MyMember = res.data.body.data;
+    const connect_url = isTest ? LOCAL_URL : API_URL;
+    try {
+      const res = await axios.get(`${connect_url}/api/members/me`);
+      const result: MyMember = res.data.body.data;
 
-    member_me.value = result; // 응답 데이터 저장
-    console.log("res detail:", result);
+      member_me.value = result; // 응답 데이터 저장
+      console.log("res detail:", result);
 
-    return result;
-  } catch (err) {
-    console.error('Failed to fetch member info:', err);
-    return null;
-  }
-};
+      return result;
+    } catch (err) {
+      console.error('Failed to fetch member info:', err);
+      return null;
+    }
+  };
 
 
   // 사용자 비밀번호 수정
