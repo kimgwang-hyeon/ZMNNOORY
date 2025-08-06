@@ -58,6 +58,13 @@ export interface Product {
   thumbnail: string
 }
 
+export interface CreateProductPayload {
+  title: string
+  category: string
+  price: number
+  thumbnail: string
+}
+
 export type Gender = 'MALE' | 'FEMALE'
 export type Role = 'USER' | 'ADMIN' | 'BUYER'
 
