@@ -1,5 +1,4 @@
 // [FILEPATH] src/services/info.ts
-import type { String } from "three/examples/jsm/transpiler/AST.js";
 import blankThumbnail from '@/assets/blank_game_thumbnail.png'
 
 export interface Video {
@@ -67,7 +66,7 @@ export interface Member {
   email: string
   password: string
   nickname: string
-  birthday: String
+  birthday: string
   gender: Gender
   role: Role
   created_at: string
@@ -76,12 +75,21 @@ export interface Member {
   recommender_id?: number
 }
 
+export interface MyMember{
+    email: string;
+  nickname: string;
+  birthday: string;
+  gender: string;
+  recommenderEmail: string;
+  point: number;
+}
+
 // 회원가입용
 export interface SignupPayload {
   email: string
   password: string
   nickname: string
-  birthday: String
+  birthday: string
   gender: Gender
   role: Role
 }
@@ -90,7 +98,7 @@ export interface SignupPayload {
 export interface UpdatePayload {
   email: string
   nickname: string
-  birthday: String
+  birthday: string
   gender: Gender
 }
 

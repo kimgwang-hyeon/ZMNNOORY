@@ -4,7 +4,7 @@
     <h2 class="title">기본 정보 입력</h2>
     <div class="title-separator"></div>
 
-    <form @submit.prevent="submitForm" class="form">
+    <form @submit.prevent="submit" class="form">
       <!-- 닉네임 -->
       <div class="form-group">
         <div class="input-with-button">
@@ -27,7 +27,6 @@
           </button>
         </div>
 
-        <!-- 우선순위: error > taken > available > (형식 OK & touched) > helper -->
         <template v-if="errors.nickname">
           <p class="error-text">{{ errors.nickname }}</p>
         </template>
@@ -45,43 +44,62 @@
         </template>
       </div>
 
-      <!-- 생년월일 + 성별 -->
+      <!-- 생년월일/성별 -->
       <div class="form-group">
+        <label class="form-label">생년월일 / 성별</label>
+
         <div class="input-with-button">
-          <input
-            type="text"
-            id="birthdate"
-            placeholder="생년월일 (ex. 000101)"
-            class="birthdate-input"
-            v-model.trim="form.birthdate"
-            :class="{ 'input-invalid': errors.birthdate }"
-            @input="validateBirthdate()"
-            @blur="touched.birthdate = true; validateBirthdate()"
-          />
+          <div class="birthdate-group">
+            <!-- 연 -->
+            <BirthField
+              v-model="form.birthYear"
+              :options="years"
+              placeholder="YYYY"
+              :width="120"
+              :invalid="!!errors.birthYear"
+              :max-length="4"
+              :min="1900"
+              :max="currentYear"
+              numeric-only
+              @touched="touched.birthYear = true; validateBirthdate()"
+            />
+            <!-- 월 -->
+            <BirthField
+              v-model="form.birthMonth"
+              :options="months"
+              placeholder="MM"
+              :width="100"
+              :invalid="!!errors.birthMonth"
+              :max-length="2"
+              :min="1"
+              :max="12"
+              numeric-only
+              @touched="touched.birthMonth = true; validateBirthdate()"
+            />
+            <!-- 일 -->
+            <BirthField
+              v-model="form.birthDay"
+              :options="days"
+              placeholder="DD"
+              :width="100"
+              :invalid="!!errors.birthDay"
+              :max-length="2"
+              :min="1"
+              :max="days.length"
+              numeric-only
+              @touched="touched.birthDay = true; validateBirthdate()"
+            />
+          </div>
 
-          <button
-            type="button"
-            class="gender-button"
-            :class="{ active: form.gender === '남' }"
-            @click="form.gender = '남'"
-          >남</button>
 
-          <button
-            type="button"
-            class="gender-button"
-            :class="{ active: form.gender === '여' }"
-            @click="form.gender = '여'"
-          >여</button>
+
+          <button type="button" class="gender-button" :class="{ active: form.gender === '남' }" @click="form.gender = '남'">남</button>
+          <button type="button" class="gender-button" :class="{ active: form.gender === '여' }" @click="form.gender = '여'">여</button>
         </div>
-        <template v-if="errors.birthdate">
-          <p class="error-text">{{ errors.birthdate }}</p>
-        </template>
-        <template v-else-if="touched.birthdate && form.birthdate && !errors.birthdate">
-          <p class="success-text">형식이 올바릅니다.</p>
-        </template>
-        <template v-else>
-          <p class="helper-text">{{ HELPERS.birthdate }}</p>
-        </template>
+
+        <p v-if="errors.birthYear || errors.birthMonth || errors.birthDay" class="error-text">
+          {{ errors.birthYear || errors.birthMonth || errors.birthDay }}
+        </p>
       </div>
 
       <!-- 이메일 -->
@@ -105,8 +123,6 @@
             {{ emailStatus === STATUS.CHECKING ? '확인중...' : '중복확인' }}
           </button>
         </div>
-
-        <!-- 우선순위: error > taken > available > (형식 OK & touched) > helper -->
         <template v-if="errors.email">
           <p class="error-text">{{ errors.email }}</p>
         </template>
@@ -144,7 +160,6 @@
             {{ showPassword ? '숨기기' : '보기' }}
           </button>
         </div>
-
         <template v-if="errors.password">
           <p class="error-text">{{ errors.password }}</p>
         </template>
@@ -181,136 +196,192 @@
       <button
         type="submit"
         class="submit-button"
-        :disabled="!canSubmit"
-      >회원가입</button>
+        :disabled="!canSubmit || isSubmitting"
+      >{{ isSubmitting ? '처리중...' : '회원가입' }}</button>
     </form>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue'
-import { REGEX, HELPERS, STATUS, type Status } from '@/constants/form'
-import { checkEmailAPI, checkNicknameAPI, signupAPI } from '@/services/auth'
+import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { REGEX, HELPERS, STATUS, type Status } from '@/constants/form';
+import { useAccountStore } from '@/store/Accounts';
+import { ADJECTIVES, NOUNS } from '@/constants/nicknameData';
+import { signupSchema } from '@/schemas/authSchema';
+import type { ZodIssue } from 'zod';
+import BirthField from './BirthField.vue';
+
+const accountStore = useAccountStore();
+const router = useRouter();
+
+/* ---------- 날짜 옵션 ---------- */
+const currentYear = new Date().getFullYear();
+const years = ref(Array.from({ length: 100 }, (_, i) => String(currentYear - i)));
+const months = ref(Array.from({ length: 12 }, (_, i) => String(i + 1)));
+const days = ref(Array.from({ length: 31 }, (_, i) => String(i + 1)));
+function daysInMonth(y: number, m: number) { return new Date(y, m, 0).getDate(); }
 
 /* ---------- 상태 ---------- */
 const form = reactive({
   nickname: '',
-  birthdate: '',
-  gender: '남',
   email: '',
   password: '',
-  passwordConfirm: ''
-})
+  passwordConfirm: '',
+  gender: '남' as '남' | '여',
+  birthYear: '',
+  birthMonth: '',
+  birthDay: '',
+});
 
 const errors = reactive({
   nickname: '',
-  birthdate: '',
+  birthYear: '',
+  birthMonth: '',
+  birthDay: '',
   email: '',
   password: '',
-  passwordConfirm: ''
-})
+  passwordConfirm: '',
+});
 
 const touched = reactive({
   nickname: false,
-  birthdate: false,
   email: false,
   password: false,
-  passwordConfirm: false
-})
+  passwordConfirm: false,
+  birthYear: false,
+  birthMonth: false,
+  birthDay: false,
+});
 
-const showPassword = ref(false)
-const emailStatus = ref<Status>(STATUS.IDLE)
-const nicknameStatus = ref<Status>(STATUS.IDLE)
+const showPassword = ref(false);
+const emailStatus = ref<Status>(STATUS.IDLE);
+const nicknameStatus = ref<Status>(STATUS.IDLE);
+const isSubmitting = ref(false);
 
-/* ---------- 검증 함수 ---------- */
+/* ---------- 랜덤 닉네임 자동 생성 ---------- */
+const generateAndSetUniqueNickname = async () => {
+  let isAvailable = false;
+  let newNickname = '';
+  let attempts = 0;
+  const maxAttempts = 10;
+
+  nicknameStatus.value = STATUS.CHECKING;
+
+  while (!isAvailable && attempts < maxAttempts) {
+    attempts++;
+    const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
+    const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
+    newNickname = `${adj}${noun}${Math.floor(Math.random() * 100)}`;
+    if (!REGEX.nickname.test(newNickname)) continue;
+
+    try {
+      isAvailable = await accountStore.checkNickname(newNickname);
+    } catch (error) {
+      console.error("닉네임 중복 확인 API 오류:", error);
+      break;
+    }
+  }
+
+  if (isAvailable) {
+    form.nickname = newNickname;
+    nicknameStatus.value = STATUS.AVAILABLE;
+  } else {
+    errors.nickname = '사용 가능한 닉네임을 찾지 못했습니다. 직접 입력해주세요.';
+    nicknameStatus.value = STATUS.IDLE;
+  }
+};
+onMounted(() => { generateAndSetUniqueNickname(); });
+
+/* ---------- 검증 ---------- */
 function validateNickname() {
-  if (!form.nickname) {
-    errors.nickname = '닉네임을 입력해야 합니다.'
-  } else if (!REGEX.nickname.test(form.nickname)) {
-    errors.nickname = '8자 이내, 특수문자를 제외해야 합니다.'
-  } else {
-    errors.nickname = ''
-  }
-}
-
-function validateBirthdate() {
-  form.birthdate = form.birthdate.replace(/\D/g, '').slice(0, 6)
-  if (!form.birthdate) {
-    errors.birthdate = '생년월일을 입력해야 합니다.'
-  } else if (!REGEX.birth.test(form.birthdate)) {
-    errors.birthdate = 'YYMMDD 형식 6자리여야 합니다.'
-  } else {
-    errors.birthdate = ''
-  }
+  if (!form.nickname) errors.nickname = '닉네임을 입력해야 합니다.';
+  else if (!REGEX.nickname.test(form.nickname)) errors.nickname = HELPERS.nickname;
+  else errors.nickname = '';
 }
 
 function validateEmail() {
-  if (!form.email) {
-    errors.email = '이메일을 입력해야 합니다.'
-  } else if (!REGEX.email.test(form.email)) {
-    errors.email = '이메일 형식이 올바르지 않습니다.'
-  } else {
-    errors.email = ''
-  }
+  if (!form.email) errors.email = '이메일을 입력해야 합니다.';
+  else if (!REGEX.email.test(form.email)) errors.email = '이메일 형식이 올바르지 않습니다.';
+  else errors.email = '';
 }
 
 function validatePassword() {
-  if (!form.password) {
-    errors.password = '비밀번호를 입력해야 합니다.'
-  } else if (!REGEX.password.test(form.password)) {
-    errors.password = '영문, 숫자, 특수문자를 포함해 8자 이상이어야 합니다.'
-  } else {
-    errors.password = ''
-  }
-  validatePasswordConfirm()
+  if (!form.password) errors.password = '비밀번호를 입력해야 합니다.';
+  else if (!REGEX.password.test(form.password)) errors.password = '영문, 숫자, 특수문자를 포함해 8자 이상이어야 합니다.';
+  else errors.password = '';
+  validatePasswordConfirm();
 }
 
 function validatePasswordConfirm() {
-  if (!form.passwordConfirm) {
-    errors.passwordConfirm = '비밀번호 확인을 입력해야 합니다.'
-  } else if (form.password !== form.passwordConfirm) {
-    errors.passwordConfirm = '비밀번호가 일치하지 않습니다.'
-  } else {
-    errors.passwordConfirm = ''
+  if (!form.passwordConfirm) errors.passwordConfirm = '비밀번호 확인을 입력해야 합니다.';
+  else if (form.password !== form.passwordConfirm) errors.passwordConfirm = '비밀번호가 일치하지 않습니다.';
+  else errors.passwordConfirm = '';
+}
+
+function validateBirthdate() {
+  // reset
+  errors.birthYear = ''; errors.birthMonth = ''; errors.birthDay = '';
+
+  const y = parseInt(form.birthYear, 10);
+  const m = parseInt(form.birthMonth, 10);
+  const d = parseInt(form.birthDay, 10);
+
+  if (!form.birthYear || isNaN(y) || form.birthYear.length !== 4 || y < 1900 || y > currentYear) {
+    errors.birthYear = '정확한 연도를 입력해주세요 (YYYY)';
+  }
+  if (!form.birthMonth || isNaN(m) || m < 1 || m > 12) {
+    errors.birthMonth = '월을 선택해주세요.';
+  }
+  if (!form.birthDay || isNaN(d)) {
+    errors.birthDay = '일을 입력해주세요.';
+  } else if (!errors.birthYear && !errors.birthMonth) {
+    const dim = daysInMonth(y, m);
+    if (d < 1 || d > dim) errors.birthDay = `${m}월은 ${dim}일까지입니다.`;
   }
 }
 
-/* ---------- 중복확인 로직 ---------- */
-const isEmailFormatValid = computed(() => REGEX.email.test(form.email))
-const isNicknameFormatValid = computed(() => REGEX.nickname.test(form.nickname))
+/* 입력 정규화 & 말일 반영 */
+watch([() => form.birthYear, () => form.birthMonth], ([yy, mm]) => {
+  const y = parseInt(yy, 10);
+  const m = parseInt(mm, 10);
+  const dim = (!isNaN(y) && !isNaN(m)) ? daysInMonth(y, m) : 31;
+  days.value = Array.from({ length: dim }, (_, i) => String(i + 1));
+  const d = parseInt(form.birthDay, 10);
+  if (!isNaN(d) && d > dim) form.birthDay = String(dim);
+  validateBirthdate();
+});
 
-function onEmailTyping() {
-  emailStatus.value = STATUS.IDLE
-  validateEmail()
-}
-function onNicknameTyping() {
-  nicknameStatus.value = STATUS.IDLE
-  validateNickname()
-}
+/* ---------- 중복확인 ---------- */
+const isEmailFormatValid = computed(() => REGEX.email.test(form.email));
+const isNicknameFormatValid = computed(() => REGEX.nickname.test(form.nickname));
+
+function onEmailTyping() { emailStatus.value = STATUS.IDLE; validateEmail(); }
+function onNicknameTyping() { nicknameStatus.value = STATUS.IDLE; validateNickname(); }
 
 async function checkEmail() {
-  validateEmail()
-  if (errors.email) return
-  emailStatus.value = STATUS.CHECKING
+  validateEmail();
+  if (errors.email) return;
+  emailStatus.value = STATUS.CHECKING;
   try {
-    const ok = await checkEmailAPI(form.email)
-    emailStatus.value = ok ? STATUS.AVAILABLE : STATUS.TAKEN
-  } catch (e) {
-    emailStatus.value = STATUS.IDLE
-    errors.email = '서버 오류입니다. 잠시 후 다시 시도해주세요.'
+    const ok = await accountStore.checkEmail(form.email);
+    emailStatus.value = ok ? STATUS.AVAILABLE : STATUS.TAKEN;
+  } catch {
+    emailStatus.value = STATUS.IDLE;
+    errors.email = '서버 오류입니다. 잠시 후 다시 시도해주세요.';
   }
 }
 
 async function checkNickname() {
-  validateNickname()
-  if (errors.nickname) return
-  nicknameStatus.value = STATUS.CHECKING
+  validateNickname();
+  if (errors.nickname) return;
+  nicknameStatus.value = STATUS.CHECKING;
   try {
-    const ok = await checkNicknameAPI(form.nickname)
-    nicknameStatus.value = ok ? STATUS.AVAILABLE : STATUS.TAKEN
-  } catch (e) {
-    nicknameStatus.value = STATUS.IDLE
-    errors.nickname = '서버 오류입니다. 잠시 후 다시 시도해주세요.'
+    const ok = await accountStore.checkNickname(form.nickname);
+    nicknameStatus.value = ok ? STATUS.AVAILABLE : STATUS.TAKEN;
+  } catch {
+    nicknameStatus.value = STATUS.IDLE;
+    errors.nickname = '서버 오류입니다. 잠시 후 다시 시도해주세요.';
   }
 }
 
@@ -318,50 +389,84 @@ async function checkNickname() {
 const canSubmit = computed(() => {
   return (
     !errors.nickname &&
-    !errors.birthdate &&
+    !errors.birthYear &&
+    !errors.birthMonth &&
+    !errors.birthDay &&
     !errors.email &&
     !errors.password &&
     !errors.passwordConfirm &&
     form.nickname &&
-    form.birthdate &&
+    form.birthYear && form.birthMonth && form.birthDay &&
     form.email &&
     form.password &&
     form.passwordConfirm &&
     emailStatus.value === STATUS.AVAILABLE &&
     nicknameStatus.value === STATUS.AVAILABLE
-  )
-})
+  );
+});
 
 /* ---------- 제출 ---------- */
-const submitForm = async () => {
-  validateNickname()
-  validateBirthdate()
-  validateEmail()
-  validatePassword()
-  validatePasswordConfirm()
+const submit = async () => {
+  isSubmitting.value = true;
 
-  touched.nickname = touched.birthdate = touched.email = touched.password = touched.passwordConfirm = true
+  // 로컬 검증
+  validateNickname();
+  validateEmail();
+  validatePassword();
+  validateBirthdate();
+  if (!canSubmit.value) { isSubmitting.value = false; return; }
 
-  if (!canSubmit.value) return
+  // Zod 검증
+  Object.keys(errors).forEach(k => (errors as any)[k] = '');
+  const result = signupSchema.safeParse(form);
+  if (!result.success) {
+    result.error.issues.forEach((issue: ZodIssue) => {
+      const key = issue.path[0] as keyof typeof errors;
+      if (errors[key] !== undefined) errors[key] = issue.message;
+    });
+    isSubmitting.value = false;
+    return;
+  }
+
+  const { birthYear, birthMonth, birthDay, passwordConfirm, ...payload } = result.data as any;
+  const birthday = `${birthYear}-${String(birthMonth).padStart(2, '0')}-${String(birthDay).padStart(2, '0')}`;
+
+  // ✅ 서버 enum으로 매핑
+  const genderMapped = form.gender === '남' ? 'MALE' : 'FEMALE';
+
+  // 서버로 보낼 최종 페이로드 (role 제거)
+  const requestPayload = { ...payload, birthday, gender: genderMapped };
+
+  console.log('[SIGNUP][REQUEST] ->', JSON.stringify(requestPayload));
 
   try {
-    await signupAPI({
-      nickname: form.nickname,
-      birthdate: form.birthdate,
-      gender: form.gender,
-      email: form.email,
-      password: form.password
-    })
-    alert('가입이 완료되었습니다.')
-    // 필요하면 router.push('/login')
-  } catch (e) {
-    alert('서버 오류입니다. 잠시 후 다시 시도해주세요.')
+    await accountStore.signUp(requestPayload);
+    console.log('[SIGNUP][SUCCESS]');
+    alert('가입이 완료되었습니다!');
+    router.push('/login');
+  } catch (error: any) {
+    console.error('[SIGNUP][UI CATCH]', {
+      status: error?.response?.status,
+      data: error?.response?.data,
+      sent: requestPayload,
+    });
+    alert('회원가입 중 오류가 발생했습니다. (콘솔 확인)');
+  } finally {
+    isSubmitting.value = false;
   }
-}
+};
+
+
 
 /* ---------- 입력 변경 시 상태 초기화 ---------- */
-watch(() => form.email, () => { emailStatus.value = STATUS.IDLE })
-watch(() => form.nickname, () => { nicknameStatus.value = STATUS.IDLE })
+watch(() => form.email, () => { emailStatus.value = STATUS.IDLE; });
+watch(() => form.nickname, () => {
+  if (nicknameStatus.value === STATUS.AVAILABLE) nicknameStatus.value = STATUS.IDLE;
+});
+
+watch(() => form.birthYear,  () => { touched.birthYear  = true; validateBirthdate(); });
+watch(() => form.birthMonth, () => { touched.birthMonth = true; validateBirthdate(); });
+watch(() => form.birthDay,   () => { touched.birthDay   = true; validateBirthdate(); });
 </script>
 
 <style scoped>
@@ -373,110 +478,54 @@ watch(() => form.nickname, () => { nicknameStatus.value = STATUS.IDLE })
   color: #2E2E2E;
   width: 100%;
 }
-.title {
-  font-size: 40px;
-  font-weight: 700;
-  margin-bottom: 25px;
-}
-.title-separator {
-  width: 600px;
-  height: 0.5px;
-  background-color: #2E2E2E;
-  margin-bottom: 44px;
-}
+.title { font-size: 40px; font-weight: 700; margin-bottom: 25px; }
+.title-separator { width: 600px; height: 0.5px; background-color: #2E2E2E; margin-bottom: 44px; }
 
-/* 간격 일정화 */
-.form {
-  width: 100%;
-  max-width: 441px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+.form { width: 100%; max-width: 441px; display: flex; flex-direction: column; gap: 20px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
 
 .form-group input {
-  height: 60px;
-  padding: 0 16px;
-  border: 1px solid #A0A0A0;
-  border-radius: 0;
-  font-size: 18px;
-  line-height: 1.2;
+  height: 60px; padding: 0 16px; border: 1px solid #A0A0A0; border-radius: 0;
+  font-size: 18px; line-height: 1.2;
 }
-.form-group input::placeholder {
-  color: #A0A0A0;
-  font-weight: 400;
-}
+.form-group input::placeholder { color: #A0A0A0; font-weight: 400; }
 
-.helper-text,
-.error-text,
-.success-text {
-  font-size: 12.5px;
-  line-height: 1.35;
-  margin-top: 0;
-  padding-left: 4px;
-}
+.helper-text, .error-text, .success-text { font-size: 12.5px; line-height: 1.35; margin-top: 0; padding-left: 4px; }
 .error-text { color: #E53935; }
 .success-text { color: #2E7D32; }
 
-.input-with-button {
-  display: flex;
-  gap: 8px;
-}
-.input-with-button input {
-  flex-grow: 1;
-  width: 100%;
-}
+.input-with-button { display: flex; gap: 8px; }
+.input-with-button > input { flex-grow: 1; width: 100%; }
 
 .check-button {
-  flex-shrink: 0;
-  width: 110px;
-  height: 60px;
-  background: #F5E7DA;
-  border: 1px solid #A0A0A0;
-  border-radius: 0;
-  font-weight: 600;
-  font-size: 18px;
-  color: #2E2E2E;
-  cursor: pointer;
+  flex-shrink: 0; width: 110px; height: 60px; background: #F5E7DA; border: 1px solid #A0A0A0;
+  border-radius: 0; font-weight: 600; font-size: 18px; color: #2E2E2E; cursor: pointer;
 }
 .check-button.small-btn { width: 90px; }
 .check-button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.birthdate-input { flex-grow: 1; }
-
 .gender-button {
-  flex-shrink: 0;
-  width: 56px;
-  height: 60px;
-  border: 1px solid #A0A0A0;
-  border-radius: 0;
-  background: #FFFFFF;
-  font-weight: 600;
-  font-size: 18px;
-  color: #2E2E2E;
-  cursor: pointer;
-  line-height: 1;
+  flex-shrink: 0; width: 56px; height: 60px; border: 1px solid #A0A0A0; border-radius: 0; background: #FFFFFF;
+  font-weight: 600; font-size: 18px; color: #2E2E2E; cursor: pointer; line-height: 1;
 }
 .gender-button.active { background: #F5E7DA; }
 
 .submit-button {
-  width: 100%;
-  height: 68px;
-  background: #F5E7DA;
-  border: 1px solid #A0A0A0;
-  border-radius: 0;
-  font-weight: 700;
-  font-size: 19px;
-  color: #2E2E2E;
-  cursor: pointer;
-  margin-top: 6px;
+  width: 100%; height: 68px; background: #F5E7DA; border: 1px solid #A0A0A0; border-radius: 0;
+  font-weight: 700; font-size: 19px; color: #2E2E2E; cursor: pointer; margin-top: 6px;
 }
 .submit-button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .input-invalid { border-color: #E53935; }
+
+.form-label { font-weight: 600; font-size: 14px; margin-bottom: 4px; padding-left: 4px; text-align: left; }
+
+
+.birthdate-group {
+
+  display: flex;
+
+  gap: 8px;
+}
+
 </style>

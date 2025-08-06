@@ -1,15 +1,20 @@
-// [FILEPATH] src/modules/emojigame/class/SceneManager.ts
-import { BoxGeometry, Camera, CircleGeometry, CylinderGeometry, DirectionalLight, Group, MathUtils, Mesh, MeshStandardMaterial, TextureLoader, type Scene } from "three"
+import { BoxGeometry, Camera, CircleGeometry, CylinderGeometry, DirectionalLight, Group, MathUtils, Mesh, MeshStandardMaterial, TextureLoader, Vector2, WebGLRenderer, type Scene } from "three"
 import type { ObjectInfo } from "@/modules/emojigame/types/types"
 import { EmojiManager } from "./EmojiManager"
 import { GameUtils } from "./GameUtils"
+import { EffectComposer, RenderPass, UnrealBloomPass } from "three/examples/jsm/Addons.js"
 
 // 순수하게 씬에 존재할 모든 오브젝트를 관리함
 // 가능한 오브젝트 타입 : Mesh, Object3D, Group
 export class SceneManager{
 
     _scene : Scene
+    renderer : WebGLRenderer
     camera! : Camera
+    composer : EffectComposer
+
+    scenewidth : number
+    sceneheight : number
 
     obj_agent!: Mesh
     obj_land!: Mesh
@@ -26,13 +31,28 @@ export class SceneManager{
 
     wallCount :number = 2
 
-    constructor(scene:Scene, wallCount :number){
+    constructor(scene:Scene, camera : Camera, renderer : WebGLRenderer, wallCount :number, width:number, height:number){
         this._scene = scene
+        this.camera = camera
+        this.renderer = renderer
+        this.scenewidth = width
+        this.sceneheight = height
+        this.composer = new EffectComposer(renderer);
         wallCount = wallCount
         this.initializeObject();
     }
 
     initializeObject(){
+            const renderPass = new RenderPass(this._scene, this.camera)
+            this.composer.addPass(renderPass)
+            const bloomPass = new UnrealBloomPass(
+                new Vector2(this.scenewidth, this.sceneheight),
+                1.5,    // strength (강도)
+                0.4,    // radius   (퍼짐 범위)
+                0.85    // threshold (임계값: 이 값보다 밝은 픽셀만 bloom 적용)
+            )
+            this.composer.addPass(bloomPass)
+
             const tex_emoji = new TextureLoader().load('/textures/tex_emoji.png', ()=>{
                 console.log("texture ready!")
             })
@@ -56,7 +76,9 @@ export class SceneManager{
                 roughness : 1.0 
             })
             const mat_agent  =new MeshStandardMaterial({
-                map:tex_emoji
+                map:tex_emoji,
+                emissive: 0xff0000,
+                emissiveIntensity:1.5
             })
             const mat_emoji = new MeshStandardMaterial({
                 map: EmojiManager.list_tex_emoji[0],

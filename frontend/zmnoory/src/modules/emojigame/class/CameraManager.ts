@@ -1,12 +1,11 @@
-// [FILEPATH] src/modules/emojigame/class/CameraManager.ts
-import type { Camera, Mesh } from "three";
+import type {  Mesh, PerspectiveCamera } from "three";
 import {  Vector3 } from "three";
 import { LifeCycle } from "./LifeCycle";
 
 
 export class CameraManager extends LifeCycle {
     
-    _camera :  Camera
+    _camera :  PerspectiveCamera
     private _followTarget? : Mesh
     private _isFollow : boolean = false;
     private _isLookAt : boolean = false;
@@ -16,7 +15,7 @@ export class CameraManager extends LifeCycle {
 
     //private _clock  :Clock;
 
-    constructor(camera : Camera, followDistance : number){
+    constructor(camera : PerspectiveCamera, followDistance : number){
         super();
         this._camera = camera
         this._followOffset = new Vector3(0,0,0);
