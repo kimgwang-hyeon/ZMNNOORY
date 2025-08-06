@@ -10,7 +10,7 @@ export const useAccountStore = defineStore('account', () => {
   const API_URL   =
     window.location.hostname === "localhost"
       ? LOCAL_URL                // 로컬 프론트 → 로컬 백엔드
-      : "http://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
+      : "https://zmnoory.vercel.app/v1"
 
   const router = useRouter()
 
