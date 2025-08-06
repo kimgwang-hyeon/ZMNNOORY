@@ -25,8 +25,12 @@
         private final S3Presigner presigner;
 
         public PresignedUrlResponse generatePreSignedUrl(
-                Long participationId, Long userId, Long gameId,
-                String originalFileName, String contentType) {
+                Long participationId,
+                Long userId,
+                Long gameId,
+                String originalFileName,
+                String contentType
+        ) {
 
             try {
                 String uuidFileName = generateUniqueFileName(originalFileName);

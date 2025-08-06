@@ -1,5 +1,7 @@
 ### ZMNNOORY ###
+.env.prod
 .env
+.env.dev
 
 HELP.md
 .gradle
