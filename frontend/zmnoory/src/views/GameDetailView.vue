@@ -1,13 +1,169 @@
 <!-- [FILEPATH] src/views/GameDetailView.vue -->
 <template>
-  <div class="game-detail-view">
-    <h1>게임 상세</h1>
-    <!-- 게임 상세 정보 출력 예정 -->
+  <AppHeader></AppHeader>
+  <div class="game-wrapper">
+    <div class="main">
+      <img :src="game.thumbnail" alt="game_thumbnail">
+      <div v-if="showGame">
+        <WEBRTCVideo3D @emit_game-result="handleGameResult"/>
+      </div>
+      <div class="main-text">
+        <span class="game-title">{{ game.title }}</span>
+        <span class="base-text">{{ game.desc }}</span>
+        <span class="base-text" style="color: #a0a0a0;">플레이어님의 {{ game.require_data_type }}데이터를 수집하게 됩니다</span>
+        <span class="base-text" style="font-weight: 600; margin-top: 27px;">게임방법</span>
+        <span class="base-text" style="margin-bottom: 27px;">{{ game.explain }}</span>
+        <div class="row-text">
+          <span class="base-text" style="font-weight: 600;">난이도</span>
+          <span class="base-text" >{{ game.difficulty }}</span>
+        </div>
+        <div class="row-text">
+          <span class="base-text" style="font-weight: 600;">리워드</span>
+          <div>
+            <span class="base-text" >{{ game.point }}</span>
+            <img src="@/assets/currency_symbol.png" alt="point">
+          </div>
+        </div>
+        <button v-if="gameResult === 'none'" class="start-button game-title" @click="showGame = true">게임 시작</button>
+        <!-- <div v-if="gameResult = 'update'" class="start-button game-title">저장 중</div>
+        <button v-if="gameResult = 'success'" class="start-button game-title">업로드</button> -->
+      </div>
+    </div>
+
+    <div class="divider"></div>
   </div>
+  <SiteFooter></SiteFooter>
 </template>
 
 <script setup lang="ts">
+  import AppHeader from '@/common/components/shared/AppHeader.vue';
+  import SiteFooter from '@/common/components/shared/SiteFooter.vue';
+  import { ref, defineAsyncComponent } from 'vue'
+  import { dummyGames } from '@/services/info';
+  import { useRoute } from 'vue-router'
+  // import { useGameStore } from '@/store/Games';
+  // import { onMounted } from 'vue';
+
+  // const gamestore = useGameStore()
+  // 비동기 컴포넌트 로딩
+  const WEBRTCVideo3D = defineAsyncComponent(() =>
+    import('@/modules/emojigame/components/WEBRTCVideo3D.vue')
+  )
+
+  const route = useRoute()
+  const gameId = Number(route.params.id)
+  const showGame = ref<boolean>(false)
+
+  const game = dummyGames[gameId - 1]
+
+  // onMounted(async () => {
+  //   gamestore.getGameDetail(gameId)
+  // })
+
+  // const game = gamestore.game_detail
+
+  const gameResult = ref<string | null>(null);
+  function handleGameResult(result: string) {
+    console.log('게임 결과:', result);
+      gameResult.value = result;
+    // 상태 저장, 처리 가능
+  }
 </script>
 
 <style scoped>
+  .game-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .main {
+    display: flex;
+    flex-direction: row;
+    margin-top: 62px;
+  }
+
+  .main-text {
+    width: 290px;
+    height: 440px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: auto 0 auto 115px;
+    gap: 18px;
+  }
+
+  .game-title {
+    color: #2E2E2E;
+    text-align: center;
+    font-family: Inter;
+    font-size: 20px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+  }
+
+  .base-text {
+    color: #2E2E2E;
+    text-align: center;
+    font-family: Inter;
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+  }
+
+  .row-text {
+    width: 133px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .row-text img {
+    width: 15px;
+    height: 15px;
+  }
+
+  .start-button {
+    width: 150px;
+    height: 60px;
+    border-radius: 10px;
+    background: #F5E7DA;
+    margin-top: 25px;
+    border: none;
+    cursor: pointer;
+  }
+
+  .start-button:hover {
+    background-color: #DEC9B6;
+  }
+
+  .divider {
+    width: 1059px;
+    height: 1px;
+    background: #A0A0A0;
+    margin: 67px 0;
+  }
+
+  .loader {
+    width: 50px;
+    padding: 8px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #25b09b;
+    --_m: 
+      conic-gradient(#0000 10%,#000),
+      linear-gradient(#000 0 0) content-box;
+    -webkit-mask: var(--_m);
+            mask: var(--_m);
+    -webkit-mask-composite: source-out;
+            mask-composite: subtract;
+    animation: l3 1s infinite linear;
+  }
+
+  @keyframes l3 {
+    to {
+      transform: rotate(1turn);
+    }
+  }
 </style>
