@@ -75,7 +75,7 @@ const ref_countdown = ref<number | null>(null)
 
 // 📷 이미지 / 영상 기록
 const ref_capturedImage = ref<string | null>(null)
-const ref_capturedImages = ref<EmojiImageInfo[]>([])
+const ref_capturedImages = ref<ImagePayload[]>([])
 const ref_recordedVideoURL = ref<string | null>(null)
 
 // 🎮 게임 상태
@@ -128,7 +128,7 @@ import { useAccountStore } from '@/store/Accounts';
 import { useParticipationStore } from '@/store/Participations';
 import axios from 'axios';
 import { nextTick } from 'process';
-import type { MyMember } from '@/services/info';
+import type { ImagePayload, MyMember } from '@/services/info';
 
 
 const accounStore = useAccountStore();
@@ -142,13 +142,13 @@ async function awake(){
   
   await accounStore.getMyDetail();
   if(accounStore.member_me == null){
-    console.warn("ㅋㅋ 없어 ㅅㄱ")
+    console.warn("계정 로그인 실패")
   }
   
   temp_info = accounStore.member_me!;
   temp_email = temp_info.email!
 
-
+  
 
   await participationStore.gameStart({
     email: temp_email,
@@ -258,6 +258,10 @@ onMounted(async () => {
   }
 )
 
+import { useVideoStore } from '@/store/Videos';
+
+const videoStore = useVideoStore();
+
 //정상 종료
 async function GameOver(){
   overtick++;
@@ -285,16 +289,27 @@ async function GameOver(){
     if(flag == true){
       //console.log("잘 업로드 함")
       emit_Result("emit_gameResult", "success")
-      //console.log("S3_url",s3_url)
+      //console.log("S3_url",s3_url
+      // await participationStore.gameEnd({
+      //   email : temp_email,
+      //   gameTitle :game_name,
+      //   videoUrl : s3_url!,
+      //   thumbnailUrl : "",
+      //   title : "",
+      //   description: "",
+      // }, true)
 
-      await participationStore.gameEnd({
-        email : temp_email,
-        gameTitle :game_name,
-        videoUrl : s3_url!,
-        thumbnailUrl : "",
-        title : "",
-        description: "",
-      }, true)
+      try{
+        await videoStore.uploadImages({
+          videoId : 1,
+          images : ref_capturedImages.value
+        });
+
+        emit_Result("emit_gameResult", "success")
+        console.log("sueccess image upload!!")
+      }catch(e){
+        console.log("error! ", e)
+      }
 
     }    
     else{
@@ -502,7 +517,10 @@ function updateTime(){
 
 function showCropImage(info_image: EmojiImageInfo){
       ref_capturedImage.value = info_image.image
-      ref_capturedImages.value.push(info_image)
+      ref_capturedImages.value.push({
+        fileName : info_image.imageName+".png",
+        data : info_image.image
+      })
  //     console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
 }
 

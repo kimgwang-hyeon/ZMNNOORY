@@ -67,7 +67,7 @@ export class MediaManager{
         ctx.drawImage(video, 0,0, temp_canvas.width, temp_canvas.height)
         const base64Data = temp_canvas.toDataURL('image/png');
 
-        console.log("이미지 ", base64Data)
+        // console.log("이미지 ", base64Data)
 
         const blob = this.base64ToBlob(base64Data); 
         const bytes = blob.size;
