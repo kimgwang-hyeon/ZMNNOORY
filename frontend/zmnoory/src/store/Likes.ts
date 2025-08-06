@@ -5,6 +5,10 @@ import axios from '@/services/axios'
 
 export const useLikeStore = defineStore('like', () => {
   const LOCAL_URL = "http://localhost:8080"
+    const API_URL   =
+    window.location.hostname === "localhost"
+      ? LOCAL_URL                // 로컬 프론트 → 로컬 백엔드
+      : "https://zmnoory.vercel.app/v1"
 
   // 좋아요 상태 조회
   const like_status = ref<boolean | null>(null)

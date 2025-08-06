@@ -74,6 +74,17 @@ export interface Member {
   recommender_id?: number
 }
 
+export interface ImagePayload {
+    fileName: string;
+    data: string;  // base64 encoded string
+}
+
+export interface ImageUploadRequest {
+  videoId: number;
+  images: ImagePayload[];
+}
+
+
 export interface MyMember{
     email: string;
   nickname: string;

@@ -2,15 +2,19 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'
-import type { Video, VideoUpdatePayload } from '@/services/info'
+import type { ImageUploadRequest, Video, VideoUpdatePayload } from '@/services/info'
 
 export const useVideoStore = defineStore('video', () => {
   const LOCAL_URL = "http://localhost:8080"
+  const API_URL   =
+    window.location.hostname === "localhost"
+      ? LOCAL_URL                // 로컬 프론트 → 로컬 백엔드
+      : "https://zmnoory.vercel.app/v1"
 
   // 비디오 상세 조회
   const video_detail = ref<Video | null>(null)
   const getVideoDetail = async (videoId: number, isTest?: boolean): Promise<void> => {
-    const connect_url = isTest ? LOCAL_URL : ''
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = await axios.get(`${connect_url}/api/videos/${videoId}`)
       console.log('비디오 상세 조회 get')
@@ -23,7 +27,7 @@ export const useVideoStore = defineStore('video', () => {
   // 전체 영상 리스트 조회
   const video_list = ref<Video[] | null>(null)
   const getVideoList = async (isTest?: boolean): Promise<void> => {
-    const connect_url = isTest ? LOCAL_URL : ''
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = await axios.get(`${connect_url}/api/videos/public`)
       console.log('전체 영상 목록 get')
@@ -36,7 +40,7 @@ export const useVideoStore = defineStore('video', () => {
   // 사용자별 업로드 영상 목록 조회
   const member_videos = ref<Video[] | null>(null)
   const getMemberVideos = async (memberId: number, isTest?: boolean): Promise<void> => {
-    const connect_url = isTest ? LOCAL_URL : ''
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = await axios.get(`${connect_url}/api/videos/member/${memberId}`)
       console.log('사용자 업로드 영상 목록 get')
@@ -48,7 +52,7 @@ export const useVideoStore = defineStore('video', () => {
 
   // 비디오 정보 업데이트
   const updateVideo = async (videoId: number, payload: VideoUpdatePayload, isTest?: boolean): Promise<void> => {
-    const connect_url = isTest ? LOCAL_URL : ''
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = await axios.post(`${connect_url}/api/videos/${videoId}`, payload)
       console.log('비디오 정보 업데이트 post', res)
@@ -56,6 +60,22 @@ export const useVideoStore = defineStore('video', () => {
       console.log(err)
     }
   }
+
+
+   const uploadImages = async (payload: ImageUploadRequest, isTest?:boolean) : Promise<void> =>{
+      const connect_url = isTest ? LOCAL_URL : API_URL
+      try {
+        const response = await axios.post(`${connect_url}/api/videos/images`, payload);
+        if (response.status === 200) {
+          console.log('이미지 업로드 성공:', response.data);
+        } else {
+          console.warn('예상치 못한 응답 코드:', response.status);
+        }
+      } catch (error) {
+        console.error('이미지 업로드 실패:', error);
+        throw error;
+      }
+}
 
   return {
     video_detail,
@@ -65,5 +85,6 @@ export const useVideoStore = defineStore('video', () => {
     member_videos,
     getMemberVideos,
     updateVideo,
+    uploadImages
   }
 })
