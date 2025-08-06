@@ -290,14 +290,15 @@ async function GameOver(){
       //console.log("잘 업로드 함")
       emit_Result("emit_gameResult", "success")
       //console.log("S3_url",s3_url
-      // await participationStore.gameEnd({
-      //   email : temp_email,
-      //   gameTitle :game_name,
-      //   videoUrl : s3_url!,
-      //   thumbnailUrl : "",
-      //   title : "",
-      //   description: "",
-      // }, true)
+      
+      await participationStore.gameEnd({
+        email : temp_email,
+        gameTitle :game_name,
+        videoUrl : s3_url!,
+        thumbnailUrl : "",
+        title : "",
+        description: "",
+      }, true)
 
       try{
         await videoStore.uploadImages({

@@ -28,7 +28,7 @@ export const useGameStore = defineStore('game', () => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = await axios.get(`${connect_url}/api/games/${id}`)
-      console.log('게임 디테일 get')
+      console.log('게임 디테일 get',res)
       game_detail.value = res.data.body.data
     } catch (err) {
       console.log(err)
@@ -40,7 +40,7 @@ export const useGameStore = defineStore('game', () => {
   const getGameList = async (isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.get(`${connect_url}/api/games/`)
+      const res = await axios.get(`${connect_url}/api/games`)
       console.log('전체 게임 목록 get')
       game_list.value = res.data.body.data
     } catch (err) {
