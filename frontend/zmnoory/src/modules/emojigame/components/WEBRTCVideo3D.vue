@@ -136,13 +136,14 @@ import { useVideoStore } from '@/store/Videos';
 import type { ImagePayload, MyMember } from '@/services/info';
 import { nextTick } from 'process';
 import axios from 'axios';
+import { useGameStore } from '@/store/Games';
 
 const videoStore = useVideoStore();
 const accounStore = useAccountStore();
 const participationStore  = useParticipationStore();
 let temp_myInfo:MyMember
 let temp_myEmail:string
-const game_name = "이모지 게임"
+let game_name = "이모지 게임"
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
@@ -235,6 +236,8 @@ onBeforeUnmount(() => {
 })
 
 
+const gameStore = useGameStore();
+
 /*Three.js Game LifeCycle*/
 async function awake(){
   await accounStore.getMyDetail();
@@ -244,6 +247,12 @@ async function awake(){
 
   temp_myInfo = accounStore.member_me!;
   temp_myEmail = temp_myInfo.email!
+  
+  gameStore.getGameDetail(1);
+  console.log(".타이틀!!!!!! " ,gameStore.game_detail?.title);
+
+  game_name = gameStore.game_detail?.title!;
+  
   await participationStore.gameStart({
     email: temp_myEmail,
     gameTitle: game_name
