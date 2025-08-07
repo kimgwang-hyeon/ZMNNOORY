@@ -34,6 +34,7 @@
           :gameTitle="game.title"
           :videoUrl="s3Url"
          ></VideoModal>
+         {{ s3Url }}
       </div>
 
     </div>
@@ -94,7 +95,7 @@
   }
 
   function handleS3Result(result:string){
-    console.log('s3 link ', result);
+    // console.log("s3 link!!!!!!!!!!!!! ", result);
     s3Url.value = result
   }
 

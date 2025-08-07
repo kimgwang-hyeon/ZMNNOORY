@@ -502,7 +502,8 @@ async function GameOver(){
 
     if(flag == true){
       emit_Result("emit_gameResult", "success")
-      
+      emit_Result("emit_s3url", s3_url!);
+      // console.log("emit setting :: ", s3_url);
       await participationStore.gameEnd({
         email : temp_myEmail,
         gameTitle :game_name,
@@ -522,7 +523,6 @@ async function GameOver(){
         });
 
         emit_Result("emit_gameResult", "success")
-        emit_Result("emit_s3url", s3_url!);
         console.log("sueccess image upload!!")
 
       }catch(e){
