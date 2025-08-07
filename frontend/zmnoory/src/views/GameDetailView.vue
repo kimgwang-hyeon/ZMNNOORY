@@ -40,8 +40,7 @@
     <div class="divider"></div>
 
     <div v-if="showGame" class="overlay">
-       <WEBRTCVideo3D @emit_game-result="handleGameResult" 
-       
+       <WEBRTCVideo3D @emit_game-result="handleGameResult"  @emit_s3url="handleS3Result"
        v-if="showGame"/>
     </div>
 
