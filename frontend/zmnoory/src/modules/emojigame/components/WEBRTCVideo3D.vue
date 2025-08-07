@@ -136,6 +136,7 @@ import { useParticipationStore } from '@/store/Participations';
 import { useVideoStore } from '@/store/Videos';
 import type { ImagePayload, MyMember } from '@/services/info';
 import { nextTick } from 'process';
+import axios from 'axios';
 
 const videoStore = useVideoStore();
 const accounStore = useAccountStore();
@@ -143,6 +144,16 @@ const participationStore  = useParticipationStore();
 let temp_myInfo:MyMember
 let temp_myEmail:string
 const game_name = "이모지 게임"
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    console.log("숨김")
+  }
+  else{
+    console.log("보임");
+  }
+});
+
 
 
 /*DOM CALLBACK FUNCTION*/
@@ -215,7 +226,17 @@ onMounted(async () => {
 
 
 
-
+onBeforeUnmount(() => {
+  // 스트림 정리
+  renderer?.dispose()
+  mediaManager.stopRecording();
+  mediaManager.dispose();
+  sceneManager.dispose();
+  cancelAnimationFrame(updateId)
+  cancelAnimationFrame(detectId)
+  clearInterval(start_interval) 
+  console.log("onbefore amount ",renderer.info.memory);
+})
 
 
 /*Three.js Game LifeCycle*/
@@ -266,7 +287,7 @@ async function awake(){
   const gameData: GameData = {
     mapRepeat: 1,
     knockBackDuration: 40,
-    detectTick: 60,
+    detectTick: 40,
   }
   gameManager = new GameManager(gameData, sceneManager.obj_land, list_States);
   gameManager.state_current = gameManager._list_States[0];
@@ -275,87 +296,6 @@ async function awake(){
 }
 
 
-
-
-async function uplodatVideoToS3(blob:Blob, presigned_url:string) : Promise<boolean>{
-  try{
-    const res = await axios.put(presigned_url, blob, {
-      headers:{
-        'Content-Type' :'video/webm',
-      }
-    })
-    console.log("s3 업로드 성공", res)
-  }catch(error)
-  {
-    console.error('S3 업로드 실패', error);
-    return false;
-  }
-  return true;
-}
-
-const detect = async () => {
-  if(expressdelta < gameManager._gameData.detectTick){
-     expressdelta ++
-  } 
-  else{
-    if (!ref_video.value) return
-      const result = await faceapi.detectSingleFace(
-      ref_video.value,
-      new faceapi.TinyFaceDetectorOptions()
-    ).withFaceExpressions()
-
-    if (result) {
-     // console.log('감지됨:', result.expressions)
-      expressions = result.expressions
-      dirtycheck = true;
-
-      if(!ref_isFaceDetected.value && !gameStart){
-        ref_isFaceDetected.value = true
-        gameStart = true
-        console.log('얼굴 감지 됨!')
-        startCountdown(3)
-      }
-      else if(!ref_isFaceDetected.value){
-        ref_isFaceDetected.value = true
-      }
-    }
-    else{
-      ref_isFaceDetected.value = false;
-      ref_recognizeText.value = "어디 가셨나요??? 빨리 돌아와~~~!!"
-    }
-    expressdelta = 0
-  }
-  detectId = requestAnimationFrame(detect)
-}
-
-let start_interval : NodeJS.Timeout;
-
-function startCountdown(count : number){
-  ref_countdown.value = count
-  start_interval = setInterval(() => {
-    if (ref_countdown.value !== null) {
-      ref_countdown.value--
-
-      if (ref_countdown.value === 0) {
-        clearInterval(start_interval)
-        ref_countdown.value = null
-
-           sceneManager.group_finish.position.z = sceneManager.obj_land.position.z - 20
-           sceneManager.group_finish.position.y = -4.5
-          renderer.render(sceneManager._scene, cameraManager._camera)
-
-          // playerManager._obj_player.position.z = 5;
-          //renderer.compile(sceneManager._scene, cameraManager._camera, sceneManager._scene)
-          mediaManager.startRecording(50, ref_recordedVideoURL)
-          update();  // ⏰ 게임 시작
-          console.log("on amount ",renderer.info.memory);
-           sceneManager.group_finish.position.z = 100
-           sceneManager.group_finish.position.y = 100
-          console.log("게임 시작!")
-      }
-    }
-  }, 1000)
-}
 
   // 4. 애니메이션 루프
 function update() {
@@ -439,17 +379,86 @@ function update() {
 }
 
 
-onBeforeUnmount(() => {
-  // 스트림 정리
-  renderer?.dispose()
-  mediaManager.stopRecording();
-  mediaManager.dispose();
-  sceneManager.dispose();
-  cancelAnimationFrame(updateId)
-  cancelAnimationFrame(detectId)
-  clearInterval(start_interval) 
-  console.log("onbefore amount ",renderer.info.memory);
-})
+
+async function uplodatVideoToS3(blob:Blob, presigned_url:string) : Promise<boolean>{
+  try{
+    const res = await axios.put(presigned_url, blob, {
+      headers:{
+        'Content-Type' :'video/webm',
+      }
+    })
+    console.log("s3 업로드 성공", res)
+  }catch(error)
+  {
+    console.error('S3 업로드 실패', error);
+    return false;
+  }
+  return true;
+}
+
+const detect = async () => {
+  if(expressdelta < gameManager._gameData.detectTick){
+     expressdelta ++
+  } 
+  else{
+    if (!ref_video.value) return
+      const result = await faceapi.detectSingleFace(
+      ref_video.value,
+      new faceapi.TinyFaceDetectorOptions()
+    ).withFaceExpressions()
+
+    if (result) {
+     // console.log('감지됨:', result.expressions)
+      expressions = result.expressions
+      dirtycheck = true;
+
+      if(!ref_isFaceDetected.value && !gameStart){
+        ref_isFaceDetected.value = true
+        gameStart = true
+        console.log('얼굴 감지 됨!')
+        startCountdown(3)
+      }
+      else if(!ref_isFaceDetected.value){
+        ref_isFaceDetected.value = true
+      }
+    }
+    else{
+      ref_isFaceDetected.value = false;
+      ref_recognizeText.value = "어디 가셨나요??? 빨리 돌아와~~~!!"
+    }
+    expressdelta = 0
+  }
+  detectId = requestAnimationFrame(detect)
+}
+
+let start_interval : NodeJS.Timeout;
+
+function startCountdown(count : number){
+  ref_countdown.value = count
+  start_interval = setInterval(() => {
+    if (ref_countdown.value !== null) {
+      ref_countdown.value--
+
+      if (ref_countdown.value === 0) {
+        clearInterval(start_interval)
+        ref_countdown.value = null
+
+           sceneManager.group_finish.position.z = sceneManager.obj_land.position.z - 20
+           sceneManager.group_finish.position.y = -4.5
+          renderer.render(sceneManager._scene, cameraManager._camera)
+
+          // playerManager._obj_player.position.z = 5;
+          //renderer.compile(sceneManager._scene, cameraManager._camera, sceneManager._scene)
+          mediaManager.startRecording(50, ref_recordedVideoURL)
+          update();  // ⏰ 게임 시작
+          console.log("on amount ",renderer.info.memory);
+           sceneManager.group_finish.position.z = 100
+           sceneManager.group_finish.position.y = 100
+          console.log("게임 시작!")
+      }
+    }
+  }, 1000)
+}
 
 
 
@@ -461,7 +470,7 @@ function updateTime(){
 
 
 // import { useS3UploadStore } from '@/store/UploadS3';
-import axios from 'axios';
+
 // const S3UploadStore = useS3UploadStore();
 
 //정상 종료
