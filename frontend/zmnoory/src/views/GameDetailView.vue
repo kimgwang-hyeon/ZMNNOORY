@@ -24,14 +24,25 @@
         <button v-if="gameResult === null" class="start-button game-title" @click="showGame = true">게임 시작</button>
         <div v-if="gameResult === 'none'" class="status-button game-title">게임 중</div>
         <div v-if="gameResult === 'update'" class="status-button game-title">저장 중</div>
-        <button v-if="gameResult === 'success'" class="start-button game-title">업로드</button>
+        <button v-if="gameResult === 'success'" @click = "upload" class="start-button game-title">업로드</button>
       </div>
+
+      <div class= "overlay" v-if ="isUpload">
+         <div class = "input-wrapper">  
+          <BaseInput v-model ="text_title" type="text"  placeholder="제목"/> 
+          <BaseInput v-model ="text_description" type="text"  placeholder="설명"/> 
+        </div>
+      </div>
+
     </div>
 
+  
     <div class="divider"></div>
 
     <div v-if="showGame" class="overlay">
-       <WEBRTCVideo3D @emit_game-result="handleGameResult" v-if="showGame"/>
+       <WEBRTCVideo3D @emit_game-result="handleGameResult" 
+       
+       v-if="showGame"/>
     </div>
 
   </div>
@@ -45,6 +56,7 @@
   import { useRoute } from 'vue-router'
   import { useGameStore } from '@/store/Games';
   import { onMounted } from 'vue';
+  import BaseInput from '@/common/components/shared/BaseInput.vue';
 
   const gamestore = useGameStore()
   // 비동기 컴포넌트 로딩
@@ -71,8 +83,24 @@
   function handleGameResult(result: string) {
     console.log('게임 결과:', result);
       gameResult.value = result;
+      if(result == 'success' || result == 'fail')
+        showGame.value  = false;
     // 상태 저장, 처리 가능
   }
+
+  function handleS3Result(result:string){
+    console.log('s3 link ', result);
+  }
+
+  const isUpload = ref<boolean|null>(false);
+  function upload(){
+    console.log("upload!!");
+    isUpload.value = true;
+  }
+
+  const text_title = ref('');
+  const text_description = ref('');
+
 </script>
 
 <style scoped>
@@ -194,4 +222,10 @@
   align-items: center;
   z-index: 9999;             /* 다른 요소 위에 보이도록 */
 }
+.input-wrapper {
+  display: flex; /* 혹은 생략 가능 */
+  flex-direction: column;
+  align-items: center;
+}
+
 </style>

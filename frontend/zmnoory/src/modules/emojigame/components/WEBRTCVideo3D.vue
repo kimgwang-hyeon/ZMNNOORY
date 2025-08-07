@@ -96,6 +96,7 @@ console.log("다시 호출되나요?", ref_test_tick.value);
 //fail
 const emit_Result = defineEmits<{
   (e:'emit_gameResult' , value : string) : void
+  (e:'emit_s3url', value:string) : void
 }>()
 
 
@@ -135,8 +136,6 @@ import { useParticipationStore } from '@/store/Participations';
 import { useVideoStore } from '@/store/Videos';
 import type { ImagePayload, MyMember } from '@/services/info';
 import { nextTick } from 'process';
-import axios from 'axios';
-
 
 const videoStore = useVideoStore();
 const accounStore = useAccountStore();
@@ -146,6 +145,7 @@ let temp_myEmail:string
 const game_name = "이모지 게임"
 
 
+/*DOM CALLBACK FUNCTION*/
 async function resetParticipate(){
   await participationStore.gameDeleteAll();
   restart();
@@ -155,10 +155,71 @@ function restart() {
   location.reload()  // 간단하게 새로고침
 }
 
+function showCropImage(info_image: EmojiImageInfo){
+      ref_capturedImage.value = info_image.image
+      ref_capturedImages.value.push({
+        fileName : info_image.imageName+".png",
+        data : info_image.image
+      })
+ //     console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
+}
 
+function resizeRendererToDisplaySize (){
+  const container = ref_threeCanvas.value?.parentElement
+  if (!container || !ref_threeCanvas.value || !renderer) return;
+
+  const width = container.clientWidth;
+  const height = container.clientHeight;
+
+  // renderer 크기 재설정
+  renderer.setSize(width, height, false);
+
+  // camera 비율도 맞추기
+  cameraManager._camera.aspect = width / height;
+  cameraManager._camera.updateProjectionMatrix();
+}
+
+
+
+/* Vue LifeCycle*/
+onMounted(async () => {
+    emit_Result("emit_gameResult", "none");
+
+    window.addEventListener('resize', resizeRendererToDisplaySize);
+
+    nextTick(() => resizeRendererToDisplaySize()); // 최초 1회 보정
+
+    //0. lazy import
+    [faceapi] = await Promise.all([
+      import('face-api.js')
+    ])
+      // 1. 모델 로드
+    await Promise.all([
+      faceapi.nets.tinyFaceDetector.load('/models/'),
+      faceapi.nets.faceExpressionNet.load('/models/')
+    ])
+    ///console.log('모델 로드 완료?')
+    mediaManager = new MediaManager(600,400, ref_video.value!);
+
+    await mediaManager.initializeMedia();
+    await awake();
+    if (ref_video.value) {
+      ref_video.value.srcObject = mediaManager.stream
+      ref_video.value.onloadeddata = () => {
+      detect()
+    }
+  }
+  //초기화 작업
+  }
+)
+
+
+
+
+
+
+/*Three.js Game LifeCycle*/
 async function awake(){
- // console.log("checking login test ver!!")
-  
   await accounStore.getMyDetail();
   if(accounStore.member_me == null){
     console.warn("계정 로그인 실패")
@@ -214,51 +275,7 @@ async function awake(){
 }
 
 
-function resizeRendererToDisplaySize (){
-  const container = ref_threeCanvas.value?.parentElement
-  if (!container || !ref_threeCanvas.value || !renderer) return;
 
-  const width = container.clientWidth;
-  const height = container.clientHeight;
-
-  // renderer 크기 재설정
-  renderer.setSize(width, height, false);
-
-  // camera 비율도 맞추기
-  cameraManager._camera.aspect = width / height;
-  cameraManager._camera.updateProjectionMatrix();
-}
-
-onMounted(async () => {
-    emit_Result("emit_gameResult", "none");
-
-    window.addEventListener('resize', resizeRendererToDisplaySize);
-
-    nextTick(() => resizeRendererToDisplaySize()); // 최초 1회 보정
-
-    //0. lazy import
-    [faceapi] = await Promise.all([
-      import('face-api.js')
-    ])
-      // 1. 모델 로드
-    await Promise.all([
-      faceapi.nets.tinyFaceDetector.load('/models/'),
-      faceapi.nets.faceExpressionNet.load('/models/')
-    ])
-    ///console.log('모델 로드 완료?')
-    mediaManager = new MediaManager(600,400, ref_video.value!);
-
-    await mediaManager.initializeMedia();
-    await awake();
-    if (ref_video.value) {
-      ref_video.value.srcObject = mediaManager.stream
-      ref_video.value.onloadeddata = () => {
-      detect()
-    }
-  }
-  //초기화 작업
-  }
-)
 
 async function uplodatVideoToS3(blob:Blob, presigned_url:string) : Promise<boolean>{
   try{
@@ -443,6 +460,10 @@ function updateTime(){
 
 
 
+import { useS3UploadStore } from '@/store/UploadS3';
+import axios from 'axios';
+const S3UploadStore = useS3UploadStore();
+
 //정상 종료
 async function GameOver(){
   overtick++;
@@ -464,8 +485,16 @@ async function GameOver(){
 
     const s3_url = participationStore.presigned_url?.uploadUrl
     const blob = new Blob(mediaManager.recordedChunks, {type:'video/webm'});
-    let flag =  await uplodatVideoToS3(blob, s3_url!)
-      console.log("S3_url",s3_url)
+
+    // await S3UploadStore.uploadVideoToS3(blob, s3_url!);
+    // let flag = S3UploadStore.uploadVideoResult;
+    // console.log("flag ", flag);
+
+    let flag = await uplodatVideoToS3(blob, s3_url!);
+    
+
+    console.log("S3_url",s3_url)
+
     if(flag == true){
       emit_Result("emit_gameResult", "success")
       
@@ -480,6 +509,7 @@ async function GameOver(){
 
       const videoId = participationStore.rewardResponse?.videoId
       console.log(participationStore.rewardResponse)
+
       try{
         await videoStore.uploadImages({
           videoId : videoId!,
@@ -487,35 +517,23 @@ async function GameOver(){
         });
 
         emit_Result("emit_gameResult", "success")
+        emit_Result("emit_s3url", s3_url!);
         console.log("sueccess image upload!!")
+
       }catch(e){
         console.log("error! ", e)
       }
-
     }    
     else{
       emit_Result("emit_gameResult", "fail")
       console.log("잘 업로드 못 함")
     }
 
+
     return;
   }
   overId = requestAnimationFrame(GameOver)
 }
-
-
-function showCropImage(info_image: EmojiImageInfo){
-      ref_capturedImage.value = info_image.image
-      ref_capturedImages.value.push({
-        fileName : info_image.imageName+".png",
-        data : info_image.image
-      })
- //     console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
-}
-
-
-
-
 
 </script>
 

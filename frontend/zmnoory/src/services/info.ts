@@ -130,12 +130,12 @@ export interface UpdatePayload {
 // 게임 등록용
 export interface GameRegisterPayload {
   title: string,
-  description: string,
-  explanation: string,
+  desc: string,
+  explain: string,
   difficulty: string,
   point: number,
   thumbnail: string,
-  requireDataType: string,
+  require_data_type: string,
 }
 
 // 로그인용
