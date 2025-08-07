@@ -20,7 +20,14 @@ export class GameUtils{
     public static get deltaTime():number{
         if(this.timeDirtyChcek) {
             this.timeDirtyChcek =  false;
-            return this._deltaTime = this.clock.getDelta();
+            this._deltaTime = this.clock.getDelta();
+
+            if(this._deltaTime > 0.1){
+                console.log("invalid deltaTime: ", this._deltaTime);
+                this._deltaTime = 0.01;
+            }
+
+            return this._deltaTime;
         }
         return this._deltaTime
     }
