@@ -1,12 +1,12 @@
 // [FILEPATH] src/modules/emojigame/class/GameManager.ts
-import type { GameData, ObjectInfo, State_Current } from "@/modules/emojigame/types/types";
+import type { GameData, ObjectInfo, State_Current, Type_FormatTime } from "@/modules/emojigame/types/types";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
 import type { SceneManager } from "./SceneManager";
 
 //게임 규칙 관리
 export class GameManager{
 
-    _gameData:GameData
+    private _sceneManager: SceneManager
 
     //지면 오브젝트
     _land_obj : Mesh
@@ -25,15 +25,60 @@ export class GameManager{
      * 이모지 게임의 벽이 몇번 반복되는지 
      */
     repeatCount: number = 0
+    /**
+     * 게임이 끝났는지 여부 (승리한 케이스)
+     * @type {boolean}
+     */
     gameOver : boolean  = false;
+    /**
+     * 게임이 끝났는지 여부 (시간 초과로 인한 패배 케이스)
+     * @type {boolean}
+     */
     timeOver : boolean = false;
+    /**
+     * 게임이 끝났는지 여부 (게임이 끝났을 때, 화면에 표시되는 메시지 출력 여부)
+     * @type {boolean}
+     */
     finishCheck  : boolean = false;
 
-    constructor(gameData:GameData, land_obj:Mesh, list_States:State_Current[]){
-        this._gameData = gameData;
+    tick: number = 0
+    overtick = 0
+    overId = 0
+    overTickFrame = 120
+    overTime = 90
+    gameStart = false
+    callbackGameOver: (() => void) | null = null;
+
+    typeTime! :Type_FormatTime
+    
+    gameData: GameData = {
+        mapRepeat: 3,
+        knockBackDuration: 40,
+        detectTick: 40,
+    }
+
+    constructor(land_obj:Mesh, list_States:State_Current[], sceneManager: SceneManager){
         this._land_obj = land_obj;
         this._list_States = list_States
         this.state_current = this._list_States[0];
+        this._sceneManager = sceneManager;
+    }
+
+    
+    update(){
+        if(this.checkgameOver(this._sceneManager)){
+            this.callbackGameOver?.();
+        }
+    }
+    
+    lazyStart(lazyCount : number, before_interval_callback : () => void, update_interval_callback : (interval : NodeJS.Timeout) => void){
+
+        before_interval_callback();
+
+        let start_interval = setInterval(() => {
+            update_interval_callback(start_interval);
+        }, 1000)
+    
     }
 
 
@@ -91,6 +136,7 @@ export class GameManager{
     }    
          
     
+
 
 
 
