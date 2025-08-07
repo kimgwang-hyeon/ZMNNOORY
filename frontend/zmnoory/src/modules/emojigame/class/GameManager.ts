@@ -2,6 +2,8 @@
 import type { GameData, ObjectInfo, State_Current, Type_FormatTime } from "@/modules/emojigame/types/types";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
 import type { SceneManager } from "./SceneManager";
+import { GameUtils } from "./GameUtils";
+import type { Ref } from "vue";
 
 //게임 규칙 관리
 export class GameManager{
@@ -41,15 +43,22 @@ export class GameManager{
      */
     finishCheck  : boolean = false;
 
-    tick: number = 0
+    /**
+     * 게임 오버 시간
+     */
+    overTime = 90
+
     overtick = 0
     overId = 0
     overTickFrame = 120
-    overTime = 90
+
     gameStart = false
+
     callbackGameOver: (() => void) | null = null;
+    callbackTimeOver: (() => void) | null = null;   
 
     typeTime! :Type_FormatTime
+    ref_timeOver: Ref<boolean>
     
     gameData: GameData = {
         mapRepeat: 3,
@@ -57,11 +66,12 @@ export class GameManager{
         detectTick: 40,
     }
 
-    constructor(land_obj:Mesh, list_States:State_Current[], sceneManager: SceneManager){
+    constructor(land_obj:Mesh, list_States:State_Current[], sceneManager: SceneManager, ref_timeOver: Ref<boolean>){
         this._land_obj = land_obj;
         this._list_States = list_States
         this.state_current = this._list_States[0];
         this._sceneManager = sceneManager;
+        this.ref_timeOver = ref_timeOver;
     }
 
     
@@ -69,18 +79,15 @@ export class GameManager{
         if(this.checkgameOver(this._sceneManager)){
             this.callbackGameOver?.();
         }
+
+        if(GameManager.checkTimeOver(this.overTime, this.ref_timeOver.value)){
+            this.callbackTimeOver?.();
+        }
     }
     
-    lazyStart(lazyCount : number, before_interval_callback : () => void, update_interval_callback : (interval : NodeJS.Timeout) => void){
-
-        before_interval_callback();
-
-        let start_interval = setInterval(() => {
-            update_interval_callback(start_interval);
-        }, 1000)
-    
+    static checkTimeOver(overTime:number, timeOver:boolean) : boolean{
+        return GameUtils.remainTime(overTime) <= 1 && !timeOver;
     }
-
 
     //현재 맞춰야 할 이모지 상태를 갱신합니다.
     changeCurrentState(){

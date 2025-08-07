@@ -110,7 +110,7 @@ let expressdelta = 0
 let expressions: FaceExpressions
 let dirtycheck = false
 
-let temp_myInfo:MyMember
+let temp_myInfo:MyMember | null = null;
 let temp_myEmail:string
 let game_name = "이모지 게임"
 
@@ -168,20 +168,10 @@ function resizeRendererToDisplaySize (){
 onMounted(async () => {
     emit_Result("emit_gameResult", "none");
 
-    //0. lazy import
-    [faceapi] = await Promise.all([
-      import('face-api.js')
-    ])
-      // 1. 모델 로드
-    await Promise.all([
-      faceapi.nets.tinyFaceDetector.load('/models/'),
-      faceapi.nets.faceExpressionNet.load('/models/')
-    ])
-
+    await importFaceModel();
     await loginCheck();
-
     await awake();
-    
+
     window.addEventListener('resize', resizeRendererToDisplaySize);
     nextTick(() => resizeRendererToDisplaySize()); // 최초 1회 보정
 
@@ -191,7 +181,6 @@ onMounted(async () => {
       detect()
     }
   }
-  //초기화 작업
   }
 )
 
@@ -208,11 +197,22 @@ onBeforeUnmount(() => {
   console.log("onbefore amount ",sceneManager.renderer.info.memory);
 })
 
+async function importFaceModel(){
+    [faceapi] = await Promise.all([
+      import('face-api.js')
+    ])
+    await Promise.all([
+      faceapi.nets.tinyFaceDetector.load('/models/'),
+      faceapi.nets.faceExpressionNet.load('/models/')
+    ])
+}
+
 
 async function loginCheck(){
     await accounStore.getMyDetail();
   if(accounStore.member_me == null){
     console.warn("계정 로그인 실패")
+    temp_myInfo = null;
   }
   else{
     temp_myInfo = accounStore.member_me!;
@@ -245,24 +245,17 @@ async function awake(){
 
   const list_States :State_Current[] =  sceneManager.makeEmojiStateCurrentList(emojiManager.list_obj_emoji_state);
   await mediaManager.initializeMedia();
-  gameManager = new GameManager(sceneManager.obj_land, list_States, sceneManager);
+  gameManager = new GameManager(sceneManager.obj_land, list_States, sceneManager, ref_timeOver);
   gameManager.callbackGameOver = GameOver;
+  gameManager.callbackTimeOver = TimeOver;
   cameraManager.initializeCamera(sceneManager.obj_agent);
   playerManager.initializePlayer();
 }
 
-  // 4. 애니메이션 루프
+// 애니메이션 루프
 function update() {
     const current_state : State_Current =  gameManager.state_current;
     GameUtils.timeDirtyChcek = true;
-
-    if(GameUtils.remainTime(gameManager.overTime) <= 1 && !ref_timeOver.value && !ref_timeOver.value){
-      cancelAnimationFrame(updateId)
-      mediaManager.stopRecording()
-      playerManager.stop();
-      ref_timeOver.value = true;
-      return;
-    }
 
     cameraManager.update();
     if(!ref_gameOver.value && !ref_timeOver.value) updateTime();
@@ -274,11 +267,9 @@ function update() {
       GameUtils.changeTexture(playerManager._obj_player,EmojiManager.list_tex_emoji[idx_atlas]);
       playerManager.state_emoji = flag;
     }
+
     let isCollision =  playerManager.isCollision(new Box3().setFromObject(current_state.current_wall));
-  
-
     if(isCollision && playerManager.state_emoji == current_state.current_state_emoji.emojistate){
-
         let state = playerManager.state_emoji;
         emojiManager.list_emoji_count[state]++;
         //성공 후 통과
@@ -299,11 +290,9 @@ function update() {
           }
           //종료조건에 가까워 지는 경우 오브젝트를 안보이게 만들어서 최적화시키기
           else{
-
               current_state.current_group.visible = false;
               current_state.current_info.isActive = false;
               gameManager.repeatCount++;
-            
           }
           gameManager.changeCurrentState();
     }
@@ -315,10 +304,8 @@ function update() {
     gameManager.update();
     sceneManager.update();
     mediaManager.update();
-  
     updateId = requestAnimationFrame(update)
 }
-
 
 
 async function uploadVideoToS3(blob:Blob, presigned_url:string) : Promise<boolean>{
@@ -410,16 +397,30 @@ async function GameOver(){
   ref_gameOver.value = gameManager.gameOver;
   playerManager.stop();
   gameManager.overtick++;
-  cancelAnimationFrame(updateId);
+  cancelAnimationFrame(updateId)
+  
   if(gameManager.overtick > gameManager.overTickFrame){
     cancelAnimationFrame(gameManager.overId);
     mediaManager.stop();
     sceneManager.stop();
-    await uploadS3();
-   
+
+    if(temp_myInfo == null){
+      console.warn("계정 정보가 없습니다. 게임 결과를 업로드할 수 없습니다.")
+    }
+    else{
+      await uploadS3();
+    }
     return;
   }
   gameManager.overId = requestAnimationFrame(GameOver)
+}
+
+function TimeOver(){
+    cancelAnimationFrame(updateId)
+    mediaManager.stop();
+    sceneManager.stop
+    playerManager.stop();
+    ref_timeOver.value = true;
 }
 
 
