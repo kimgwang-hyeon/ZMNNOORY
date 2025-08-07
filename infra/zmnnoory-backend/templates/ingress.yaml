@@ -9,35 +9,14 @@ metadata:
     nginx.ingress.kubernetes.io/cors-allow-origin: "*"
     nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS"
     nginx.ingress.kubernetes.io/cors-allow-headers: "DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization"
-    # WebSocket 지원 (LiveKit용)
-    nginx.ingress.kubernetes.io/proxy-connect-timeout: "300"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
-    nginx.ingress.kubernetes.io/proxy-set-headers: |
-      Upgrade $http_upgrade
-      Connection "upgrade"
+
 spec:
   ingressClassName: nginx
   rules:
     - host: {{ .Values.ingress.host }}
       http:
         paths:
-          # WebRTC RTMP 경로 (구체적인 경로가 먼저 와야 함)
-          - path: /webrtc/rtmp
-            pathType: Prefix
-            backend:
-              service:
-                name: webrtc-test-webrtc-system-livekit
-                port:
-                  number: 7881
-          # WebRTC LiveKit API 경로 (모든 하위 경로 포함)
-          - path: /webrtc
-            pathType: Prefix
-            backend:
-              service:
-                name: webrtc-test-webrtc-system-livekit
-                port:
-                  number: 7880
+
           # 기본 백엔드 API 경로 (가장 마지막에 위치)
           - path: /
             pathType: Prefix
