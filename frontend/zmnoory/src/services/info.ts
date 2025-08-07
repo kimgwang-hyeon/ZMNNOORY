@@ -11,9 +11,9 @@ export interface Video {
   isPublic: boolean;
   videoUrl: string;
   thumbnailUrl: string;
-  isUploaded: boolean;
+  isUploaded?: boolean;
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 export interface VideoList {
@@ -333,7 +333,7 @@ export const dummyVideoList: VideoList[] = [
     title: "JSX 덕분에 드디어 컴포넌트 이해함ㅋㅋ",
     description: "React의 기초 개념과 JSX 문법 소개",
     isPublic: true,
-    videoUrl: "https://example.com/videos/react-intro.mp4",
+    videoUrl: "https://www.youtube.com/watch?v=_pPYyEJtGGc&list=RD_pPYyEJtGGc&start_radio=1",
     thumbnailUrl: "https://picsum.photos/200/200?random=1",
     createdAt: "2025-07-30T09:00:00.000Z"
   },
@@ -398,3 +398,57 @@ export const dummyVideoList: VideoList[] = [
     createdAt: "2025-07-30T10:30:00.000Z"
   }
 ];
+
+
+export const dummyComments: Comment[] = [
+  {
+    memberNickname: "구완현",
+    content: "첫 댓글입니다.",
+    createdAt: "2025.05.05"
+  },
+  {
+    memberNickname: "리액트마스터",
+    content: "진짜 멋진 영상이네요!",
+    createdAt: "2025.05.06"
+  },
+  {
+    memberNickname: "뷰좋아",
+    content: "이 게임 저도 해봤어요ㅋㅋ 재밌죠",
+    createdAt: "2025.05.07"
+  },
+  {
+    memberNickname: "코딩하자",
+    content: "표정 따라하기 힘들었겠어요 ㅋㅋ",
+    createdAt: "2025.05.08"
+  },
+  {
+    memberNickname: "개발집사",
+    content: "이 영상은 진짜 레전드다",
+    createdAt: "2025.05.08"
+  },
+  {
+    memberNickname: "프론트조아",
+    content: "이거 보고 도전해봐야겠네요!",
+    createdAt: "2025.05.09"
+  },
+  {
+    memberNickname: "디버그왕",
+    content: "배경음악이랑 찰떡이네요",
+    createdAt: "2025.05.10"
+  },
+  {
+    memberNickname: "김코딩",
+    content: "추천 눌렀습니다~",
+    createdAt: "2025.05.11"
+  },
+  {
+    memberNickname: "이모지신",
+    content: "이모지 표현력 미쳤다 ㄷㄷ",
+    createdAt: "2025.05.11"
+  },
+  {
+    memberNickname: "코딩새",
+    content: "화이팅입니다! 응원해요 🙌",
+    createdAt: "2025.05.12"
+  }
+]
