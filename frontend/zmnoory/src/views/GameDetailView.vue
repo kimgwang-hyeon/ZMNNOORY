@@ -6,10 +6,10 @@
       <img :src="game.thumbnail" alt="game_thumbnail">
       <div class="main-text">
         <span class="game-title">{{ game.title }}</span>
-        <span class="base-text">{{ game.desc }}</span>
-        <span class="base-text" style="color: #a0a0a0;">플레이어님의 {{ game.require_data_type }}데이터를 수집하게 됩니다</span>
+        <span class="base-text">{{ game.description }}</span>
+        <span class="base-text" style="color: #a0a0a0;">플레이어님의 {{ game.requireDataType }}데이터를 수집하게 됩니다</span>
         <span class="base-text" style="font-weight: 600; margin-top: 27px;">게임방법</span>
-        <span class="base-text" style="margin-bottom: 27px;">{{ game.explain }}</span>
+        <span class="base-text" style="margin-bottom: 27px;">{{ game.explanation }}</span>
         <div class="row-text">
           <span class="base-text" style="font-weight: 600;">난이도</span>
           <span class="base-text" >{{ game.difficulty }}</span>
@@ -55,11 +55,15 @@
   const route = useRoute()
   const gameId = Number(route.params.id)
   const showGame = ref<boolean>(false)
-  const game  = computed(() => gamestore.game_detail)
+  const game  = computed(() => {
+    return gamestore.game_detail
+  })
   
-  onMounted(async () => {
-    gamestore.getGameDetail(gameId)
-    console.log(game)
+ onMounted(async () => {
+    console.log("game id ",gameId)
+    await gamestore.getGameDetail(gameId)
+    console.log("game ",game.value)
+
   })
 
 

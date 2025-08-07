@@ -4,7 +4,7 @@
     <div class = "UIoverlay">
       <div id = "time-display">{{ ref_formatTime }}</div>
       <div id = "time-display"> {{  ref_test_tick  }}</div>
-      <button @click="ResetParticipate"> participate reset </button>
+      <button @click="resetParticipate"> participate reset </button>
     </div>
 
     <video ref="ref_video" autoplay muted playsinline></video>
@@ -120,7 +120,7 @@ let gameStart = false
 
 // 🧍‍♂️ 에이전트 상태
 let updateId = 0
-
+let detectId :number;
 
 let cameraManager : CameraManager
 let playerManager : PlayerManager
@@ -133,7 +133,6 @@ let mediaManager : MediaManager
 import { useAccountStore } from '@/store/Accounts';
 import { useParticipationStore } from '@/store/Participations';
 import { useVideoStore } from '@/store/Videos';
-import { onBeforeRouteLeave } from 'vue-router';
 import type { ImagePayload, MyMember } from '@/services/info';
 import { nextTick } from 'process';
 import axios from 'axios';
@@ -146,13 +145,8 @@ let temp_myInfo:MyMember
 let temp_myEmail:string
 const game_name = "이모지 게임"
 
-onBeforeRouteLeave(()=>{
-  sceneManager.dispose();
-  console.log("dispose!")
-})
 
-
-async function ResetParticipate(){
+async function resetParticipate(){
   await participationStore.gameDeleteAll();
   restart();
 }
@@ -176,9 +170,6 @@ async function awake(){
     email: temp_myEmail,
     gameTitle: game_name
   }, true)
-
-  
-
 
   //카메라 셋팅
   const camera = new PerspectiveCamera(60, mediaManager.width / mediaManager.height, 0.1, 1000)
@@ -269,66 +260,6 @@ onMounted(async () => {
   }
 )
 
-//정상 종료
-async function GameOver(){
-  overtick++;
-  cancelAnimationFrame(updateId);
-  if(overtick > overTickFrame){
-    mediaManager.stopRecording();
-    cancelAnimationFrame(overId);
-
-
-    mediaManager.dispose();
-    renderer.dispose();
-    
-    await participationStore.createUrl({
-      email:temp_myEmail,
-      gameTitle:game_name,
-      fileName:"emoji_video",
-      contentType:"video/webm"
-    }, true)
-
-    const s3_url = participationStore.presigned_url?.uploadUrl
-    const blob = new Blob(mediaManager.recordedChunks, {type:'video/webm'});
-    let flag =  await uplodatVideoToS3(blob, s3_url!)
-      console.log("S3_url",s3_url)
-    if(flag == true){
-      //console.log("잘 업로드 함")
-      emit_Result("emit_gameResult", "success")
-      //console.log("S3_url",s3_url
-      
-      await participationStore.gameEnd({
-        email : temp_myEmail,
-        gameTitle :game_name,
-        videoUrl : s3_url!,
-        thumbnailUrl : "",
-        title : "",
-        description: "",
-      }, true)
-
-      try{
-        await videoStore.uploadImages({
-          videoId : 1,
-          images : ref_capturedImages.value
-        });
-
-        emit_Result("emit_gameResult", "success")
-        console.log("sueccess image upload!!")
-      }catch(e){
-        console.log("error! ", e)
-      }
-
-    }    
-    else{
-      emit_Result("emit_gameResult", "fail")
-      console.log("잘 업로드 못 함")
-    }
-
-    return;
-  }
-  overId = requestAnimationFrame(GameOver)
-}
-
 async function uplodatVideoToS3(blob:Blob, presigned_url:string) : Promise<boolean>{
   try{
     const res = await axios.put(presigned_url, blob, {
@@ -344,8 +275,6 @@ async function uplodatVideoToS3(blob:Blob, presigned_url:string) : Promise<boole
   }
   return true;
 }
-
-let detectId :number;
 
 const detect = async () => {
   if(expressdelta < gameManager._gameData.detectTick){
@@ -513,6 +442,68 @@ function updateTime(){
 }
 
 
+
+//정상 종료
+async function GameOver(){
+  overtick++;
+  cancelAnimationFrame(updateId);
+  if(overtick > overTickFrame){
+    mediaManager.stopRecording();
+    cancelAnimationFrame(overId);
+
+
+    mediaManager.dispose();
+    renderer.dispose();
+    
+    await participationStore.createUrl({
+      email:temp_myEmail,
+      gameTitle:game_name,
+      fileName:"emoji_video",
+      contentType:"video/webm"
+    }, true)
+
+    const s3_url = participationStore.presigned_url?.uploadUrl
+    const blob = new Blob(mediaManager.recordedChunks, {type:'video/webm'});
+    let flag =  await uplodatVideoToS3(blob, s3_url!)
+      console.log("S3_url",s3_url)
+    if(flag == true){
+      emit_Result("emit_gameResult", "success")
+      
+      await participationStore.gameEnd({
+        email : temp_myEmail,
+        gameTitle :game_name,
+        videoUrl : s3_url!,
+        thumbnailUrl : "",
+        title : "",
+        description: "",
+      }, true)
+
+      const videoId = participationStore.rewardResponse?.videoId
+      console.log(participationStore.rewardResponse)
+      try{
+        await videoStore.uploadImages({
+          videoId : videoId!,
+          images : ref_capturedImages.value
+        });
+
+        emit_Result("emit_gameResult", "success")
+        console.log("sueccess image upload!!")
+      }catch(e){
+        console.log("error! ", e)
+      }
+
+    }    
+    else{
+      emit_Result("emit_gameResult", "fail")
+      console.log("잘 업로드 못 함")
+    }
+
+    return;
+  }
+  overId = requestAnimationFrame(GameOver)
+}
+
+
 function showCropImage(info_image: EmojiImageInfo){
       ref_capturedImage.value = info_image.image
       ref_capturedImages.value.push({
@@ -521,6 +512,9 @@ function showCropImage(info_image: EmojiImageInfo){
       })
  //     console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
 }
+
+
+
 
 
 </script>
