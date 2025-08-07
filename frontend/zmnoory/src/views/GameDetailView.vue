@@ -33,8 +33,10 @@
           :email="accountStore.member_me?.email"
           :gameTitle="game.title"
           :videoUrl="s3Url"
+          :image-crops="imageCrops!"
+
+          @emit_uploadfinish="handleUploadFinish"
          ></VideoModal>
-         {{ s3Url }}
       </div>
 
     </div>
@@ -44,6 +46,7 @@
 
     <div v-if="showGame" class="overlay">
        <WEBRTCVideo3D @emit_game-result="handleGameResult"  @emit_s3url="handleS3Result"
+       @emit_crop-images="handleCropImage"
        v-if="showGame"/>
     </div>
 
@@ -60,6 +63,7 @@
   import { useAccountStore } from '@/store/Accounts';
   import { onMounted } from 'vue';
   import VideoModal from '@/common/modals/VideoModal.vue';
+import type { ImagePayload } from '@/services/info';
 
   const gamestore = useGameStore()
   const accountStore = useAccountStore()
@@ -72,6 +76,7 @@
   const gameId = Number(route.params.id)
   const showGame = ref<boolean>(false)
   const s3Url = ref<string | null>(null)
+  const imageCrops = ref<ImagePayload[]|null>(null)
   const game  = computed(() => {
     return gamestore.game_detail
   })
@@ -99,10 +104,19 @@
     s3Url.value = result
   }
 
+  function handleCropImage(result: ImagePayload[]){
+    imageCrops.value = result;
+  }
+
   const isUpload = ref<boolean|null>(false);
   function upload(){
     console.log("upload!!");
     isUpload.value = true;
+  }
+
+
+  function handleUploadFinish(){
+    isUpload.value = false;
   }
 
 </script>

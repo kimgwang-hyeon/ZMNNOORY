@@ -18,16 +18,26 @@
 <script setup lang="ts">
   import BaseInput from '../components/shared/BaseInput.vue'
   import { ref } from 'vue'
-  import type { ParticipateReward } from '@/services/info'
+  import type { ImagePayload, ParticipateReward } from '@/services/info'
   import { useParticipationStore } from '@/store/Participations'
+  import { useVideoStore } from '@/store/Videos'
+
 
   const props = defineProps<{
     email: string
     gameTitle: string
     videoUrl: string
+    imageCrops :ImagePayload[]
   }>()
 
+const emit = defineEmits<{
+  (e: 'emit_uploadfinish', value: boolean): void
+  (e: 'close'): void
+  (e: 'refresh'): void
+}>()
+
   const participationStore = useParticipationStore()
+  const videoStore = useVideoStore()
 
   const fileName = ref<string>('')
 
@@ -35,7 +45,6 @@
   const description = ref('')
   const thumbnailUrl = ref<File | null>(null)
 
-  const emit = defineEmits(['close', 'refresh'])
 
   const handleFileChange = (e: Event) => {
     const target = e.target as HTMLInputElement
@@ -67,6 +76,16 @@
 
       await participationStore.gameEnd(payload)
 
+      const videoId = participationStore.rewardResponse?.videoId
+      console.log(participationStore.rewardResponse)
+
+
+      await videoStore.uploadImages({
+        videoId : videoId!,
+        images : props.imageCrops
+      }
+     )
+      emit("emit_uploadfinish", true);
       emit('refresh')
       emit('close')
     }

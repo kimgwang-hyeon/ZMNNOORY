@@ -97,6 +97,7 @@ console.log("다시 호출되나요?", ref_test_tick.value);
 const emit_Result = defineEmits<{
   (e:'emit_gameResult' , value : string) : void
   (e:'emit_s3url', value:string) : void
+  (e:'emit_cropImages', value:ImagePayload[]):void
 }>()
 
 
@@ -132,13 +133,11 @@ let mediaManager : MediaManager
 
 import { useAccountStore } from '@/store/Accounts';
 import { useParticipationStore } from '@/store/Participations';
-import { useVideoStore } from '@/store/Videos';
 import type { ImagePayload, MyMember } from '@/services/info';
 import { nextTick } from 'process';
 import axios from 'axios';
 import { useGameStore } from '@/store/Games';
 
-const videoStore = useVideoStore();
 const accounStore = useAccountStore();
 const participationStore  = useParticipationStore();
 let temp_myInfo:MyMember
@@ -512,31 +511,7 @@ async function GameOver(){
     if(flag == true){
       emit_Result("emit_gameResult", "success")
       emit_Result("emit_s3url", s3_url!);
-      // console.log("emit setting :: ", s3_url);
-      await participationStore.gameEnd({
-        email : temp_myEmail,
-        gameTitle :game_name,
-        videoUrl : s3_url!,
-        thumbnailUrl : "",
-        title : "",
-        description: "",
-      })
-
-      const videoId = participationStore.rewardResponse?.videoId
-      console.log(participationStore.rewardResponse)
-
-      try{
-        await videoStore.uploadImages({
-          videoId : videoId!,
-          images : ref_capturedImages.value
-        });
-
-        emit_Result("emit_gameResult", "success")
-        console.log("sueccess image upload!!")
-
-      }catch(e){
-        console.log("error! ", e)
-      }
+      emit_Result("emit_cropImages", ref_capturedImages.value);
     }    
     else{
       emit_Result("emit_gameResult", "fail")
