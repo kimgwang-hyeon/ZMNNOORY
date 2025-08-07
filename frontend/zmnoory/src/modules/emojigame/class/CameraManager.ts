@@ -65,7 +65,7 @@ export class CameraManager extends LifeCycle {
     }
 
     public initializeCamera(target_agent :Mesh){
-        console.log(target_agent)
+        console.log("set caemra " ,target_agent)
         this.isLookAt = true;
         this._isFollow = true;
         this.followTarget = target_agent;

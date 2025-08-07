@@ -70,7 +70,9 @@ export class PlayerManager extends LifeCycle{
 
     moveAgent() : void{
        const vec_forward = this._forward.clone();
+       //console.log("delta 값 ",GameUtils.deltaTime);
        this._obj_player.position.add(vec_forward.multiplyScalar(this._speed * GameUtils.deltaTime));
+       //console.log("저는 이동중입니다 ", this._obj_player.id + " ",this._obj_player.position);
        //  // obj_agent.position.z-= agentSpeed * clock_delta;
     }
 
@@ -94,7 +96,7 @@ export class PlayerManager extends LifeCycle{
 
     isCollision(box_other:Box3):boolean{
         const box_agent = new Box3().setFromObject(this._obj_player)
-        console.log("iScOLLISION!")
+        //console.log("iScOLLISION!")
         if(!this._is_knockback && box_agent.intersectsBox(box_other)){
             return true;
         }
