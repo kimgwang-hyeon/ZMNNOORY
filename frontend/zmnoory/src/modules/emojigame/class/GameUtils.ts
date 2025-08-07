@@ -13,6 +13,9 @@ export class GameUtils{
     static timeDirtyChcek : boolean =  true;
     private static _deltaTime : number = 0
 
+    public static resetClock(){
+        GameUtils.clock = new Clock();
+    }
 
     public static get deltaTime():number{
         if(this.timeDirtyChcek) {
