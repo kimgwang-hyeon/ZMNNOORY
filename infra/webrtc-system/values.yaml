@@ -58,7 +58,7 @@ coturn:
     maxPort: 65535
     verbosity: 3
     staticAuthSecret: "webrtc-secret-2024"
-    externalIp: ""  # EC2 퍼블릭 IP로 설정 필요
+    externalIp: "3.38.95.2"  # EC2 퍼블릭 IP
     
   resources:
     limits:

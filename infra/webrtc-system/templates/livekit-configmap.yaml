@@ -8,31 +8,19 @@ metadata:
     app.kubernetes.io/component: livekit
 data:
   livekit.yaml: |
-    port: {{ .Values.livekit.config.port.api }}
+    port: 7880
     
     # API Keys
     keys:
       devkey: {{ .Values.livekit.config.keys.devkey | quote }}
     
     # Development settings
-    development: {{ .Values.livekit.config.development }}
-    log_level: {{ .Values.livekit.config.logLevel }}
+    development: true
+    log_level: info
     
     # Redis connection (for session management)
     {{- if .Values.redis.enabled }}
     redis:
       address: webrtc-test-redis-master:6379
     {{- end }}
-    
-    # WebRTC settings
-    rtc:
-      port_range_start: {{ .Values.coturn.config.minPort }}
-      port_range_end: {{ .Values.coturn.config.maxPort }}
-      tcp_port: {{ .Values.livekit.config.port.api }}
-      use_external_ip: true
-    
-    # Room settings  
-    room:
-      auto_create: true
-      max_participants: 50
 {{- end }}
