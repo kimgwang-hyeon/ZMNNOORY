@@ -27,16 +27,14 @@ data:
       {{- end }}
     {{- end }}
     
-    # TURN server integration
+    # TURN server integration (올바른 LiveKit 형식)
     {{- if .Values.coturn.enabled }}
     turn:
       enabled: true
-      domain: {{ .Values.coturn.config.realm }}
-      protocol: udp
-      port: {{ .Values.coturn.service.turnPort }}
-      username: ""
-      password: ""
-      # External IP will be auto-detected or use coturn service
+      servers:
+        - host: {{ include "webrtc-system.fullname" . }}-coturn.{{ .Release.Namespace }}.svc.cluster.local
+          port: {{ .Values.coturn.service.turnPort }}
+          protocol: udp
     {{- end }}
     
     # WebRTC settings
@@ -47,14 +45,11 @@ data:
       use_external_ip: true
     
     # Recording and ingress (optional)
-    {{- if .Values.livekit.config.rtmp }}
     rtmp:
       port: {{ .Values.livekit.config.port.rtmp }}
-    {{- end }}
     
     # Room settings
     room:
       auto_create: true
-      enable_recording: false
       max_participants: 50
 {{- end }}
