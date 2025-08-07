@@ -78,7 +78,7 @@ const isEditing = ref(false);
 // 생년월일 포맷 변경을 위한 computed 속성 (선택사항)
 const formattedBirthday = computed(() => {
   if (!props.user?.birthday) return '';
-  return props.user.birthday.replaceAll('-', '. ');
+  return props.user.birthday.replace(/-/g, '. ');
 });
 </script>
 
