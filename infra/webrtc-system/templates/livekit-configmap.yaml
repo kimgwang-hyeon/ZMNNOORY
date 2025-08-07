@@ -24,31 +24,17 @@ data:
       address: webrtc-test-redis-master:6379
     {{- end }}
     
-    # TURN server configuration (Coturn 연동)
-    {{- if .Values.coturn.enabled }}
-    turn:
-      enabled: true
-      domain: {{ .Values.coturn.config.realm }}
-      tls_port: {{ .Values.coturn.service.turnTlsPort }}
-      udp_port: {{ .Values.coturn.service.turnPort }}
-      tcp_port: {{ .Values.coturn.service.turnPort }}
-      # 내부 서비스 이름으로 연결
-      external_tls: false
-    {{- end }}
-    
-    # WebRTC ICE configuration
+    # WebRTC settings
     rtc:
-      ice_servers:
-        - urls: 
-          - "stun:{{ include "webrtc-system.fullname" . }}-coturn.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.coturn.service.turnPort }}"
-        {{- if .Values.coturn.enabled }}
-        - urls:
-          - "turn:{{ include "webrtc-system.fullname" . }}-coturn.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.coturn.service.turnPort }}?transport=udp"
-          - "turn:{{ include "webrtc-system.fullname" . }}-coturn.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.coturn.service.turnPort }}?transport=tcp"
-          username: ""
-          credential: {{ .Values.coturn.config.staticAuthSecret }}
-        {{- end }}
+      tcp_port: 7881
       port_range_start: {{ .Values.coturn.config.minPort }}
       port_range_end: {{ .Values.coturn.config.maxPort }}
       use_external_ip: true
+    
+    # LiveKit 내장 TURN 서버 활성화
+    turn:
+      enabled: true
+      domain: "{{ .Values.coturn.config.externalIp }}"
+      tls_port: 5349
+      udp_port: 3478
 {{- end }}
