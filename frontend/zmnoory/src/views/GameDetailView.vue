@@ -28,10 +28,15 @@
       </div>
 
       <div class= "overlay" v-if ="isUpload">
-         <div class = "input-wrapper">  
-          <BaseInput v-model ="text_title" type="text"  placeholder="제목"/> 
-          <BaseInput v-model ="text_description" type="text"  placeholder="설명"/> 
-        </div>
+         <VideoModal
+           v-if="accountStore.member_me?.email && s3Url"
+          :email="accountStore.member_me?.email"
+          :gameTitle="game.title"
+          :videoUrl="s3Url"
+          :image-crops="imageCrops!"
+
+          @emit_uploadfinish="handleUploadFinish"
+         ></VideoModal>
       </div>
 
     </div>
@@ -41,6 +46,7 @@
 
     <div v-if="showGame" class="overlay">
        <WEBRTCVideo3D @emit_game-result="handleGameResult"  @emit_s3url="handleS3Result"
+       @emit_crop-images="handleCropImage"
        v-if="showGame"/>
     </div>
 
@@ -54,10 +60,13 @@
   import { ref, defineAsyncComponent, computed } from 'vue'
   import { useRoute } from 'vue-router'
   import { useGameStore } from '@/store/Games';
+  import { useAccountStore } from '@/store/Accounts';
   import { onMounted } from 'vue';
-  import BaseInput from '@/common/components/shared/BaseInput.vue';
+  import VideoModal from '@/common/modals/VideoModal.vue';
+import type { ImagePayload } from '@/services/info';
 
   const gamestore = useGameStore()
+  const accountStore = useAccountStore()
   // 비동기 컴포넌트 로딩
   const WEBRTCVideo3D = defineAsyncComponent(() =>
     import('@/modules/emojigame/components/WEBRTCVideo3D.vue')
@@ -66,6 +75,8 @@
   const route = useRoute()
   const gameId = Number(route.params.id)
   const showGame = ref<boolean>(false)
+  const s3Url = ref<string | null>(null)
+  const imageCrops = ref<ImagePayload[]|null>(null)
   const game  = computed(() => {
     return gamestore.game_detail
   })
@@ -75,6 +86,7 @@
     await gamestore.getGameDetail(gameId)
     console.log("game ",game.value)
 
+    await accountStore.getMyDetail()
   })
 
 
@@ -88,7 +100,12 @@
   }
 
   function handleS3Result(result:string){
-    console.log('s3 link ', result);
+    // console.log("s3 link!!!!!!!!!!!!! ", result);
+    s3Url.value = result
+  }
+
+  function handleCropImage(result: ImagePayload[]){
+    imageCrops.value = result;
   }
 
   const isUpload = ref<boolean|null>(false);
@@ -97,8 +114,10 @@
     isUpload.value = true;
   }
 
-  const text_title = ref('');
-  const text_description = ref('');
+
+  function handleUploadFinish(){
+    isUpload.value = false;
+  }
 
 </script>
 
@@ -210,16 +229,16 @@
 
   /* GameDetailView.vue 내부에 추가 */
 .overlay {
-  position: fixed;           /* 화면 전체를 덮기 */
+  position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.7);  /* 약간 반투명 배경 */
+  background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 9999;             /* 다른 요소 위에 보이도록 */
+  z-index: 1000;
 }
 .input-wrapper {
   display: flex; /* 혹은 생략 가능 */

@@ -130,8 +130,8 @@ export interface UpdatePayload {
 // 게임 등록용
 export interface GameRegisterPayload {
   title: string,
-  desc: string,
-  explain: string,
+  description: string,
+  explanation: string,
   difficulty: string,
   point: number,
   thumbnail: string,

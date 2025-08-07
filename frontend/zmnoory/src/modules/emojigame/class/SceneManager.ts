@@ -17,6 +17,7 @@ import {
   type Scene
 } from "three"
 
+
 import { EmojiManager } from "./EmojiManager"
 import { GameUtils } from "./GameUtils"
 import { EffectComposer, RenderPass, UnrealBloomPass } from "three/examples/jsm/Addons.js"
@@ -106,7 +107,7 @@ export class SceneManager {
 
     // Create Materials
     this.mat_wall = new MeshStandardMaterial({ map: this.tex_wall, normalMap: this.tex_normal_wall, roughness: 1.0 })
-    this.mat_agent = new MeshStandardMaterial({ map: this.tex_emoji, emissive: 0xff0000, emissiveIntensity: 1.5 })
+    this.mat_agent = new MeshStandardMaterial({ map: this.tex_emoji })
 
     const baseEmojiMat = new MeshStandardMaterial({ map: EmojiManager.list_tex_emoji[0], transparent: true })
     this.mat_emoji_list.push(baseEmojiMat)

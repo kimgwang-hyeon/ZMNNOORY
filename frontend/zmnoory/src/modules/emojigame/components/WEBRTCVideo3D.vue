@@ -97,6 +97,7 @@ console.log("다시 호출되나요?", ref_test_tick.value);
 const emit_Result = defineEmits<{
   (e:'emit_gameResult' , value : string) : void
   (e:'emit_s3url', value:string) : void
+  (e:'emit_cropImages', value:ImagePayload[]):void
 }>()
 
 
@@ -109,7 +110,6 @@ let canvas: HTMLCanvasElement
 
 // 🎮 게임 상태 변수
 let tick: number = 0
-let repeatCount: number = 0
 let expressdelta = 0
 let expressions: FaceExpressions
 let dirtycheck = false
@@ -133,17 +133,16 @@ let mediaManager : MediaManager
 
 import { useAccountStore } from '@/store/Accounts';
 import { useParticipationStore } from '@/store/Participations';
-import { useVideoStore } from '@/store/Videos';
 import type { ImagePayload, MyMember } from '@/services/info';
 import { nextTick } from 'process';
 import axios from 'axios';
+import { useGameStore } from '@/store/Games';
 
-const videoStore = useVideoStore();
 const accounStore = useAccountStore();
 const participationStore  = useParticipationStore();
 let temp_myInfo:MyMember
 let temp_myEmail:string
-const game_name = "이모지 게임"
+let game_name = "이모지 게임"
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
@@ -153,8 +152,6 @@ document.addEventListener("visibilitychange", () => {
     console.log("보임");
   }
 });
-
-
 
 /*DOM CALLBACK FUNCTION*/
 async function resetParticipate(){
@@ -189,7 +186,6 @@ function resizeRendererToDisplaySize (){
   cameraManager._camera.aspect = width / height;
   cameraManager._camera.updateProjectionMatrix();
 }
-
 
 
 /* Vue LifeCycle*/
@@ -239,6 +235,8 @@ onBeforeUnmount(() => {
 })
 
 
+const gameStore = useGameStore();
+
 /*Three.js Game LifeCycle*/
 async function awake(){
   await accounStore.getMyDetail();
@@ -248,10 +246,16 @@ async function awake(){
 
   temp_myInfo = accounStore.member_me!;
   temp_myEmail = temp_myInfo.email!
+  
+  gameStore.getGameDetail(1);
+  console.log(".타이틀!!!!!! " ,gameStore.game_detail?.title);
+
+  game_name = gameStore.game_detail?.title!;
+  
   await participationStore.gameStart({
     email: temp_myEmail,
     gameTitle: game_name
-  }, true)
+  })
 
   //카메라 셋팅
   const camera = new PerspectiveCamera(60, mediaManager.width / mediaManager.height, 0.1, 1000)
@@ -285,7 +289,7 @@ async function awake(){
   }
 
   const gameData: GameData = {
-    mapRepeat: 1,
+    mapRepeat: 3,
     knockBackDuration: 40,
     detectTick: 40,
   }
@@ -331,26 +335,26 @@ function update() {
         //성공 후 통과
           //image crop
           if(ref_video.value){
-            let ImageInfo : EmojiImageInfo = mediaManager.cropImage(current_state.current_state_emoji, repeatCount);
+            let ImageInfo : EmojiImageInfo = mediaManager.cropImage(current_state.current_state_emoji, gameManager.repeatCount);
               showCropImage(ImageInfo);
              // console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
           }
 
           //wall 이동 및 텍스처
-          if(repeatCount < gameManager._gameData.mapRepeat*2 - 2){
+          if(gameManager.repeatCount < gameManager._gameData.mapRepeat-1){
             const offset = 20;
             GameManager.offsetWall(current_state.current_group, sceneManager.obj_land, offset)
             const state = EmojiManager.randomizeEmojiTexture(current_state.current_state_emoji.emojiObj)
             current_state.current_state_emoji.emojistate = state
             current_state.current_state_emoji.emojiStr = EmojiManager.map_state_name.get(state)!
-            repeatCount++;
+            gameManager.repeatCount++;
           }
           //종료조건에 가까워 지는 경우 오브젝트를 안보이게 만들어서 최적화시키기
           else{
 
               current_state.current_group.visible = false;
               current_state.current_info.isActive = false;
-              repeatCount++;
+              gameManager.repeatCount++;
             
           }
           gameManager.changeCurrentState();
@@ -490,7 +494,7 @@ async function GameOver(){
       gameTitle:game_name,
       fileName:"emoji_video",
       contentType:"video/webm"
-    }, true)
+    })
 
     const s3_url = participationStore.presigned_url?.uploadUrl
     const blob = new Blob(mediaManager.recordedChunks, {type:'video/webm'});
@@ -506,32 +510,8 @@ async function GameOver(){
 
     if(flag == true){
       emit_Result("emit_gameResult", "success")
-      
-      await participationStore.gameEnd({
-        email : temp_myEmail,
-        gameTitle :game_name,
-        videoUrl : s3_url!,
-        thumbnailUrl : "",
-        title : "",
-        description: "",
-      }, true)
-
-      const videoId = participationStore.rewardResponse?.videoId
-      console.log(participationStore.rewardResponse)
-
-      try{
-        await videoStore.uploadImages({
-          videoId : videoId!,
-          images : ref_capturedImages.value
-        });
-
-        emit_Result("emit_gameResult", "success")
-        emit_Result("emit_s3url", s3_url!);
-        console.log("sueccess image upload!!")
-
-      }catch(e){
-        console.log("error! ", e)
-      }
+      emit_Result("emit_s3url", s3_url!);
+      emit_Result("emit_cropImages", ref_capturedImages.value);
     }    
     else{
       emit_Result("emit_gameResult", "fail")
