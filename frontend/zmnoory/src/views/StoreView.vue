@@ -56,7 +56,7 @@
 	import AppHeader from '@common/components/shared/AppHeader.vue'
 	import ProductCard from '@/common/components/shared/ProductCard.vue'
 	import { ref, computed, onMounted } from 'vue'
-	import type { MyMember, Product } from '@/services/info'
+	import type { MyMember } from '@/services/info'
 	import SearchView from '@/common/components/shared/SearchView.vue'
 	import ProductModal from '@/common/modals/ProductModal.vue'
 	import { useAccountStore } from '@/store/Accounts'
@@ -70,7 +70,7 @@
 	const productStore = useProductStore()
 
 	const user = ref<MyMember | null>(null)
-	const products = ref<Product[] | null>(null)
+	const products = computed(() => productStore.product_list)
 
 	// const products = ref<Product[]>([
 	// 	{
@@ -402,7 +402,6 @@
 		await productStore.getProductList()
 
 		user.value = accountStore.member_me
-		products.value = productStore.product_list
 
 		if (accountStore.member_me?.role === 'ADMIN') {
       isAdmin.value = true
