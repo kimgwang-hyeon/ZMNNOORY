@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/modules/emojigame/components/GameTest.vue -->
 <template>
   <div>
 

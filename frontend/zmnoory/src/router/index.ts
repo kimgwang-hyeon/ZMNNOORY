@@ -72,6 +72,12 @@ const router = createRouter({
       props: true,
     },
     {
+
+      path: '/mypage',
+      name: 'mypage',
+      component: () => import('@/views/MyPageView.vue')
+    },
+    {
       path: '/videos/:id',
       name: 'VideoDetail',
       // GameDetailView.vue 파일을 동적으로 불러옵니다.
@@ -79,6 +85,7 @@ const router = createRouter({
       meta: { requiresAuth: true },
       // URL의 :id 값을 컴포넌트의 props로 전달합니다.
       props: true
+
     },
   ]
 })

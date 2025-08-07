@@ -1,4 +1,4 @@
-<!-- [FILEPATH] src/common/components/signup/ui/BirthField.vue -->
+<!-- [FILEPATH] src/common/components/signup/BirthField.vue -->
 <template>
   <div class="bf-root" :style="{width: props.width ? props.width + 'px' : undefined, flex: '0 0 auto'}">
     <Combobox>
