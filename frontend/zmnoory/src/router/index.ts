@@ -71,6 +71,11 @@ const router = createRouter({
       component: VideoRoomView,
       props: true,
     },
+    {
+      path: '/mypage',
+      name: 'mypage',
+      component: () => import('@/views/MyPageView.vue')
+    },
   ]
 })
 

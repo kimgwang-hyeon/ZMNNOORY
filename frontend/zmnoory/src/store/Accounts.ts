@@ -6,7 +6,7 @@ import type { Member, SignupPayload, UpdatePayload, LoginPayload, PasswordUpdate
 import { useRouter } from 'vue-router'
 
 export const useAccountStore = defineStore('account', () => {
-  const LOCAL_URL = "https://zmnoory.vercel.app/v1"
+  const LOCAL_URL = "http://localhost:8080"
   const API_URL   =
     window.location.hostname === "localhost"
       ? LOCAL_URL                // 로컬 프론트 → 로컬 백엔드
@@ -52,7 +52,7 @@ export const useAccountStore = defineStore('account', () => {
 
   // 2. 앱 로드 시 또는 새로고침 시 로그인 상태를 확인하는 함수 (쿠키 기반)
   const checkAuthStatus = async (isTest?: boolean) => {
-    if (isLoggedIn.value) return; // 이미 로그인 확인됐으면 실행 안함
+    // if (isLoggedIn.value) return; // 이미 로그인 확인됐으면 실행 안함 ps. 얘때문에 망했었음.
     const connect_url = isTest ? LOCAL_URL : API_URL
     const token = sessionStorage.getItem(TOKEN_KEY)
     if (!token) {                                      // 토큰이 없으면 바로 미로그인

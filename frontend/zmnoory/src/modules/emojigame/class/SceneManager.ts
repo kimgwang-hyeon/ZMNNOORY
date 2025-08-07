@@ -1,3 +1,4 @@
+// [FILEPATH] src/modules/emojigame/class/SceneManager.ts
 import { BoxGeometry, Camera, CircleGeometry, CylinderGeometry, DirectionalLight, Group, MathUtils, Mesh, MeshStandardMaterial, TextureLoader, Vector2, WebGLRenderer, type Scene } from "three"
 import type { ObjectInfo } from "@/modules/emojigame/types/types"
 import { EmojiManager } from "./EmojiManager"
