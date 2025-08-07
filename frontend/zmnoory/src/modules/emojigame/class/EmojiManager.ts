@@ -64,7 +64,8 @@ export class EmojiManager{
         const rows = 1
         const baseWidth = 1 / cols
         const baseHeight = 1 / rows
-        const margin = 0.002  // 좌우 여백 (UV 기준, 약 0.2%씩 안쪽에서 자름)
+        //10
+        const margin = 0  // 좌우 여백 (UV 기준, 약 0.2%씩 안쪽에서 자름)
         this.initializeEmojiTexture(rows, cols, baseWidth, baseHeight, margin, tex_emojiatlas);
 
     }

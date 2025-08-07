@@ -109,7 +109,6 @@ let canvas: HTMLCanvasElement
 
 // 🎮 게임 상태 변수
 let tick: number = 0
-let repeatCount: number = 0
 let expressdelta = 0
 let expressions: FaceExpressions
 let dirtycheck = false
@@ -154,8 +153,6 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-
-
 /*DOM CALLBACK FUNCTION*/
 async function resetParticipate(){
   await participationStore.gameDeleteAll();
@@ -189,7 +186,6 @@ function resizeRendererToDisplaySize (){
   cameraManager._camera.aspect = width / height;
   cameraManager._camera.updateProjectionMatrix();
 }
-
 
 
 /* Vue LifeCycle*/
@@ -285,7 +281,7 @@ async function awake(){
   }
 
   const gameData: GameData = {
-    mapRepeat: 1,
+    mapRepeat: 3,
     knockBackDuration: 40,
     detectTick: 40,
   }
@@ -331,26 +327,26 @@ function update() {
         //성공 후 통과
           //image crop
           if(ref_video.value){
-            let ImageInfo : EmojiImageInfo = mediaManager.cropImage(current_state.current_state_emoji, repeatCount);
+            let ImageInfo : EmojiImageInfo = mediaManager.cropImage(current_state.current_state_emoji, gameManager.repeatCount);
               showCropImage(ImageInfo);
              // console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
           }
 
           //wall 이동 및 텍스처
-          if(repeatCount < gameManager._gameData.mapRepeat*2 - 2){
+          if(gameManager.repeatCount < gameManager._gameData.mapRepeat-1){
             const offset = 20;
             GameManager.offsetWall(current_state.current_group, sceneManager.obj_land, offset)
             const state = EmojiManager.randomizeEmojiTexture(current_state.current_state_emoji.emojiObj)
             current_state.current_state_emoji.emojistate = state
             current_state.current_state_emoji.emojiStr = EmojiManager.map_state_name.get(state)!
-            repeatCount++;
+            gameManager.repeatCount++;
           }
           //종료조건에 가까워 지는 경우 오브젝트를 안보이게 만들어서 최적화시키기
           else{
 
               current_state.current_group.visible = false;
               current_state.current_info.isActive = false;
-              repeatCount++;
+              gameManager.repeatCount++;
             
           }
           gameManager.changeCurrentState();
