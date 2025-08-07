@@ -31,6 +31,8 @@
   const price = ref('')
   const thumbnail = ref<File | null>(null)
 
+  const emit = defineEmits(['close', 'refresh'])
+
   const handleFileChange = (e: Event) => {
     const target = e.target as HTMLInputElement
     const file = target.files?.[0]
@@ -58,6 +60,9 @@
       }
 
       await productStore.createProduct(payload)
+
+      emit('refresh')
+      emit('close')
     }
 
     reader.readAsDataURL(thumbnail.value)  // File → base64 문자열로 변환

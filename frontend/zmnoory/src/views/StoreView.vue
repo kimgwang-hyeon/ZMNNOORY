@@ -32,7 +32,7 @@
 
 			<button v-if="isAdmin" class="product-create" @click="showModal = true">상품 추가하기</button>
 			<div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
-				<ProductModal @close="showModal = false" />
+				<ProductModal @close="showModal = false" @refresh="handleProductAdded" />
 			</div>
 
 			<!-- 상품 목록이 끝났을 때 표시할 섹션 -->
@@ -396,6 +396,11 @@
 			return matchKeyword && matchCategory && matchPrice
 		})
 	})
+	
+	const handleProductAdded = async () => {
+		await productStore.getProductList()
+		showModal.value = false
+	}
 
 	onMounted(async() => {
 		await accountStore.getMyDetail()
