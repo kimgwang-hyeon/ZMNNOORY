@@ -4,6 +4,7 @@
     <div class = "UIoverlay">
       <div id = "time-display">{{ ref_formatTime }}</div>
       <div id = "time-display"> {{  ref_test_tick  }}</div>
+      <button @click="ResetParticipate"> participate reset </button>
     </div>
 
     <video ref="ref_video" autoplay muted playsinline></video>
@@ -149,6 +150,16 @@ onBeforeRouteLeave(()=>{
   sceneManager.dispose();
   console.log("dispose!")
 })
+
+
+async function ResetParticipate(){
+  await participationStore.gameDeleteAll();
+  restart();
+}
+
+function restart() {
+  location.reload()  // 간단하게 새로고침
+}
 
 
 async function awake(){
@@ -398,10 +409,6 @@ function startCountdown(count : number){
       }
     }
   }, 1000)
-}
-
-function restart() {
-  location.reload()  // 간단하게 새로고침
 }
 
   // 4. 애니메이션 루프

@@ -59,6 +59,16 @@ export const useParticipationStore = defineStore('participation', () => {
     }
   }
 
+  const gameDeleteAll = async (isTest? :boolean) :Promise<void> =>{
+    const connect_url = isTest ? LOCAL_URL : API_URL
+    try{
+      const res = await axios.delete(`${connect_url}/api/participations/me`)
+      console.log("delete success")
+    }catch(err){
+      console.error(err);
+    }
+  }
+
   return {
     participated_game,
     getParticipatedGame,
@@ -66,5 +76,6 @@ export const useParticipationStore = defineStore('participation', () => {
     presigned_url,
     createUrl,
     gameEnd,
+    gameDeleteAll
   }
 })
