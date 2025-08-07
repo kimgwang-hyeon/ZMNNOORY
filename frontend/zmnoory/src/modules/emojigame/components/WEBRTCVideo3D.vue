@@ -36,7 +36,7 @@
       </div>
   </div>
 
-    <div v-if="ref_recordedVideoURL" class="captured-preview">
+    <div v-if="ref_recordedVideoURL" class="captured-preview video">
     <h3>녹화된 영상:</h3>
     <video :src="ref_recordedVideoURL" controls autoplay loop></video>
    </div>
@@ -49,7 +49,7 @@ import { onMounted, ref, onBeforeUnmount } from 'vue'
 import {
   Box3,
 } from 'three'
-import type {  GameData, EmojiImageInfo, State_Current } from "../types/types";
+import type {  EmojiImageInfo, State_Current } from "../types/types";
 import type { FaceExpressions} from 'face-api.js'
 import { CameraManager } from '../class/CameraManager'
 import { GameUtils } from '../class/GameUtils'
@@ -167,7 +167,6 @@ function resizeRendererToDisplaySize (){
 /* Vue LifeCycle*/
 onMounted(async () => {
     emit_Result("emit_gameResult", "none");
-
     await importFaceModel();
     await loginCheck();
     await awake();
@@ -183,7 +182,6 @@ onMounted(async () => {
   }
   }
 )
-
 
 onBeforeUnmount(() => {
   // 스트림 정리
@@ -487,46 +485,99 @@ video {
   pointer-events: none;
 }
 
+
+
 .game-over-overlay {
   position: absolute;
   top: 10%;
   left: 10%;
   width: 80%;
   height: 80%;
-  background-color: rgba(0,0,0,0.6);
+  background-color: rgba(0, 0, 0, 0.75);
   color: white;
-  font-size: 1rem;
+  font-size: 1.5rem;
+  line-height: 1.6; /* 👈 행간 여유 */
+  text-align: center;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   z-index: 10;
+  padding: 2rem;
+  border-radius: 12px;
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+}
+
+.game-over-overlay h1 {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.game-over-overlay p {
+  font-size: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.game-over-overlay button {
+  background-color: #ff4081;
+  color: white;
+  font-size: 1rem;
+  padding: 0.8rem 1.6rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.game-over-overlay button:hover {
+  background-color: #e73370;
 }
 
 .captured-preview {
   position: absolute;
-  bottom: 10px;
-  left: 10px;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 8px;
-  z-index: 150; /* <video>와 <canvas> 위로 */
-  border-radius: 8px;
+  bottom: 20px;
+  left: 20px;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 16px;
+  z-index: 150;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  animation: fadeIn 0.5s ease-out;
+  transition: all 0.3s ease;
+  max-width: 500px;
+}
+
+
+.captured-preview h3 {
+  margin: 0 0 10px 0;
+  font-size: 1.2rem;
+  color: #333;
+  font-weight: bold;
 }
 
 .captured-preview img {
-  width: 120px;
-  height : auto;
-  border: 2px solid #333;
-  z-index : 150;
-  background-color: aqua;
+  width: 200px; /* 🔽 적당한 크기로 고정 */
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+  border: 2px solid #ccc;
+  object-fit: contain;
+  margin-top: 8px;
 }
 
 .captured-preview video {
-  width: 480px;
+  width: 250px; /* 🔽 적당한 크기로 고정 */
+  max-width: 200%;
   height: auto;
-  margin-top: 10px;
-  border: 2px solid #333;
+  display: block;
+  border-radius: 8px;
+  border: 2px solid #ccc;
+  object-fit: contain;
+  margin-top: 8px;
 }
+
+
 
 .UIoverlay {
   position: absolute;
@@ -547,8 +598,22 @@ video {
   left: 50%;
   transform: translate(-50%, -50%);
   font-size: 5rem;
-  color: white;
+  font-weight: bold;
+  color: #ffffff;
+  text-shadow: 2px 2px 8px rgba(0,0,0,0.5);
   z-index: 999;
+}
+
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 </style>
