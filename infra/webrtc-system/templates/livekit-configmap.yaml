@@ -12,7 +12,7 @@ data:
     
     # API Keys
     keys:
-      {{ .Values.livekit.config.keys.devkey | quote }}: {{ .Values.livekit.config.keys.devkey | quote }}
+      devkey: {{ .Values.livekit.config.keys.devkey | quote }}
     
     # Development settings
     development: {{ .Values.livekit.config.development }}

@@ -40,8 +40,7 @@ spec:
             - name: rtmp
               containerPort: {{ .Values.livekit.config.port.rtmp }}
               protocol: TCP
-          command:
-            - livekit-server
+          args:
             - --config
             - /etc/livekit.yaml
           env:
