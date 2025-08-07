@@ -3,7 +3,8 @@
   <div class="webrtc-container">
     <div class = "UIoverlay">
       <div id = "time-display">{{ ref_formatTime }}</div>
-
+      <div id = "time-display"> {{  ref_test_tick  }}</div>
+      <button @click="resetParticipate"> participate reset </button>
     </div>
 
     <video ref="ref_video" autoplay muted playsinline></video>
@@ -85,6 +86,9 @@ const ref_isFaceDetected = ref(false)
 
 // 🧠 UX 메시지
 const ref_recognizeText = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
+const ref_test_tick = ref(0);
+
+console.log("다시 호출되나요?", ref_test_tick.value);
 
 //none
 //update
@@ -92,6 +96,7 @@ const ref_recognizeText = ref("얼굴을 인식 중입니다... 시작을 위해
 //fail
 const emit_Result = defineEmits<{
   (e:'emit_gameResult' , value : string) : void
+  (e:'emit_s3url', value:string) : void
 }>()
 
 
@@ -104,7 +109,6 @@ let canvas: HTMLCanvasElement
 
 // 🎮 게임 상태 변수
 let tick: number = 0
-let repeatCount: number = 0
 let expressdelta = 0
 let expressions: FaceExpressions
 let dirtycheck = false
@@ -116,6 +120,8 @@ let gameStart = false
 
 // 🧍‍♂️ 에이전트 상태
 let updateId = 0
+let detectId :number;
+
 let cameraManager : CameraManager
 let playerManager : PlayerManager
 let sceneManager :SceneManager;
@@ -126,87 +132,45 @@ let mediaManager : MediaManager
 
 import { useAccountStore } from '@/store/Accounts';
 import { useParticipationStore } from '@/store/Participations';
-import axios from 'axios';
-import { nextTick } from 'process';
+import { useVideoStore } from '@/store/Videos';
 import type { ImagePayload, MyMember } from '@/services/info';
+import { nextTick } from 'process';
+import axios from 'axios';
 
-
+const videoStore = useVideoStore();
 const accounStore = useAccountStore();
 const participationStore  = useParticipationStore();
-let temp_info:MyMember
-let temp_email:string
+let temp_myInfo:MyMember
+let temp_myEmail:string
 const game_name = "이모지 게임"
 
-async function awake(){
-  console.log("checking login test ver!!")
-  
-  await accounStore.getMyDetail();
-  if(accounStore.member_me == null){
-    console.warn("계정 로그인 실패")
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    console.log("숨김")
   }
-  
-  temp_info = accounStore.member_me!;
-  temp_email = temp_info.email!
-
-  
-
-  await participationStore.gameStart({
-    email: temp_email,
-    gameTitle: game_name
-  }, true)
-
-  //카메라 셋팅
-  const camera = new PerspectiveCamera(60, mediaManager.width / mediaManager.height, 0.1, 1000)
-  const scene = new Scene()
-
- 
-  //캔버스 셋팅
-  canvas = ref_threeCanvas.value!
-
-  renderer = new WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
-  //렌더러 셋팅
-  const container = ref_threeCanvas.value?.parentElement
-  if(!container || !ref_threeCanvas.value || !renderer) return;
-
-  // const width = container.clientWidth;
-  // const height = container.clientHeight;
-  // renderer.setSize(width, height)
-  // camera.aspect = width/height
-  // camera.updateProjectionMatrix();  
-  // renderer.setPixelRatio(window.devicePixelRatio)
-
-  renderer.shadowMap.enabled = true
-
-  //각종 서비스 로직 초기화
-  sceneManager = new SceneManager(scene, camera, renderer, 2, mediaManager.width, mediaManager.height);
-  emojiManager = new EmojiManager(sceneManager.list_obj_emojiface);
-  cameraManager =  new CameraManager(camera, 15);
-  playerManager = new PlayerManager(sceneManager.obj_agent);
-
-
-  resizeRendererToDisplaySize();
-
-  const list_States :State_Current[] = [];
-  for(let i=0; i<sceneManager.wallCount; ++i){
-      list_States.push({
-        current_group : sceneManager.list_obj_group_wall[i] ,
-        current_info : sceneManager.list_obj_wallinfo[i],
-        current_state_emoji: emojiManager.list_obj_emoji_state[i],
-        current_wall:sceneManager.list_obj_wall[i]
-      })
+  else{
+    console.log("보임");
   }
+});
 
-  const gameData: GameData = {
-    mapRepeat: 1,
-    knockBackDuration: 40,
-    detectTick: 60,
-  }
-  gameManager = new GameManager(gameData, sceneManager.obj_land, list_States);
-  gameManager.state_current = gameManager._list_States[0];
-  cameraManager.initializeCamera(sceneManager.obj_agent);
-  playerManager.initializePlayer();
+/*DOM CALLBACK FUNCTION*/
+async function resetParticipate(){
+  await participationStore.gameDeleteAll();
+  restart();
 }
 
+function restart() {
+  location.reload()  // 간단하게 새로고침
+}
+
+function showCropImage(info_image: EmojiImageInfo){
+      ref_capturedImage.value = info_image.image
+      ref_capturedImages.value.push({
+        fileName : info_image.imageName+".png",
+        data : info_image.image
+      })
+ //     console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
+}
 
 function resizeRendererToDisplaySize (){
   const container = ref_threeCanvas.value?.parentElement
@@ -223,16 +187,14 @@ function resizeRendererToDisplaySize (){
   cameraManager._camera.updateProjectionMatrix();
 }
 
+
+/* Vue LifeCycle*/
 onMounted(async () => {
     emit_Result("emit_gameResult", "none");
 
-    window.addEventListener('resize',
-    resizeRendererToDisplaySize);
+    window.addEventListener('resize', resizeRendererToDisplaySize);
 
     nextTick(() => resizeRendererToDisplaySize()); // 최초 1회 보정
-
-    
-
 
     //0. lazy import
     [faceapi] = await Promise.all([
@@ -249,8 +211,8 @@ onMounted(async () => {
     await mediaManager.initializeMedia();
     await awake();
     if (ref_video.value) {
-    ref_video.value.srcObject = mediaManager.stream
-    ref_video.value.onloadeddata = () => {
+      ref_video.value.srcObject = mediaManager.stream
+      ref_video.value.onloadeddata = () => {
       detect()
     }
   }
@@ -258,68 +220,158 @@ onMounted(async () => {
   }
 )
 
-import { useVideoStore } from '@/store/Videos';
 
-const videoStore = useVideoStore();
 
-//정상 종료
-async function GameOver(){
-  overtick++;
-  cancelAnimationFrame(updateId);
-  if(overtick > overTickFrame){
-    mediaManager.stopRecording();
-    cancelAnimationFrame(overId);
-    emit_Result('emit_gameResult', "update");
-    console.log(" finish!! : " )
+onBeforeUnmount(() => {
+  // 스트림 정리
+  renderer?.dispose()
+  mediaManager.stopRecording();
+  mediaManager.dispose();
+  sceneManager.dispose();
+  cancelAnimationFrame(updateId)
+  cancelAnimationFrame(detectId)
+  clearInterval(start_interval) 
+  console.log("onbefore amount ",renderer.info.memory);
+})
 
-    mediaManager.dispose();
-    renderer.dispose();
-    
-    await participationStore.createUrl({
-      email:temp_email,
-      gameTitle:game_name,
-      fileName:"emoji_video",
-      contentType:"video/webm"
-    }, true)
 
-    const s3_url = participationStore.presigned_url?.uploadUrl
-    const blob = new Blob(mediaManager.recordedChunks, {type:'video/webm'});
-    let flag =  await uplodatVideoToS3(blob, s3_url!)
-      console.log("S3_url",s3_url)
-    if(flag == true){
-      //console.log("잘 업로드 함")
-      emit_Result("emit_gameResult", "success")
-      //console.log("S3_url",s3_url
-      // await participationStore.gameEnd({
-      //   email : temp_email,
-      //   gameTitle :game_name,
-      //   videoUrl : s3_url!,
-      //   thumbnailUrl : "",
-      //   title : "",
-      //   description: "",
-      // }, true)
+/*Three.js Game LifeCycle*/
+async function awake(){
+  await accounStore.getMyDetail();
+  if(accounStore.member_me == null){
+    console.warn("계정 로그인 실패")
+  }
 
-      try{
-        await videoStore.uploadImages({
-          videoId : 1,
-          images : ref_capturedImages.value
-        });
+  temp_myInfo = accounStore.member_me!;
+  temp_myEmail = temp_myInfo.email!
+  await participationStore.gameStart({
+    email: temp_myEmail,
+    gameTitle: game_name
+  })
 
-        emit_Result("emit_gameResult", "success")
-        console.log("sueccess image upload!!")
-      }catch(e){
-        console.log("error! ", e)
-      }
+  //카메라 셋팅
+  const camera = new PerspectiveCamera(60, mediaManager.width / mediaManager.height, 0.1, 1000)
+  const scene = new Scene()
 
-    }    
-    else{
-      emit_Result("emit_gameResult", "fail")
-      console.log("잘 업로드 못 함")
+  //캔버스 셋팅
+  canvas = ref_threeCanvas.value!
+  renderer = new WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
+  //렌더러 셋팅
+  const container = ref_threeCanvas.value?.parentElement
+  if(!container || !ref_threeCanvas.value || !renderer) return;
+  renderer.shadowMap.enabled = true
+
+  //각종 서비스 로직 초기화
+  sceneManager = new SceneManager(scene, camera, renderer, 2, mediaManager.width, mediaManager.height);
+  emojiManager = new EmojiManager(sceneManager.list_obj_emojiface);
+  cameraManager =  new CameraManager(camera, 15);
+  playerManager = new PlayerManager(sceneManager.obj_agent);
+  GameUtils.resetClock();
+
+  resizeRendererToDisplaySize();
+
+  const list_States :State_Current[] = [];
+  for(let i=0; i<sceneManager.wallCount; ++i){
+      list_States.push({
+        current_group : sceneManager.list_obj_group_wall[i] ,
+        current_info : sceneManager.list_obj_wallinfo[i],
+        current_state_emoji: emojiManager.list_obj_emoji_state[i],
+        current_wall:sceneManager.list_obj_wall[i]
+      })
+  }
+
+  const gameData: GameData = {
+    mapRepeat: 3,
+    knockBackDuration: 40,
+    detectTick: 40,
+  }
+  gameManager = new GameManager(gameData, sceneManager.obj_land, list_States);
+  gameManager.state_current = gameManager._list_States[0];
+  cameraManager.initializeCamera(sceneManager.obj_agent);
+  playerManager.initializePlayer();
+}
+
+
+
+  // 4. 애니메이션 루프
+function update() {
+    const current_state : State_Current =  gameManager.state_current;
+    GameUtils.timeDirtyChcek = true;
+    ref_test_tick.value++;
+  //console.log("zzz");
+
+    if(GameUtils.remainTime(overTime) <= 1 && !ref_timeOver.value && !ref_timeOver.value){
+      cancelAnimationFrame(updateId)
+      mediaManager.stopRecording()
+      playerManager.stop();
+      ref_timeOver.value = true;
+      return;
     }
 
-    return;
-  }
-  overId = requestAnimationFrame(GameOver)
+    cameraManager.update();
+    if(!ref_gameOver.value && !ref_timeOver.value) updateTime();
+    //player emoji change
+    let flag = emojiManager.getCurrentEmotion(expressions,dirtycheck);
+    if(flag != -1){
+      let idx_atlas = EmojiManager.map_emoji_atlas_state.get(flag)!
+      GameUtils.changeTexture(playerManager._obj_player,EmojiManager.list_tex_emoji[idx_atlas]);
+      playerManager.state_emoji = flag;
+    }
+    let isCollision =  playerManager.isCollision(new Box3().setFromObject(current_state.current_wall));
+  
+
+    if(isCollision && playerManager.state_emoji == current_state.current_state_emoji.emojistate){
+
+        let state = playerManager.state_emoji;
+        emojiManager.list_emoji_count[state]++;
+        //성공 후 통과
+          //image crop
+          if(ref_video.value){
+            let ImageInfo : EmojiImageInfo = mediaManager.cropImage(current_state.current_state_emoji, gameManager.repeatCount);
+              showCropImage(ImageInfo);
+             // console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
+          }
+
+          //wall 이동 및 텍스처
+          if(gameManager.repeatCount < gameManager._gameData.mapRepeat-1){
+            const offset = 20;
+            GameManager.offsetWall(current_state.current_group, sceneManager.obj_land, offset)
+            const state = EmojiManager.randomizeEmojiTexture(current_state.current_state_emoji.emojiObj)
+            current_state.current_state_emoji.emojistate = state
+            current_state.current_state_emoji.emojiStr = EmojiManager.map_state_name.get(state)!
+            gameManager.repeatCount++;
+          }
+          //종료조건에 가까워 지는 경우 오브젝트를 안보이게 만들어서 최적화시키기
+          else{
+
+              current_state.current_group.visible = false;
+              current_state.current_info.isActive = false;
+              gameManager.repeatCount++;
+            
+          }
+          gameManager.changeCurrentState();
+    }
+    else if(isCollision){
+        playerManager.isKnockback = true;
+    }
+
+    playerManager.update();
+
+    if(gameManager.checkgameOver(sceneManager)){
+      ref_gameOver.value = gameManager.gameOver;
+      playerManager.stop();
+      GameOver();
+    }
+      tick ++;
+      renderer.render(sceneManager._scene, cameraManager._camera)
+      //sceneManager.composer.render()
+    //녹화 테스트
+    // 얼굴 영상 + js 캔버스를 mergeCanvas에 합성
+    if (ref_video.value) {
+      mediaManager.mergeCtx.drawImage(ref_video.value, 0, 0, mediaManager.mergeCanvas.width, mediaManager.mergeCanvas.height)
+    }
+    mediaManager.mergeCtx.drawImage(renderer.domElement, 0, 0, mediaManager.mergeCanvas.width, mediaManager.mergeCanvas.height)
+    updateId = requestAnimationFrame(update)
 }
 
 
@@ -337,11 +389,8 @@ async function uplodatVideoToS3(blob:Blob, presigned_url:string) : Promise<boole
     console.error('S3 업로드 실패', error);
     return false;
   }
-
   return true;
 }
-
-
 
 const detect = async () => {
   if(expressdelta < gameManager._gameData.detectTick){
@@ -375,28 +424,30 @@ const detect = async () => {
     }
     expressdelta = 0
   }
-  requestAnimationFrame(detect)
+  detectId = requestAnimationFrame(detect)
 }
 
+let start_interval : NodeJS.Timeout;
 
 function startCountdown(count : number){
   ref_countdown.value = count
-  const interval = setInterval(() => {
+  start_interval = setInterval(() => {
     if (ref_countdown.value !== null) {
       ref_countdown.value--
 
       if (ref_countdown.value === 0) {
-        clearInterval(interval)
+        clearInterval(start_interval)
         ref_countdown.value = null
 
            sceneManager.group_finish.position.z = sceneManager.obj_land.position.z - 20
            sceneManager.group_finish.position.y = -4.5
           renderer.render(sceneManager._scene, cameraManager._camera)
 
+          // playerManager._obj_player.position.z = 5;
           //renderer.compile(sceneManager._scene, cameraManager._camera, sceneManager._scene)
           mediaManager.startRecording(50, ref_recordedVideoURL)
           update();  // ⏰ 게임 시작
-
+          console.log("on amount ",renderer.info.memory);
            sceneManager.group_finish.position.z = 100
            sceneManager.group_finish.position.y = 100
           console.log("게임 시작!")
@@ -404,108 +455,6 @@ function startCountdown(count : number){
     }
   }, 1000)
 }
-
-function restart() {
-  location.reload()  // 간단하게 새로고침
-}
-
-
-  // 4. 애니메이션 루프
-function update() {
-    const current_state : State_Current =  gameManager.state_current;
-    GameUtils.timeDirtyChcek = true;
-    
-
-    if(GameUtils.remainTime(overTime) <= 1 && !ref_timeOver.value && !ref_timeOver.value){
-      cancelAnimationFrame(updateId)
-      mediaManager.stopRecording()
-      playerManager.stop();
-      ref_timeOver.value = true;
-      return;
-    }
-
-    cameraManager.update();
-    if(!ref_gameOver.value && !ref_timeOver.value) updateTime();
-    
-    //player emoji change
-    let flag = emojiManager.getCurrentEmotion(expressions,dirtycheck);
-    //console.log("flag " + flag + " " + EmojiManager.map_state_name.get(flag));
-    if(flag != -1){
-      let idx_atlas = EmojiManager.map_emoji_atlas_state.get(flag)!
-      GameUtils.changeTexture(playerManager._obj_player,EmojiManager.list_tex_emoji[idx_atlas]);
-      playerManager.state_emoji = flag;
-    }
-
-    let isCollision =  playerManager.isCollision(new Box3().setFromObject(current_state.current_wall));
-    
-    // console.log("현재 상태 : "+ current_state.current_state_emoji.emojistate
-    //   + "현재 상태 2 : " + emojiManager.current_emojiState.emojistate
-    //   +" 플레리어 상태 : " + playerManager.state_emoji
-    // )
-
-    if(isCollision && playerManager.state_emoji == current_state.current_state_emoji.emojistate){
-
-        let state = playerManager.state_emoji;
-        emojiManager.list_emoji_count[state]++;
-        //성공 후 통과
-          //image crop
-          if(ref_video.value){
-            let ImageInfo : EmojiImageInfo = mediaManager.cropImage(current_state.current_state_emoji, repeatCount);
-              showCropImage(ImageInfo);
-             // console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
-          }
-
-          //wall 이동 및 텍스처
-          if(repeatCount < gameManager._gameData.mapRepeat*2 - 2){
-            const offset = 20;
-            GameManager.offsetWall(current_state.current_group, sceneManager.obj_land, offset)
-            const state = EmojiManager.randomizeEmojiTexture(current_state.current_state_emoji.emojiObj)
-            current_state.current_state_emoji.emojistate = state
-            current_state.current_state_emoji.emojiStr = EmojiManager.map_state_name.get(state)!
-            repeatCount++;
-          }
-          //종료조건에 가까워 지는 경우 오브젝트를 안보이게 만들어서 최적화시키기
-          else{
-
-              current_state.current_group.visible = false;
-              current_state.current_info.isActive = false;
-              repeatCount++;
-            
-          }
-
-          gameManager.changeCurrentState();
-    }
-    else if(isCollision){
-        playerManager.isKnockback = true;
-    }
-
-    playerManager.update();
-
-    if(gameManager.checkgameOver(sceneManager)){
-      ref_gameOver.value = gameManager.gameOver;
-      playerManager.stop();
-      GameOver();
-    }
-      
-      tick ++;
-      renderer.render(sceneManager._scene, cameraManager._camera)
-      //sceneManager.composer.render()
-    //녹화 테스트
-    // 얼굴 영상 + js 캔버스를 mergeCanvas에 합성
-    if (ref_video.value) {
-      mediaManager.mergeCtx.drawImage(ref_video.value, 0, 0, mediaManager.mergeCanvas.width, mediaManager.mergeCanvas.height)
-    }
-    mediaManager.mergeCtx.drawImage(renderer.domElement, 0, 0, mediaManager.mergeCanvas.width, mediaManager.mergeCanvas.height)
-    updateId = requestAnimationFrame(update)
-}
-
-
-onBeforeUnmount(() => {
-  // 스트림 정리
-  mediaManager.dispose();
-  cancelAnimationFrame(updateId)
-  renderer?.dispose()
-})
 
 
 
@@ -515,15 +464,81 @@ function updateTime(){
 }
 
 
-function showCropImage(info_image: EmojiImageInfo){
-      ref_capturedImage.value = info_image.image
-      ref_capturedImages.value.push({
-        fileName : info_image.imageName+".png",
-        data : info_image.image
-      })
- //     console.log("캡처 완료:", ref_capturedImage.value) // ✅ 출력 확인
-}
 
+// import { useS3UploadStore } from '@/store/UploadS3';
+
+// const S3UploadStore = useS3UploadStore();
+
+//정상 종료
+async function GameOver(){
+  overtick++;
+  cancelAnimationFrame(updateId);
+  if(overtick > overTickFrame){
+    mediaManager.stopRecording();
+    cancelAnimationFrame(overId);
+
+
+    mediaManager.dispose();
+    renderer.dispose();
+    
+    await participationStore.createUrl({
+      email:temp_myEmail,
+      gameTitle:game_name,
+      fileName:"emoji_video",
+      contentType:"video/webm"
+    })
+
+    const s3_url = participationStore.presigned_url?.uploadUrl
+    const blob = new Blob(mediaManager.recordedChunks, {type:'video/webm'});
+
+    // await S3UploadStore.uploadVideoToS3(blob, s3_url!);
+    // let flag = S3UploadStore.uploadVideoResult;
+    // console.log("flag ", flag);
+
+    let flag = await uplodatVideoToS3(blob, s3_url!);
+    
+
+    console.log("S3_url",s3_url)
+
+    if(flag == true){
+      emit_Result("emit_gameResult", "success")
+      emit_Result("emit_s3url", s3_url!);
+      // console.log("emit setting :: ", s3_url);
+      await participationStore.gameEnd({
+        email : temp_myEmail,
+        gameTitle :game_name,
+        videoUrl : s3_url!,
+        thumbnailUrl : "",
+        title : "",
+        description: "",
+      })
+
+      const videoId = participationStore.rewardResponse?.videoId
+      console.log(participationStore.rewardResponse)
+
+      try{
+        await videoStore.uploadImages({
+          videoId : videoId!,
+          images : ref_capturedImages.value
+        });
+
+        emit_Result("emit_gameResult", "success")
+        console.log("sueccess image upload!!")
+
+      }catch(e){
+        console.log("error! ", e)
+      }
+    }    
+    else{
+      emit_Result("emit_gameResult", "fail")
+      console.log("잘 업로드 못 함")
+    }
+
+
+    return;
+  }
+  overId = requestAnimationFrame(GameOver)
+}
 
 </script>
 

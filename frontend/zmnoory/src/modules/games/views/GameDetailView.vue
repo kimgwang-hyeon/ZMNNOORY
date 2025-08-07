@@ -10,7 +10,7 @@
         </div>
 
         <div class="info-wrapper">
-          <h1 class="game-title">{{ game.title }}</h1>
+          <h1 class="game-title">{{ game.title  }}</h1>
 
           <div class="game-meta-simple">
             <span>제작자: <strong>{{ game.creator }}</strong></span>

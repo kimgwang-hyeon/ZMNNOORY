@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'
-import type { ParticipatedPayload, StartPayload, ParticipateReward, UrlPayload, UrlResponse } from '@/services/info' 
+import type { ParticipatedPayload, StartPayload, ParticipateReward, UrlPayload, UrlResponse, RewardResponase } from '@/services/info' 
 
 export const useParticipationStore = defineStore('participation', () => {
   const LOCAL_URL = "http://localhost:8080"
@@ -49,13 +49,26 @@ export const useParticipationStore = defineStore('participation', () => {
   }
 
   // 참여 완료 및 리워드 지급
+  const rewardResponse = ref<RewardResponase | null>(null);
   const gameEnd = async (payload: ParticipateReward, isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = await axios.put(`${connect_url}/api/participations/complete`, payload)
       console.log('리워드 지급 put', res)
+      rewardResponse.value = res.data.body.data;
+      
     } catch (err) {
       console.log(err)
+    }
+  }
+
+  const gameDeleteAll = async (isTest? :boolean) :Promise<void> =>{
+    const connect_url = isTest ? LOCAL_URL : API_URL
+    try{
+      const res = await axios.delete(`${connect_url}/api/participations/me`)
+      console.log("delete success", res)
+    }catch(err){
+      console.error(err);
     }
   }
 
@@ -66,5 +79,7 @@ export const useParticipationStore = defineStore('participation', () => {
     presigned_url,
     createUrl,
     gameEnd,
+    gameDeleteAll,
+    rewardResponse
   }
 })

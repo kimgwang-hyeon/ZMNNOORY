@@ -15,10 +15,13 @@
 </template>
 
 <script setup lang="ts">
-  import type {VideoList} from '@/services/info'
 
   defineProps<{
-    video: VideoList
+    video: {
+      title: string
+      memberNickname: string
+      thumbnailUrl: string
+    }
   }>()
 </script>
 

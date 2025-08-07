@@ -69,11 +69,11 @@ export class MediaManager{
 
         // console.log("이미지 ", base64Data)
 
-        const blob = this.base64ToBlob(base64Data); 
-        const bytes = blob.size;
-        const kb = (bytes / 1024).toFixed(2);   // KB로 변환 → 약 375.08 KB
-        const mb = (bytes / 1024 / 1024).toFixed(2);  // MB로 변환 → 약 0.37 MB
-        console.log("🎯 정확한 Blob 크기:", blob.size, "bytes ", kb, "kb ",mb,"mb ");
+        // const blob = this.base64ToBlob(base64Data); 
+        // const bytes = blob.size;
+        // const kb = (bytes / 1024).toFixed(2);   // KB로 변환 → 약 375.08 KB
+        // const mb = (bytes / 1024 / 1024).toFixed(2);  // MB로 변환 → 약 0.37 MB
+        // console.log("🎯 정확한 Blob 크기:", blob.size, "bytes ", kb, "kb ",mb,"mb ");
 
         return {
             image :  base64Data,
@@ -133,5 +133,6 @@ export class MediaManager{
             this.mediaRecorder.stop()
         }
     }
+
 
 }

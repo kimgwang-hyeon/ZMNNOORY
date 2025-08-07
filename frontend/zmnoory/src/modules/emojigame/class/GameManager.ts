@@ -21,6 +21,10 @@ export class GameManager{
     */
     state_current! : State_Current
 
+    /**
+     * 이모지 게임의 벽이 몇번 반복되는지 
+     */
+    repeatCount: number = 0
     gameOver : boolean  = false;
     timeOver : boolean = false;
     finishCheck  : boolean = false;

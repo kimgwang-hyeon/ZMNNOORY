@@ -13,11 +13,21 @@ export class GameUtils{
     static timeDirtyChcek : boolean =  true;
     private static _deltaTime : number = 0
 
+    public static resetClock(){
+        GameUtils.clock = new Clock();
+    }
 
     public static get deltaTime():number{
         if(this.timeDirtyChcek) {
             this.timeDirtyChcek =  false;
-            return this._deltaTime = this.clock.getDelta();
+            this._deltaTime = this.clock.getDelta();
+
+            if(this._deltaTime > 0.1){
+                console.log("invalid deltaTime: ", this._deltaTime);
+                this._deltaTime = 0.01;
+            }
+
+            return this._deltaTime;
         }
         return this._deltaTime
     }

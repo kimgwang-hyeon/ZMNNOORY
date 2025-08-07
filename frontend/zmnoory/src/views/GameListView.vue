@@ -25,7 +25,7 @@
     </div>
 
     <!-- 게임 목록이 끝났을 때 표시할 섹션 -->
-    <section v-if="filterGames.length > 0" class="coming-soon-section">
+    <section class="coming-soon-section">
       <div class="coming-soon-content">
         <div class="coming-soon-image">
           <img src="@/assets/SendingHeart.png" alt="Coming Soon" />
@@ -73,8 +73,8 @@
     filterGames.value = gamestore.game_list ?? []
 
     if (accountstore.member_me?.role === 'ADMIN') {
-    isAdmin.value = true
-  }
+      isAdmin.value = true
+    }
   })
 
   type SearchParams = {
@@ -89,7 +89,7 @@
     const { keyword, first, min, max } = params
 
     filterGames.value = dummyGames.filter(game => {
-      const matchKeyword = keyword === '' || game.title.includes(keyword) || game.desc.includes(keyword)
+      const matchKeyword = keyword === '' || game.title.includes(keyword) || game.description.includes(keyword)
       const matchDifficulty = first === '' || game.difficulty === first
       const matchPoint = game.point >= min && game.point <= max
 
