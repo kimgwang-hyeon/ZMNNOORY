@@ -61,7 +61,7 @@
       const payload: GameRegisterPayload = {
         title: title.value,
         description: desc.value,
-        explaination: explain.value,
+        explanation: explain.value,
         difficulty: difficulty.value,
         point: Number(point.value) ?? 0,
         thumbnail: base64Thumbnail,

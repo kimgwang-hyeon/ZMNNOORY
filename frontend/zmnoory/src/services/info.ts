@@ -131,7 +131,7 @@ export interface UpdatePayload {
 export interface GameRegisterPayload {
   title: string,
   description: string,
-  explaination: string,
+  explanation: string,
   difficulty: string,
   point: number,
   thumbnail: string,
