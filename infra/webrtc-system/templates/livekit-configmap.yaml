@@ -1,0 +1,60 @@
+{{- if .Values.livekit.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "webrtc-system.fullname" . }}-livekit-config
+  labels:
+    {{- include "webrtc-system.labels" . | nindent 4 }}
+    app.kubernetes.io/component: livekit
+data:
+  livekit.yaml: |
+    port: {{ .Values.livekit.config.port.api }}
+    
+    # API Keys
+    keys:
+      {{ .Values.livekit.config.keys.devkey | quote }}: {{ .Values.livekit.config.keys.devkey | quote }}
+    
+    # Development settings
+    development: {{ .Values.livekit.config.development }}
+    log_level: {{ .Values.livekit.config.logLevel }}
+    
+    # Redis connection (for session management)
+    {{- if .Values.redis.enabled }}
+    redis:
+      address: {{ include "webrtc-system.fullname" . }}-redis-master:6379
+      {{- if .Values.redis.auth.enabled }}
+      password: {{ .Values.redis.auth.password }}
+      {{- end }}
+    {{- end }}
+    
+    # TURN server integration
+    {{- if .Values.coturn.enabled }}
+    turn:
+      enabled: true
+      domain: {{ .Values.coturn.config.realm }}
+      protocol: udp
+      port: {{ .Values.coturn.service.turnPort }}
+      username: ""
+      password: ""
+      # External IP will be auto-detected or use coturn service
+    {{- end }}
+    
+    # WebRTC settings
+    rtc:
+      port_range_start: {{ .Values.coturn.config.minPort }}
+      port_range_end: {{ .Values.coturn.config.maxPort }}
+      tcp_port: {{ .Values.livekit.config.port.api }}
+      use_external_ip: true
+    
+    # Recording and ingress (optional)
+    {{- if .Values.livekit.config.rtmp }}
+    rtmp:
+      port: {{ .Values.livekit.config.port.rtmp }}
+    {{- end }}
+    
+    # Room settings
+    room:
+      auto_create: true
+      enable_recording: false
+      max_participants: 50
+{{- end }}
