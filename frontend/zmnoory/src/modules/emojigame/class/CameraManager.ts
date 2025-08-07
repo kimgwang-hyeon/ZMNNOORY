@@ -1,3 +1,4 @@
+// [FILEPATH] src/modules/emojigame/class/CameraManager.ts
 import type {  Mesh, PerspectiveCamera } from "three";
 import {  Vector3 } from "three";
 import { LifeCycle } from "./LifeCycle";
