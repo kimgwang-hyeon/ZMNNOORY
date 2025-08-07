@@ -247,7 +247,7 @@ async function awake(){
   await participationStore.gameStart({
     email: temp_myEmail,
     gameTitle: game_name
-  }, true)
+  })
 
   //카메라 셋팅
   const camera = new PerspectiveCamera(60, mediaManager.width / mediaManager.height, 0.1, 1000)
@@ -486,7 +486,7 @@ async function GameOver(){
       gameTitle:game_name,
       fileName:"emoji_video",
       contentType:"video/webm"
-    }, true)
+    })
 
     const s3_url = participationStore.presigned_url?.uploadUrl
     const blob = new Blob(mediaManager.recordedChunks, {type:'video/webm'});
@@ -510,7 +510,7 @@ async function GameOver(){
         thumbnailUrl : "",
         title : "",
         description: "",
-      }, true)
+      })
 
       const videoId = participationStore.rewardResponse?.videoId
       console.log(participationStore.rewardResponse)
