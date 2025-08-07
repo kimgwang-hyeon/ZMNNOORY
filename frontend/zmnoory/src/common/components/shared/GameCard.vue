@@ -4,7 +4,7 @@
     <div class="game-info">
       <img :src="game.thumbnail" alt="thumbnail">
       <span class="game-title">{{ game.title }} {{ game.difficulty ? ` (${game.difficulty})` : '' }}</span>
-      <span class="game-datatype">{{ game.require_data_type }}</span>
+      <span class="game-datatype">{{ game.requireDataType }}</span>
       <div class="game-point">
         <span>{{ game.point }}</span>
         <img src="@/assets/currency_symbol.png" alt="point symbol" />

@@ -66,7 +66,7 @@ export const useParticipationStore = defineStore('participation', () => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try{
       const res = await axios.delete(`${connect_url}/api/participations/me`)
-      console.log("delete success")
+      console.log("delete success", res)
     }catch(err){
       console.error(err);
     }

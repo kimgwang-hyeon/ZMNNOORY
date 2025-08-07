@@ -460,9 +460,9 @@ function updateTime(){
 
 
 
-import { useS3UploadStore } from '@/store/UploadS3';
+// import { useS3UploadStore } from '@/store/UploadS3';
 import axios from 'axios';
-const S3UploadStore = useS3UploadStore();
+// const S3UploadStore = useS3UploadStore();
 
 //정상 종료
 async function GameOver(){
