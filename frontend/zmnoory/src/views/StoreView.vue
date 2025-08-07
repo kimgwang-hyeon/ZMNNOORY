@@ -49,6 +49,7 @@
 			</section>
 		</main>
 	</div>
+	<SiteFooter></SiteFooter>
 </template>
 
 <script setup lang="ts">
@@ -60,6 +61,7 @@
 	import ProductModal from '@/common/modals/ProductModal.vue'
 	import { useAccountStore } from '@/store/Accounts'
 	import { useProductStore } from '@/store/Products'
+	import SiteFooter from '@/common/components/shared/SiteFooter.vue'
 
 	const showModal = ref<boolean>(false)
   const isAdmin = ref<boolean>(false)

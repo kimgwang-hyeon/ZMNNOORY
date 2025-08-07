@@ -9,10 +9,18 @@
                 v-model:reward="filters.reward"
                 @search="loadVideos"
             />
-
+            
             <section class="grid">
-                <VideoCard v-for="video in filteredVideos" :key="video.id" :video="video" />
+                <RouterLink
+                    v-for="video in filteredVideos"
+                    :key="video.id"
+                    :to="{ name: 'VideoDetail', params: { id: video.id } }"
+                    style="text-decoration: none;"
+                >
+                    <VideoCard :video="video" />
+                </RouterLink>
             </section>
+
 
             <!-- 비디오 목록이 끝났을 때 표시할 섹션 -->
             <section v-if="filteredVideos.length > 0" class="coming-soon-section">
@@ -35,9 +43,13 @@
     import GameFilterBar from '@/modules/games/components/GameFilterBar.vue'
     import VideoCard from '@/common/components/shared/VideoCard.vue'
     import { ref, computed, onMounted } from 'vue'
-    import { dummyVideoList } from '@/services/info'
+    // import { dummyVideoList } from '@/services/info'
+    import { RouterLink } from 'vue-router'
+    import { useVideoStore } from '@/store/Videos'
+    import type { Video } from '@/services/info'
 
-    const videos = ref(dummyVideoList)
+    const videoStore = useVideoStore()
+    const videos = ref<Video[] | null>(null)
     const filters = ref({
         keyword: '',
         difficulty: null as string | null,
@@ -46,10 +58,11 @@
 
     async function loadVideos() {
         // 실제 API 호출로 대체 가능
-        videos.value = dummyVideoList
+        videos.value = videoStore.video_list
     }
 
     const filteredVideos = computed(() => {
+        if (!videos.value) return []
         return videos.value.filter(v => {
             const k = filters.value.keyword.toLowerCase()
             const matchKeyword =
@@ -63,7 +76,10 @@
         })
     })
 
-    onMounted(loadVideos)
+    onMounted(async () => {
+        await videoStore.getVideoList()
+        loadVideos()
+    })
 </script>
 
 <style scoped>

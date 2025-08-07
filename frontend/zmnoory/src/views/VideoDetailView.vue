@@ -1,0 +1,164 @@
+<template>
+  <AppHeader></AppHeader>
+  <div v-if="video" class="video-wrapper">
+    <div class="main-content">
+      <iframe :src="video.videoUrl"></iframe>
+      <span class="video-title">{{ video.title }}</span>
+      <span class="video-desc">{{ video.description }}</span>
+      <hr style="width: 770px; height: 1px; margin: 20px 0;">
+      <span class="video-title" style="margin: 0 0 15px 0;">댓글</span>
+      <div class="comment-plus">
+        <img src="@/assets/base_user.png" alt="thumbnail">
+        <input type="text" v-model="newComment" placeholder="댓글 작성 ...">
+        <button @click="addComment">댓글</button>
+      </div>
+      <div class="comment-list">
+        <CommentCard
+          v-for="comment in commentList"
+          :comment="comment"
+        ></CommentCard>
+      </div>
+    </div>
+    <div class="side-content">
+      <RouterLink
+        v-for="video in dummyVideoList"
+        :key="video.id"
+        :to="{ name: 'VideoDetail', params: { id: video.id } }"
+        style="text-decoration: none;"
+      >
+        <VideoCard :video="video" />
+      </RouterLink>
+    </div>
+  </div>
+  <SiteFooter></SiteFooter>
+</template>
+
+<script setup lang="ts">
+  import AppHeader from '@/common/components/shared/AppHeader.vue';
+  import SiteFooter from '@/common/components/shared/SiteFooter.vue';
+  import { type Video, dummyVideoList } from '@/services/info';
+  import { ref, onMounted, computed } from 'vue'
+  import { useRoute } from 'vue-router';
+  import { useCommentStore } from '@/store/Comments';
+  import { useVideoStore } from '@/store/Videos';
+  import CommentCard from '@/common/components/shared/CommentCard.vue';
+
+  const commentStore = useCommentStore()
+  const videoStore = useVideoStore()
+
+  const route = useRoute()
+  const video = ref<Video | null>(null)
+  const id = ref<number>(0)
+  const newComment = ref<string>('')
+
+  onMounted(async () => {
+    id.value = Number(route.params.id)
+
+    await commentStore.getCommentList(id.value)
+    await videoStore.getVideoDetail(id.value)
+
+    video.value = videoStore.video_detail
+  })
+
+  const commentList = computed(() => commentStore.comment_list)
+
+  function addComment() {
+    if (!newComment.value?.trim()) return // 빈 댓글 방지
+
+    commentStore.createComment(id.value, newComment.value)
+    newComment.value = '' // 입력창 초기화
+  }
+</script>
+
+<style scoped>
+  .video-wrapper {
+    display: flex;
+    padding: 40px;
+    gap: 60px;
+  }
+
+  .main-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .main-content iframe {
+    width: 770px;
+    height: 430px;
+  }
+
+  .video-title {
+    color: #2E2E2E;
+    font-family: Inter;
+    font-size: 40px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: normal;
+    margin-top: 22px;
+  }
+
+  .video-desc {
+    color: #2E2E2E;
+    font-family: Inter;
+    font-size: 20px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+    margin-top: 13px;
+  }
+
+  .comment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+  }
+
+  .comment-plus {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 32px;
+    gap: 13px;
+  }
+  
+  .comment-plus input {
+    width: 612px;
+    height: 27px;
+    border: none;
+    border-bottom: 1px solid #D9D9D9;
+    outline: none;
+    font-size: 20px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    line-height: normal;
+  }
+
+  .comment-plus input::placeholder {
+    color: #D9D9D9;
+    font-family: 'Inter', sans-serif;
+    font-size: 20px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+  }
+
+  .comment-plus button {
+    width: 70px;
+    height: 27px;
+    background-color: #F5E7DA;
+    border: none;
+    border-radius: 15px;
+    color: #2E2E2E;
+    font-family: Inter;
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+  }
+
+  .side-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+</style>
