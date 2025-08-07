@@ -146,16 +146,20 @@ redis:
       enabled: false
     replicaCount: 1
 
-# Ingress Configuration (선택사항)
+# Ingress Configuration
 ingress:
-  enabled: false
-  className: ""
-  annotations: {}
+  enabled: true
+  className: "nginx"  # backend-dev와 같은 ingress class 사용
+  annotations:
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
   hosts:
-    - host: webrtc.local
-      paths:
-        - path: /
-          pathType: Prefix
+    - host: "ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
   tls: []
 
 # Autoscaling (MicroK8s에서는 비활성화)
