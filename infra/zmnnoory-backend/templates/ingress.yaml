@@ -22,15 +22,7 @@ spec:
     - host: {{ .Values.ingress.host }}
       http:
         paths:
-          # WebRTC LiveKit API 경로
-          - path: /webrtc/livekit
-            pathType: Prefix
-            backend:
-              service:
-                name: webrtc-test-webrtc-system-livekit
-                port:
-                  number: 7880
-          # WebRTC RTMP 경로 (필요시)
+          # WebRTC RTMP 경로 (구체적인 경로가 먼저 와야 함)
           - path: /webrtc/rtmp
             pathType: Prefix
             backend:
@@ -38,6 +30,14 @@ spec:
                 name: webrtc-test-webrtc-system-livekit
                 port:
                   number: 7881
+          # WebRTC LiveKit API 경로 (모든 하위 경로 포함)
+          - path: /webrtc
+            pathType: Prefix
+            backend:
+              service:
+                name: webrtc-test-webrtc-system-livekit
+                port:
+                  number: 7880
           # 기본 백엔드 API 경로 (가장 마지막에 위치)
           - path: /
             pathType: Prefix
