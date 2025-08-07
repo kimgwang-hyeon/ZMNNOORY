@@ -1,0 +1,633 @@
+<template>
+  <div class="webrtc-test-container">
+    <h1 class="title">🎥 WebRTC 테스트 환경</h1>
+    
+    <!-- 연결 상태 -->
+    <div class="status-section">
+      <div class="status-card" :class="statusClass">
+        <h3>🔗 연결 상태</h3>
+        <p class="status-text">{{ connectionStatus }}</p>
+        <div class="participants-count" v-if="participants.length > 0">
+          👥 참가자: {{ participants.length }}명
+        </div>
+      </div>
+    </div>
+
+    <!-- 연결 제어 -->
+    <div class="controls-section">
+      <div class="controls-card">
+        <h3>⚙️ 제어판</h3>
+        <div class="control-group">
+          <input 
+            v-model="roomName" 
+            placeholder="방 이름을 입력하세요" 
+            class="room-input"
+            :disabled="isConnected"
+          />
+          <button 
+            @click="isConnected ? disconnectRoom() : connectRoom()" 
+            :class="['connect-btn', isConnected ? 'disconnect' : 'connect']"
+            :disabled="isConnecting"
+          >
+            {{ isConnecting ? '연결 중...' : (isConnected ? '🔌 연결 해제' : '🚀 연결하기') }}
+          </button>
+        </div>
+        
+        <div class="media-controls" v-if="isConnected">
+          <button @click="toggleAudio" :class="['media-btn', audioEnabled ? 'enabled' : 'disabled']">
+            {{ audioEnabled ? '🎤' : '🔇' }} 마이크
+          </button>
+          <button @click="toggleVideo" :class="['media-btn', videoEnabled ? 'enabled' : 'disabled']">
+            {{ videoEnabled ? '📹' : '📷' }} 카메라
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 비디오 영역 -->
+    <div class="video-section" v-if="isConnected">
+      <div class="video-grid">
+        <!-- 로컬 비디오 -->
+        <div class="video-container local">
+          <div class="video-header">
+            <span class="participant-name">🏠 나 (로컬)</span>
+          </div>
+          <video 
+            ref="localVideo" 
+            autoplay 
+            muted 
+            playsinline
+            class="video-element"
+          ></video>
+        </div>
+
+        <!-- 원격 비디오들 -->
+        <div 
+          v-for="participant in participants" 
+          :key="participant.identity"
+          class="video-container remote"
+        >
+          <div class="video-header">
+            <span class="participant-name">👤 {{ participant.identity }}</span>
+          </div>
+          <video 
+            :ref="`remoteVideo-${participant.identity}`"
+            autoplay 
+            playsinline
+            class="video-element"
+          ></video>
+        </div>
+      </div>
+    </div>
+
+    <!-- 로그 영역 -->
+    <div class="logs-section">
+      <div class="logs-card">
+        <h3>📋 연결 로그</h3>
+        <div class="logs-container">
+          <div 
+            v-for="(log, index) in logs" 
+            :key="index" 
+            :class="['log-entry', log.type]"
+          >
+            <span class="log-time">{{ log.time }}</span>
+            <span class="log-message">{{ log.message }}</span>
+          </div>
+        </div>
+        <button @click="clearLogs" class="clear-logs-btn">🗑️ 로그 지우기</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import { 
+  Room, 
+  RoomEvent, 
+  createLocalTracks
+} from 'livekit-client'
+
+export default {
+  name: 'WebRTCTestView',
+  data() {
+    return {
+      room: null,
+      isConnected: false,
+      isConnecting: false,
+      connectionStatus: '⚪ 연결 대기 중',
+      roomName: 'test-room',
+      participants: [],
+      audioEnabled: true,
+      videoEnabled: true,
+      logs: [],
+      
+      // LiveKit 설정 (Vercel 프록시 사용)
+      wsUrl: 'wss://zmnoory.vercel.app/webrtc/livekit',
+      liveKitApiKey: 'devkey',
+      liveKitApiSecret: 'webrtc-dev-secret'
+      
+      // 다른 가능한 키 조합들 (테스트용)
+      // liveKitApiKey: 'APIKey',
+      // liveKitApiSecret: 'APISecret'
+    }
+  },
+  computed: {
+    statusClass() {
+      if (this.isConnecting) return 'connecting'
+      if (this.isConnected) return 'connected'
+      return 'disconnected'
+    }
+  },
+  mounted() {
+    this.addLog('info', 'WebRTC 테스트 환경이 초기화되었습니다.')
+  },
+  beforeUnmount() {
+    this.disconnectRoom()
+  },
+  methods: {
+    async connectRoom() {
+      if (this.isConnecting || this.isConnected) return
+      
+      this.isConnecting = true
+      this.connectionStatus = '🔄 연결 중...'
+      this.addLog('info', `방 "${this.roomName}"에 연결을 시도합니다...`)
+      
+      try {
+        // JWT 토큰 생성
+        const token = await this.generateJWTToken()
+        this.addLog('info', 'JWT 토큰이 생성되었습니다.')
+        this.addLog('info', `연결 URL: ${this.wsUrl}`)
+        console.log('Generated JWT Token:', token)
+        
+        // 임시: 간단한 토큰으로 테스트
+        // const simpleToken = await this.generateSimpleToken()
+        // console.log('Simple JWT Token:', simpleToken)
+        
+        // LiveKit Room 생성
+        this.room = new Room()
+        this.setupRoomEvents()
+        
+        // 연결 시도
+        await this.room.connect(this.wsUrl, token)
+        
+        this.isConnected = true
+        this.connectionStatus = '🟢 연결됨'
+        this.addLog('success', '방에 성공적으로 연결되었습니다!')
+        
+        // 로컬 미디어 스트림 시작
+        await this.startLocalMedia()
+        
+      } catch (error) {
+        this.addLog('error', `연결 실패: ${error.message}`)
+        console.error('연결 오류 상세:', error)
+        if (error.code) {
+          this.addLog('error', `오류 코드: ${error.code}`)
+        }
+        this.connectionStatus = '🔴 연결 실패'
+      } finally {
+        this.isConnecting = false
+      }
+    },
+    
+    async disconnectRoom() {
+      if (this.room) {
+        this.room.disconnect()
+        this.room = null
+      }
+      
+      this.isConnected = false
+      this.connectionStatus = '⚪ 연결 대기 중'
+      this.participants = []
+      this.addLog('info', '연결이 해제되었습니다.')
+    },
+    
+    setupRoomEvents() {
+      this.room.on(RoomEvent.Connected, () => {
+        this.addLog('success', '방에 연결되었습니다.')
+      })
+      
+      this.room.on(RoomEvent.ParticipantConnected, (participant) => {
+        this.participants.push(participant)
+        this.addLog('info', `${participant.identity}님이 입장했습니다.`)
+        this.setupParticipantEvents(participant)
+      })
+      
+      this.room.on(RoomEvent.ParticipantDisconnected, (participant) => {
+        this.participants = this.participants.filter(p => p.identity !== participant.identity)
+        this.addLog('info', `${participant.identity}님이 퇴장했습니다.`)
+      })
+      
+      this.room.on(RoomEvent.Disconnected, () => {
+        this.addLog('warning', '방 연결이 끊어졌습니다.')
+        this.disconnectRoom()
+      })
+      
+      this.room.on(RoomEvent.Error, (error) => {
+        this.addLog('error', `방 오류: ${error.message}`)
+        console.error('방 오류:', error)
+      })
+    },
+    
+    setupParticipantEvents(participant) {
+      participant.on('trackSubscribed', (track, publication, participant) => {
+        this.addLog('info', `${participant.identity}의 ${track.kind} 트랙을 구독했습니다.`)
+        
+        if (track.kind === 'video') {
+          const videoElement = this.$refs[`remoteVideo-${participant.identity}`]
+          if (videoElement && videoElement[0]) {
+            track.attach(videoElement[0])
+          }
+        }
+      })
+    },
+    
+    async startLocalMedia() {
+      try {
+        // LiveKit의 간편한 API 사용
+        await this.room.localParticipant.setCameraEnabled(this.videoEnabled)
+        await this.room.localParticipant.setMicrophoneEnabled(this.audioEnabled)
+        
+        // 로컬 비디오 표시
+        if (this.videoEnabled && this.$refs.localVideo) {
+          // 카메라 트랙 가져오기
+          const videoPublication = this.room.localParticipant.getTrackPublication('camera')
+          if (videoPublication && videoPublication.track) {
+            videoPublication.track.attach(this.$refs.localVideo)
+          }
+        }
+        
+        this.addLog('success', '로컬 미디어 스트림이 시작되었습니다.')
+      } catch (error) {
+        this.addLog('error', `미디어 시작 실패: ${error.message}`)
+      }
+    },
+    
+    async toggleAudio() {
+      try {
+        this.audioEnabled = !this.audioEnabled
+        await this.room.localParticipant.setMicrophoneEnabled(this.audioEnabled)
+        this.addLog('info', `마이크가 ${this.audioEnabled ? '켜졌' : '꺼졌'}습니다.`)
+      } catch (error) {
+        this.addLog('error', `마이크 토글 실패: ${error.message}`)
+      }
+    },
+    
+    async toggleVideo() {
+      try {
+        this.videoEnabled = !this.videoEnabled
+        await this.room.localParticipant.setCameraEnabled(this.videoEnabled)
+        this.addLog('info', `카메라가 ${this.videoEnabled ? '켜졌' : '꺼졌'}습니다.`)
+      } catch (error) {
+        this.addLog('error', `카메라 토글 실패: ${error.message}`)
+      }
+    },
+    
+    async generateJWTToken() {
+      const now = Math.floor(Date.now() / 1000)
+      const payload = {
+        iss: this.liveKitApiKey,
+        sub: `user-${Date.now()}`,
+        iat: now,
+        exp: now + 3600, // 1시간
+        room: this.roomName,
+        video: {
+          room: this.roomName,
+          roomJoin: true,
+          canPublish: true,
+          canSubscribe: true,
+          canUpdateOwnMetadata: true
+        }
+      }
+      
+      // JWT 헤더
+      const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+      }
+      
+      // Base64 인코딩
+      const encodedHeader = this.base64urlEncode(JSON.stringify(header))
+      const encodedPayload = this.base64urlEncode(JSON.stringify(payload))
+      
+      // 서명 생성
+      const signature = await this.createSignature(`${encodedHeader}.${encodedPayload}`, this.liveKitApiSecret)
+      
+      return `${encodedHeader}.${encodedPayload}.${signature}`
+    },
+    
+    base64urlEncode(str) {
+      return btoa(str)
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=/g, '')
+    },
+    
+    async createSignature(data, secret) {
+      const encoder = new TextEncoder()
+      const keyData = encoder.encode(secret)
+      const messageData = encoder.encode(data)
+      
+      const cryptoKey = await crypto.subtle.importKey(
+        'raw',
+        keyData,
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+      )
+      
+      const signature = await crypto.subtle.sign('HMAC', cryptoKey, messageData)
+      const signatureArray = new Uint8Array(signature)
+      
+      return this.base64urlEncode(String.fromCharCode(...signatureArray))
+    },
+    
+    addLog(type, message) {
+      const now = new Date()
+      const time = now.toLocaleTimeString()
+      this.logs.unshift({ type, message, time })
+      
+      // 최대 50개 로그만 유지
+      if (this.logs.length > 50) {
+        this.logs = this.logs.slice(0, 50)
+      }
+    },
+    
+    clearLogs() {
+      this.logs = []
+      this.addLog('info', '로그가 지워졌습니다.')
+    }
+  }
+}
+</script>
+
+<style scoped>
+.webrtc-test-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.title {
+  text-align: center;
+  color: #2c3e50;
+  margin-bottom: 30px;
+  font-size: 2.5rem;
+}
+
+/* 상태 섹션 */
+.status-section {
+  margin-bottom: 30px;
+}
+
+.status-card {
+  padding: 20px;
+  border-radius: 12px;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.status-card.disconnected {
+  background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+  border: 2px solid #dee2e6;
+}
+
+.status-card.connecting {
+  background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+  border: 2px solid #ffc107;
+}
+
+.status-card.connected {
+  background: linear-gradient(135deg, #d4edda, #c3e6cb);
+  border: 2px solid #28a745;
+}
+
+.status-text {
+  font-size: 1.2rem;
+  font-weight: bold;
+  margin: 10px 0;
+}
+
+.participants-count {
+  font-size: 1rem;
+  color: #6c757d;
+}
+
+/* 제어 섹션 */
+.controls-section {
+  margin-bottom: 30px;
+}
+
+.controls-card {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.control-group {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.room-input {
+  flex: 1;
+  min-width: 200px;
+  padding: 12px 16px;
+  border: 2px solid #e9ecef;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.room-input:focus {
+  outline: none;
+  border-color: #007bff;
+}
+
+.connect-btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.connect-btn.connect {
+  background: linear-gradient(135deg, #28a745, #20c997);
+  color: white;
+}
+
+.connect-btn.disconnect {
+  background: linear-gradient(135deg, #dc3545, #c82333);
+  color: white;
+}
+
+.connect-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.connect-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.media-controls {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.media-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.media-btn.enabled {
+  background: linear-gradient(135deg, #007bff, #0056b3);
+  color: white;
+}
+
+.media-btn.disabled {
+  background: linear-gradient(135deg, #6c757d, #5a6268);
+  color: white;
+}
+
+/* 비디오 섹션 */
+.video-section {
+  margin-bottom: 30px;
+}
+
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.video-container {
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.video-header {
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 10px 15px;
+  text-align: center;
+}
+
+.video-element {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  display: block;
+}
+
+.video-container.local .video-header {
+  background: linear-gradient(135deg, #007bff, #0056b3);
+}
+
+/* 로그 섹션 */
+.logs-section {
+  margin-bottom: 20px;
+}
+
+.logs-card {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.logs-container {
+  max-height: 300px;
+  overflow-y: auto;
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 15px;
+}
+
+.log-entry {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 8px;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+}
+
+.log-entry.info {
+  background: rgba(23, 162, 184, 0.1);
+  color: #0c5460;
+}
+
+.log-entry.success {
+  background: rgba(40, 167, 69, 0.1);
+  color: #155724;
+}
+
+.log-entry.warning {
+  background: rgba(255, 193, 7, 0.1);
+  color: #856404;
+}
+
+.log-entry.error {
+  background: rgba(220, 53, 69, 0.1);
+  color: #721c24;
+}
+
+.log-time {
+  font-weight: bold;
+  min-width: 80px;
+}
+
+.clear-logs-btn {
+  padding: 8px 16px;
+  background: #6c757d;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.clear-logs-btn:hover {
+  background: #5a6268;
+}
+
+/* 반응형 디자인 */
+@media (max-width: 768px) {
+  .control-group {
+    flex-direction: column;
+  }
+  
+  .room-input {
+    min-width: auto;
+  }
+  
+  .video-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .media-controls {
+    justify-content: stretch;
+  }
+  
+  .media-btn {
+    flex: 1;
+  }
+}
+</style>

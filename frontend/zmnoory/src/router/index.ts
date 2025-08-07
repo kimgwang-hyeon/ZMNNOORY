@@ -80,6 +80,11 @@ const router = createRouter({
       // URL의 :id 값을 컴포넌트의 props로 전달합니다.
       props: true
     },
+    {
+      path: '/webrtc-test',
+      name: 'WebRTCTest',
+      component: () => import('@/views/webrtc-test/WebRTCTestView.vue')
+    },
   ]
 })
 
