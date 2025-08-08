@@ -1,6 +1,6 @@
 <template>
   <div class="webrtc-test-container">
-    <h1 class="title">🎥 WebRTC 테스트 환경</h1>
+    <h1 class="title">🎥 WebRTC 테스트 환경 (webrtc-test 시스템)</h1>
     
     <!-- 연결 상태 -->
     <div class="status-section">
@@ -121,14 +121,15 @@ export default {
       videoEnabled: true,
       logs: [],
       
-      // LiveKit 설정 (Vercel 프록시 사용)
+      // LiveKit 설정 (배포된 webrtc-test 시스템 연결)
       wsUrl: 'wss://zmnoory.vercel.app/webrtc/livekit',
       liveKitApiKey: 'devkey',
-      liveKitApiSecret: 'webrtc-dev-secret'
+      liveKitApiSecret: 'webrtc-dev-secret',
       
-      // 다른 가능한 키 조합들 (테스트용)
-      // liveKitApiKey: 'APIKey',
-      // liveKitApiSecret: 'APISecret'
+      // 배포된 시스템 정보
+      deployedSystemName: 'webrtc-test',
+      namespace: 'webrtc-system',
+      livekitPort: 7880
     }
   },
   computed: {
@@ -151,24 +152,34 @@ export default {
       this.isConnecting = true
       this.connectionStatus = '🔄 연결 중...'
       this.addLog('info', `방 "${this.roomName}"에 연결을 시도합니다...`)
+      this.addLog('info', `배포된 시스템: ${this.deployedSystemName} (네임스페이스: ${this.namespace})`)
+      this.addLog('info', `LiveKit 포트: ${this.livekitPort}`)
       
       try {
         // JWT 토큰 생성
         const token = await this.generateJWTToken()
         this.addLog('info', 'JWT 토큰이 생성되었습니다.')
         this.addLog('info', `연결 URL: ${this.wsUrl}`)
+        this.addLog('info', `사용된 API 키: ${this.liveKitApiKey}`)
         console.log('Generated JWT Token:', token)
         
         // 임시: 간단한 토큰으로 테스트
         // const simpleToken = await this.generateSimpleToken()
         // console.log('Simple JWT Token:', simpleToken)
         
-        // LiveKit Room 생성
-        this.room = new Room()
+        // LiveKit Room 생성 (배포된 시스템에 맞는 설정)
+        this.room = new Room({
+          adaptiveStream: true,
+          dynacast: true,
+          publishDefaults: {
+            simulcast: true,
+          }
+        })
         this.setupRoomEvents()
         
         // 연결 시도
         this.addLog('info', `WebSocket 연결 시도: ${this.wsUrl}`)
+        this.addLog('info', '배포된 webrtc-test 시스템의 LiveKit 서버에 연결 중...')
         await this.room.connect(this.wsUrl, token)
         
         this.isConnected = true
@@ -181,10 +192,24 @@ export default {
         
       } catch (error) {
         this.addLog('error', `연결 실패: ${error.message}`)
+        this.addLog('error', `배포된 시스템 (${this.deployedSystemName})에 연결할 수 없습니다.`)
         console.error('연결 오류 상세:', error)
+        
         if (error.code) {
           this.addLog('error', `오류 코드: ${error.code}`)
         }
+        
+        // 일반적인 오류 원인 안내
+        if (error.message.includes('WebSocket')) {
+          this.addLog('warning', '웹소켓 연결 실패: Ingress WebSocket 설정을 확인하세요.')
+        }
+        if (error.message.includes('token') || error.message.includes('auth')) {
+          this.addLog('warning', 'JWT 토큰 인증 실패: API 키/시크릿을 확인하세요.')
+        }
+        if (error.message.includes('timeout')) {
+          this.addLog('warning', '연결 시간 초과: LiveKit 서버 상태를 확인하세요.')
+        }
+        
         this.connectionStatus = '🔴 연결 실패'
       } finally {
         this.isConnecting = false
