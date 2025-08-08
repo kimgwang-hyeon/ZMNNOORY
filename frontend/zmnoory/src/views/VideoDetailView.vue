@@ -2,7 +2,7 @@
   <AppHeader></AppHeader>
   <div v-if="video" class="video-wrapper">
     <div class="main-content">
-      <iframe :src="video.videoUrl"></iframe>
+      <video :src="video.videoUrl"></video>
       <span class="video-title">{{ video.title }}</span>
       <span class="video-desc">{{ video.description }}</span>
       <hr style="width: 770px; height: 1px; margin: 20px 0;">
@@ -82,7 +82,7 @@
     flex-direction: column;
   }
 
-  .main-content iframe {
+  .main-content video {
     width: 770px;
     height: 430px;
   }
