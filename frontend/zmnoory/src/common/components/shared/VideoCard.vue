@@ -43,12 +43,14 @@
     justify-content: center;
     align-items: center;
     filter: drop-shadow(0 5px 30px rgba(0, 0, 0, 0.25));
+    overflow: hidden;
   }
 
   .video-card img {
     height: 100%;
     width: auto;
-    overflow: hidden;
+    object-fit: cover;
+    display: block;
   }
 
   .profile {

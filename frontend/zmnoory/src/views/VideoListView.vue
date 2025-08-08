@@ -3,7 +3,7 @@
     <AppHeader />
     <div class="videos-page">
         <main class="container">
-            <SimpleSearch @search="onSearch"></SimpleSearch>
+            <SimpleSearch style="margin-bottom: 58px;" @search="onSearch"></SimpleSearch>
             
             <section class="grid">
                 <RouterLink
