@@ -1,6 +1,6 @@
 <!-- [FILEPATH] src/common/components/shared/VideoCard.vue -->
 <template>
-  <div class="video-wrapper">
+  <div class="video-card-wrapper">
     <div class="video-card">
       <img :src="video.thumbnailUrl" alt="video thumbnail">
     </div>
@@ -26,7 +26,7 @@
 </script>
 
 <style scoped>
-  .video-wrapper {
+  .video-card-wrapper {
     width: 392px;
     height: 293px;
     display: flex;
