@@ -55,9 +55,13 @@ const videoStore = useVideoStore();
 // ✨ [다시 추가] 아코디언 UI를 위한 ref 변수들
 const isVideosExpanded = ref(false);
 const isCouponsExpanded = ref(false);
+const userProfileIsEditing = ref(false);
+
+
 
 // 페이지가 로드될 때 데이터 요청
-onMounted(() => {
+onMounted(async () => {
+  await accountStore.checkAuthStatus(undefined, false);
   videoStore.getMyVideos();
 });
 
