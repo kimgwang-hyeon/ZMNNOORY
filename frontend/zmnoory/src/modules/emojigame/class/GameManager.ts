@@ -1,12 +1,14 @@
 // [FILEPATH] src/modules/emojigame/class/GameManager.ts
-import type { GameData, ObjectInfo, State_Current } from "@/modules/emojigame/types/types";
+import type { GameData, ObjectInfo, State_Current, Type_FormatTime } from "@/modules/emojigame/types/types";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
 import type { SceneManager } from "./SceneManager";
+import { GameUtils } from "./GameUtils";
+import type { Ref } from "vue";
 
 //게임 규칙 관리
 export class GameManager{
 
-    _gameData:GameData
+    private _sceneManager: SceneManager
 
     //지면 오브젝트
     _land_obj : Mesh
@@ -25,17 +27,67 @@ export class GameManager{
      * 이모지 게임의 벽이 몇번 반복되는지 
      */
     repeatCount: number = 0
+    /**
+     * 게임이 끝났는지 여부 (승리한 케이스)
+     * @type {boolean}
+     */
     gameOver : boolean  = false;
+    /**
+     * 게임이 끝났는지 여부 (시간 초과로 인한 패배 케이스)
+     * @type {boolean}
+     */
     timeOver : boolean = false;
+    /**
+     * 게임이 끝났는지 여부 (게임이 끝났을 때, 화면에 표시되는 메시지 출력 여부)
+     * @type {boolean}
+     */
     finishCheck  : boolean = false;
 
-    constructor(gameData:GameData, land_obj:Mesh, list_States:State_Current[]){
-        this._gameData = gameData;
+    /**
+     * 게임 오버 시간
+     */
+    overTime = 90
+
+    overtick = 0
+    overId = 0
+    overTickFrame = 120
+
+    gameStart = false
+
+    callbackGameOver: (() => void) | null = null;
+    callbackTimeOver: (() => void) | null = null;   
+
+    typeTime! :Type_FormatTime
+    ref_timeOver: Ref<boolean>
+    
+    gameData: GameData = {
+        mapRepeat: 3,
+        knockBackDuration: 40,
+        detectTick: 40,
+    }
+
+    constructor(land_obj:Mesh, list_States:State_Current[], sceneManager: SceneManager, ref_timeOver: Ref<boolean>){
         this._land_obj = land_obj;
         this._list_States = list_States
         this.state_current = this._list_States[0];
+        this._sceneManager = sceneManager;
+        this.ref_timeOver = ref_timeOver;
     }
 
+    
+    update(){
+        if(this.checkgameOver(this._sceneManager)){
+            this.callbackGameOver?.();
+        }
+
+        if(GameManager.checkTimeOver(this.overTime, this.ref_timeOver.value)){
+            this.callbackTimeOver?.();
+        }
+    }
+    
+    static checkTimeOver(overTime:number, timeOver:boolean) : boolean{
+        return GameUtils.remainTime(overTime) <= 1 && !timeOver;
+    }
 
     //현재 맞춰야 할 이모지 상태를 갱신합니다.
     changeCurrentState(){
@@ -91,6 +143,7 @@ export class GameManager{
     }    
          
     
+
 
 
 
