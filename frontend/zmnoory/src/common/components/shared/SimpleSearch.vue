@@ -84,7 +84,7 @@
   }
 
   .filter-item {
-    height: 74px;
+    height: 73px;
     display: flex;
     flex-direction: column;
     justify-content: center;
