@@ -4,8 +4,37 @@
     <AppHeader />
     <div class="mypage-container">
       <aside class="decorative-sidebar">
+        
         <div class="profile-image-wrapper">
           <img src="@/assets/test_profile.png" alt="프로필 이미지" class="profile-picture" />
+
+          <!-- 숨김 파일 입력 -->
+          <input
+            ref="photoInput"
+            type="file"
+            accept="image/*"
+            class="photo-input"
+          />
+
+          <!-- 프로필 사진 변경 pill 버튼 -->
+          <button
+            type="button"
+            class="change-photo-btn"
+            @click="photoInput?.click()"
+            aria-label="프로필 사진 변경"
+          >
+            <svg class="icon-pencil" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>프로필 사진 변경</span>
+          </button>
+
+
+
+
         </div>
         <img src="@/assets/profile_background.jpg" alt="장식 이미지" class="sidebar-image" />
       </aside>
@@ -55,7 +84,8 @@ const videoStore = useVideoStore();
 // ✨ [다시 추가] 아코디언 UI를 위한 ref 변수들
 const isVideosExpanded = ref(false);
 const isCouponsExpanded = ref(false);
-const userProfileIsEditing = ref(false);
+const photoInput = ref<HTMLInputElement | null>(null);
+
 
 
 
@@ -102,17 +132,80 @@ watch([userInfo, videoCount], (values) => {
   object-fit: cover;
 }
 .profile-image-wrapper {
+  /* 버튼/아바타용 변수는 여기서 정의(스코프 문제 방지) */
+  --avatar-size: 158px;
+  --pill-w: 141px;
+  --pill-h: 29px;
+  --pill-gap: 10px;
+
   position: absolute;
-  top: 23px; /* (164px - 141px) */
+  top: 23px;
   left: 50%;
   transform: translateX(-50%);
+
+  width: var(--avatar-size);
+  height: var(--avatar-size);      /* 버튼 위치 계산 기준 */
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  z-index: 1;                      /* 배경 이미지 위 */
 }
+
 .profile-picture {
-  width: 158px;
-  height: 158px;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
   border-radius: 50%;
   object-fit: cover;
+  display: block;
 }
+
+/* 파일 입력 숨김 */
+.photo-input { display: none; }
+
+/* 피그마 141x29 pill 버튼: 아바타 바로 아래 정렬 */
+.change-photo-btn {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + var(--pill-gap));   /* 아바타 높이 + 간격 */
+  transform: translateX(-50%);
+
+  width: var(--pill-w);
+  height: var(--pill-h);
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  background: #2E2E2E;
+  color: #fff;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+
+  font-family: 'Inter', sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 18px;
+
+  /* 세로로 뒤집히는 현상 방지 */
+  white-space: nowrap;
+  writing-mode: horizontal-tb;
+
+  box-shadow: 0 0 0 1px rgba(0,0,0,.06) inset;
+  z-index: 2;
+}
+.change-photo-btn span { writing-mode: horizontal-tb; }
+.change-photo-btn .icon-pencil {
+  width: 16px;
+  height: 16px;
+  transform: rotate(-45deg);
+  color: #fff;
+  flex: 0 0 auto;
+}
+
+
 .main-content {
   flex-grow: 1;
 }
