@@ -72,6 +72,7 @@ const emit = defineEmits<{
         thumbnailUrl: base64Thumbnail,
         title: title.value,
         description: description.value,
+        isPublic: true,
       }
 
       await participationStore.gameEnd(payload)
