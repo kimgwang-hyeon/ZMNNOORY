@@ -103,9 +103,9 @@
 <script>
 import { 
   Room, 
-  RoomEvent, 
-  createLocalTracks
+  RoomEvent
 } from 'livekit-client'
+import { SignJWT } from 'jose'
 
 export default {
   name: 'WebRTCTestView',
@@ -168,11 +168,13 @@ export default {
         this.setupRoomEvents()
         
         // 연결 시도
+        this.addLog('info', `WebSocket 연결 시도: ${this.wsUrl}`)
         await this.room.connect(this.wsUrl, token)
         
         this.isConnected = true
         this.connectionStatus = '🟢 연결됨'
         this.addLog('success', '방에 성공적으로 연결되었습니다!')
+        this.addLog('info', `연결된 서버: ${this.room.engine.connectedServerAddr || 'Unknown'}`)
         
         // 로컬 미디어 스트림 시작
         await this.startLocalMedia()
@@ -249,10 +251,10 @@ export default {
         
         // 로컬 비디오 표시
         if (this.videoEnabled && this.$refs.localVideo) {
-          // 카메라 트랙 가져오기
-          const videoPublication = this.room.localParticipant.getTrackPublication('camera')
-          if (videoPublication && videoPublication.track) {
-            videoPublication.track.attach(this.$refs.localVideo)
+          const publications = Array.from(this.room.localParticipant.videoTracks.values())
+          const firstVideoPub = publications[0]
+          if (firstVideoPub && firstVideoPub.track) {
+            firstVideoPub.track.attach(this.$refs.localVideo)
           }
         }
         
@@ -283,12 +285,9 @@ export default {
     },
     
     async generateJWTToken() {
+      const key = new TextEncoder().encode(this.liveKitApiSecret)
       const now = Math.floor(Date.now() / 1000)
       const payload = {
-        iss: this.liveKitApiKey,
-        sub: `user-${Date.now()}`,
-        iat: now,
-        exp: now + 3600, // 1시간
         room: this.roomName,
         video: {
           room: this.roomName,
@@ -298,47 +297,14 @@ export default {
           canUpdateOwnMetadata: true
         }
       }
-      
-      // JWT 헤더
-      const header = {
-        alg: 'HS256',
-        typ: 'JWT'
-      }
-      
-      // Base64 인코딩
-      const encodedHeader = this.base64urlEncode(JSON.stringify(header))
-      const encodedPayload = this.base64urlEncode(JSON.stringify(payload))
-      
-      // 서명 생성
-      const signature = await this.createSignature(`${encodedHeader}.${encodedPayload}`, this.liveKitApiSecret)
-      
-      return `${encodedHeader}.${encodedPayload}.${signature}`
-    },
-    
-    base64urlEncode(str) {
-      return btoa(str)
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=/g, '')
-    },
-    
-    async createSignature(data, secret) {
-      const encoder = new TextEncoder()
-      const keyData = encoder.encode(secret)
-      const messageData = encoder.encode(data)
-      
-      const cryptoKey = await crypto.subtle.importKey(
-        'raw',
-        keyData,
-        { name: 'HMAC', hash: 'SHA-256' },
-        false,
-        ['sign']
-      )
-      
-      const signature = await crypto.subtle.sign('HMAC', cryptoKey, messageData)
-      const signatureArray = new Uint8Array(signature)
-      
-      return this.base64urlEncode(String.fromCharCode(...signatureArray))
+      const jwt = await new SignJWT(payload)
+        .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+        .setIssuer(this.liveKitApiKey)
+        .setSubject(`user-${Date.now()}`)
+        .setIssuedAt(now)
+        .setExpirationTime(now + 3600)
+        .sign(key)
+      return jwt
     },
     
     addLog(type, message) {
