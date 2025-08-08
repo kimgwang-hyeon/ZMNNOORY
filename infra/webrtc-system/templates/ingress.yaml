@@ -6,6 +6,7 @@ metadata:
   labels:
     {{- include "webrtc-system.labels" . | nindent 4 }}
   annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
     # URL rewrite: /webrtc/livekit/* -> /*
     nginx.ingress.kubernetes.io/rewrite-target: /$2
     # 정규식 경로 사용

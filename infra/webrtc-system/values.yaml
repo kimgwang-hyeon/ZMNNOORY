@@ -160,7 +160,11 @@ ingress:
     nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
   hosts:
     - host: "ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
-  tls: []
+    - host: "zmnnoory.r-e.kr"
+  tls:
+    - hosts:
+        - "zmnnoory.r-e.kr"
+      secretName: "webrtc-tls"
 
 # Autoscaling (MicroK8s에서는 비활성화)
 autoscaling:
