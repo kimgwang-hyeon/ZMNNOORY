@@ -30,7 +30,7 @@ export const useVideoStore = defineStore('video', () => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = await axios.get(`${connect_url}/api/videos/public`)
-      console.log('전체 영상 목록 get')
+      console.log('전체 영상 목록 get', res.data.body.data)
       video_list.value = res.data.body.data
     } catch (err) {
       console.log(err)
