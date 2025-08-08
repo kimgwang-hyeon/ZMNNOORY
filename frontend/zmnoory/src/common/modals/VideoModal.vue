@@ -80,15 +80,15 @@ const emit = defineEmits<{
       const videoId = participationStore.rewardResponse?.videoId
       console.log(participationStore.rewardResponse)
 
+      emit('refresh')
+      emit('close')
 
-      await videoStore.uploadImages({
+      videoStore.uploadImages({
         videoId : videoId!,
         images : props.imageCrops
       }
      )
       emit("emit_uploadfinish", true);
-      emit('refresh')
-      emit('close')
     }
 
     reader.readAsDataURL(thumbnailUrl.value)  // File → base64 문자열로 변환

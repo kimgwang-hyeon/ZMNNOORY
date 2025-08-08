@@ -1,7 +1,6 @@
 import {
   BoxGeometry,
   BufferGeometry,
-  Camera,
   CircleGeometry,
   CylinderGeometry,
   DirectionalLight,
@@ -10,23 +9,23 @@ import {
   MathUtils,
   Mesh,
   MeshStandardMaterial,
+  PerspectiveCamera,
+  Scene,
   Texture,
   TextureLoader,
   Vector2,
-  WebGLRenderer,
-  type Scene
-} from "three"
+  WebGLRenderer} from "three"
 
 
 import { EmojiManager } from "./EmojiManager"
 import { GameUtils } from "./GameUtils"
 import { EffectComposer, RenderPass, UnrealBloomPass } from "three/examples/jsm/Addons.js"
-import type { ObjectInfo } from "@/modules/emojigame/types/types"
+import type { EmojiState, ObjectInfo, State_Current } from "@/modules/emojigame/types/types"
 
 export class SceneManager {
-  _scene: Scene
+  scene: Scene
   renderer: WebGLRenderer
-  camera: Camera
+  camera: PerspectiveCamera
   composer: EffectComposer
 
   scenewidth: number
@@ -70,91 +69,42 @@ export class SceneManager {
   mat_finishline!: MeshStandardMaterial
   mat_road!: MeshStandardMaterial
 
-  constructor(scene: Scene, camera: Camera, renderer: WebGLRenderer, wallCount: number, width: number, height: number) {
-    this._scene = scene
-    this.camera = camera
-    this.renderer = renderer
+  constructor(canvas : HTMLCanvasElement, wallCount: number, width: number, height: number) {
+        //카메라 셋팅
+    this.camera = new PerspectiveCamera(60, width / height, 0.1, 1000)
+    this.scene = new Scene()
+    this.renderer = new WebGLRenderer({ canvas, alpha: true }) // alpha: true → 배경 투명
     this.scenewidth = width
     this.sceneheight = height
     this.wallCount = wallCount
+    this.renderer.shadowMap.enabled = true
 
-    this.composer = new EffectComposer(renderer)
+    this.composer = new EffectComposer(this.renderer)
     this.initializeObject()
   }
 
+  update(){
+    this.renderer.render(this.scene, this.camera)
+  }
+
+  stop(){
+    this.dispose()
+    this.composer.dispose()
+    this.renderer.dispose()
+  }
+
   initializeObject() {
-    const renderPass = new RenderPass(this._scene, this.camera)
+    const renderPass = new RenderPass(this.scene, this.camera)
     this.composer.addPass(renderPass)
     const bloomPass = new UnrealBloomPass(new Vector2(this.scenewidth, this.sceneheight), 1.5, 0.4, 0.85)
     this.composer.addPass(bloomPass)
     
     // Load Textures
-    this.tex_emoji = new TextureLoader().load('/textures/tex_emoji.png')
-    this.tex_wood = new TextureLoader().load('/textures/tex_wood.jpg')
-    this.tex_road = new TextureLoader().load('/textures/tex_road.png')
-    this.tex_normal_road = new TextureLoader().load('/textures/tex_normal_road.png')
-    this.tex_finishline = new TextureLoader().load('/textures/tex_finishline.jpg')
-    this.tex_wall = new TextureLoader().load('/textures/tex_wall.png')
-    this.tex_normal_wall = new TextureLoader().load('/textures/tex_normal_wall.png')
-
-    // Create Geometries
-    this.geo_land = new BoxGeometry(6, 0.1, 40)
-    this.geo_agent = new CylinderGeometry(1.5, 1.5, 1, 32)
-    this.geo_wall = new BoxGeometry(6, 10, 2)
-    this.geo_emojiFace = new CircleGeometry(1, 32)
-    this.geo_finishline = new BoxGeometry(10, 0.1, 2)
-    this.geo_finishland = new BoxGeometry(10, 0.2, 20)
-
-    // Create Materials
-    this.mat_wall = new MeshStandardMaterial({ map: this.tex_wall, normalMap: this.tex_normal_wall, roughness: 1.0 })
-    this.mat_agent = new MeshStandardMaterial({ map: this.tex_emoji })
-
-    const baseEmojiMat = new MeshStandardMaterial({ map: EmojiManager.list_tex_emoji[0], transparent: true })
-    this.mat_emoji_list.push(baseEmojiMat)
-    for (let i = 1; i < this.wallCount; ++i) {
-      this.mat_emoji_list.push(baseEmojiMat.clone())
-    }
-
-    this.mat_wood = new MeshStandardMaterial({ map: this.tex_wood })
-    this.mat_finishline = new MeshStandardMaterial({ map: this.tex_finishline })
-    this.mat_road = new MeshStandardMaterial({ map: this.tex_road, normalMap: this.tex_normal_road })
-
-    // Create Meshes
-    this.obj_agent = new Mesh(this.geo_agent, this.mat_agent)
-    const poss = this.obj_agent.position.clone()
-    poss.y = 10
-    this.obj_agent.lookAt(poss)
-
-    this.obj_land = new Mesh(this.geo_land, this.mat_road)
-
-    this.list_obj_wall.push(new Mesh(this.geo_wall, this.mat_wall))
-    this.list_obj_emojiface.push(new Mesh(this.geo_emojiFace, this.mat_emoji_list[0]))
-
-    for (let i = 1; i < this.wallCount; ++i) {
-      this.list_obj_wall.push(this.list_obj_wall[0].clone())
-      const emojiFace = this.list_obj_emojiface[0].clone()
-      emojiFace.material = this.mat_emoji_list[i]
-      this.list_obj_emojiface.push(emojiFace)
-    }
-
-    for (let i = 0; i < this.wallCount; ++i) {
-      const group_wall = new Group()
-      group_wall.add(this.list_obj_wall[i])
-      group_wall.add(this.list_obj_emojiface[i])
-      this.list_obj_group_wall.push(group_wall)
-    }
-
-    this.obj_finishline = new Mesh(this.geo_finishline, this.mat_finishline)
-    this.obj_finishland = new Mesh(this.geo_finishland, this.mat_wood)
-  
-    this.group_finish = new Group()
-    this.group_finish.add(this.obj_finishland)
-    this.group_finish.add(this.obj_finishline)
-
-    this.obj_agent.material as MeshStandardMaterial[];
-    this.obj_agent.geometry.dispose();
-    this
-
+    this.initializeTextures();
+    this.initializeGeometries();
+    this.initializeMaterials();
+    this.initializeObjects();
+    this.initializeGroup();
 
     for (let i = 0; i < this.wallCount; ++i) {
       this.list_obj_wallinfo.push({
@@ -169,6 +119,76 @@ export class SceneManager {
     this.initializeSceneAdd()
     this.initializeSceneObjectPosition()
     this.initializeLight()
+  }
+
+  private initializeTextures(){
+    this.tex_emoji = new TextureLoader().load('/textures/tex_emoji.png')
+    this.tex_wood = new TextureLoader().load('/textures/tex_wood.jpg')
+    this.tex_road = new TextureLoader().load('/textures/tex_road.png')
+    this.tex_normal_road = new TextureLoader().load('/textures/tex_normal_road.png')
+    this.tex_finishline = new TextureLoader().load('/textures/tex_finishline.jpg')
+    this.tex_wall = new TextureLoader().load('/textures/tex_wall.png')
+    this.tex_normal_wall = new TextureLoader().load('/textures/tex_normal_wall.png')
+  }
+
+  private initializeGeometries() {
+    this.geo_land = new BoxGeometry(6, 0.1, 40)
+    this.geo_agent = new CylinderGeometry(1.5, 1.5, 1, 32)
+    this.geo_wall = new BoxGeometry(6, 10, 2)
+    this.geo_emojiFace = new CircleGeometry(1, 32)
+    this.geo_finishline = new BoxGeometry(10, 0.1, 2)
+    this.geo_finishland = new BoxGeometry(10, 0.2, 20)
+  }
+
+  private initializeMaterials() {
+// Create Materials
+    this.mat_wall = new MeshStandardMaterial({ map: this.tex_wall, normalMap: this.tex_normal_wall, roughness: 1.0 })
+    this.mat_agent = new MeshStandardMaterial({ map: this.tex_emoji })
+    const baseEmojiMat = new MeshStandardMaterial({ map: EmojiManager.list_tex_emoji[0], transparent: true })
+    this.mat_emoji_list.push(baseEmojiMat)
+    for (let i = 1; i < this.wallCount; ++i) {
+      this.mat_emoji_list.push(baseEmojiMat.clone())
+    }
+
+    this.mat_wood = new MeshStandardMaterial({ map: this.tex_wood })
+    this.mat_finishline = new MeshStandardMaterial({ map: this.tex_finishline })
+    this.mat_road = new MeshStandardMaterial({ map: this.tex_road, normalMap: this.tex_normal_road })
+  }
+
+  private initializeObjects(){
+    // Create Meshes
+    this.obj_agent = new Mesh(this.geo_agent, this.mat_agent)
+    const poss = this.obj_agent.position.clone()
+    poss.y = 10
+    this.obj_agent.lookAt(poss)
+
+    this.obj_land = new Mesh(this.geo_land, this.mat_road)
+    this.list_obj_wall.push(new Mesh(this.geo_wall, this.mat_wall))
+    this.list_obj_emojiface.push(new Mesh(this.geo_emojiFace, this.mat_emoji_list[0]))
+
+    for (let i = 1; i < this.wallCount; ++i) {
+      this.list_obj_wall.push(this.list_obj_wall[0].clone())
+      const emojiFace = this.list_obj_emojiface[0].clone()
+      emojiFace.material = this.mat_emoji_list[i]
+      this.list_obj_emojiface.push(emojiFace)
+    }
+
+    this.obj_finishline = new Mesh(this.geo_finishline, this.mat_finishline)
+    this.obj_finishland = new Mesh(this.geo_finishland, this.mat_wood)
+  }
+
+  private initializeGroup(){
+    for (let i = 0; i < this.wallCount; ++i) {
+      const group_wall = new Group()
+      group_wall.add(this.list_obj_wall[i])
+      group_wall.add(this.list_obj_emojiface[i])
+      this.list_obj_group_wall.push(group_wall)
+    }
+  
+    this.group_finish = new Group()
+    this.group_finish.add(this.obj_finishland)
+    this.group_finish.add(this.obj_finishline)
+
   }
 
   initializeSceneObjectPosition() {
@@ -192,20 +212,35 @@ export class SceneManager {
     this.group_finish.position.z = 100
   }
 
-  initializeSceneAdd() {
-    this._scene.add(this.obj_agent)
-    this._scene.add(this.obj_land)
-    this._scene.add(this.group_finish)
+  private initializeSceneAdd() {
+    this.scene.add(this.obj_agent)
+    this.scene.add(this.obj_land)
+    this.scene.add(this.group_finish)
     for (let i = 0; i < this.wallCount; ++i) {
-      this._scene.add(this.list_obj_group_wall[i])
+      this.scene.add(this.list_obj_group_wall[i])
     }
   }
 
   initializeLight() {
     const dlight = new DirectionalLight(0xffffff, 4)
     dlight.position.set(0, 10, 10)
-    this._scene.add(dlight)
+    this.scene.add(dlight)
   }
+
+
+  makeEmojiStateCurrentList(list_obj_emoji_state :EmojiState[]) : State_Current[]{
+      const list_States :State_Current[] = [];
+      for(let i=0; i<this.wallCount; ++i){
+      list_States.push({
+        current_group : this.list_obj_group_wall[i] ,
+        current_info : this.list_obj_wallinfo[i],
+        current_state_emoji: list_obj_emoji_state[i],
+        current_wall:this.list_obj_wall[i]
+      })
+    }
+      return list_States!
+  }
+  
 
   dispose() {
     const disposeMesh = (mesh: Mesh) => {
@@ -215,7 +250,7 @@ export class SceneManager {
       } else {
         mesh.material?.dispose()
       }
-      this._scene.remove(mesh)
+      this.scene.remove(mesh)
     }
 
     const disposeTexture = (tex?: Texture) => tex?.dispose()
@@ -229,8 +264,8 @@ export class SceneManager {
 
     this.list_obj_wall.forEach(disposeMesh)
     this.list_obj_emojiface.forEach(disposeMesh)
-    this.list_obj_group_wall.forEach(group => this._scene.remove(group))
-    this._scene.remove(this.group_finish)
+    this.list_obj_group_wall.forEach(group => this.scene.remove(group))
+    this.scene.remove(this.group_finish)
 
     disposeTexture(this.tex_emoji)
     disposeTexture(this.tex_wood)

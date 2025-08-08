@@ -32,6 +32,7 @@ export class GameUtils{
         return this._deltaTime
     }
 
+
     static changeTexture(obj : Mesh, tex : Texture){
         //console.log("change! tex! " + obj.name)
         const material  = obj.material as MeshStandardMaterial
