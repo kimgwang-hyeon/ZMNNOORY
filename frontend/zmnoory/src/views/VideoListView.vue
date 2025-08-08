@@ -83,6 +83,9 @@
         margin: 0 auto;
         padding: 30px 40px 80px;
         box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
     }
 
     .grid {
