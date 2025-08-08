@@ -7,6 +7,8 @@ metadata:
     {{- include "webrtc-system.labels" . | nindent 4 }}
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
+    # (임시) HTTP-01 검증 동안 HTTP->HTTPS 리다이렉트 비활성화
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
     # WebSocket 지원을 위한 확장된 타임아웃
     nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
