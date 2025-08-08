@@ -48,6 +48,7 @@
   .video-card img {
     height: 100%;
     width: auto;
+    overflow: hidden;
   }
 
   .profile {

@@ -94,6 +94,7 @@
         gap: 36px 32px;
         justify-items: center;
         margin-bottom: 60px;
+        align-self: stretch;
     }
 
     /* 반응형 브레이크포인트 */

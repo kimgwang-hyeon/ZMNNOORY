@@ -135,6 +135,11 @@
     flex-direction: row;
     margin-top: 62px;
   }
+  
+  .main img {
+    width: 780px;
+    height: 560px;
+  }
 
   .main-text {
     width: 290px;

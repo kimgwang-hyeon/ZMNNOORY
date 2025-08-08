@@ -42,6 +42,7 @@
   import { useCommentStore } from '@/store/Comments';
   import { useVideoStore } from '@/store/Videos';
   import CommentCard from '@/common/components/shared/CommentCard.vue';
+  import VideoCard from '@/common/components/shared/VideoCard.vue';
 
   const commentStore = useCommentStore()
   const videoStore = useVideoStore()
