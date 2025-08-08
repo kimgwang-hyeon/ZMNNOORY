@@ -123,6 +123,8 @@ export default {
       
       // LiveKit 설정 (배포된 webrtc-test 시스템 연결)
       wsUrl: 'wss://zmnoory.vercel.app/webrtc/livekit',
+      // 임시 테스트: 직접 EC2 연결 (Mixed Content 경고 발생 가능)
+      directWsUrl: 'ws://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com:30880',
       liveKitApiKey: 'devkey',
       liveKitApiSecret: 'webrtc-dev-secret',
       
@@ -177,10 +179,17 @@ export default {
         })
         this.setupRoomEvents()
         
-        // 연결 시도
+        // 연결 시도 (Vercel 프록시 경로)
         this.addLog('info', `WebSocket 연결 시도: ${this.wsUrl}`)
         this.addLog('info', '배포된 webrtc-test 시스템의 LiveKit 서버에 연결 중...')
-        await this.room.connect(this.wsUrl, token)
+        
+        try {
+          await this.room.connect(this.wsUrl, token)
+        } catch (proxyError) {
+          this.addLog('warning', 'Vercel 프록시 연결 실패, 직접 연결 시도...')
+          this.addLog('info', `직접 연결 시도: ${this.directWsUrl}`)
+          await this.room.connect(this.directWsUrl, token)
+        }
         
         this.isConnected = true
         this.connectionStatus = '🟢 연결됨'

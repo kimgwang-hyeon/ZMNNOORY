@@ -18,11 +18,6 @@ data:
     development: true
     log_level: debug
     
-    # WebSocket 연결 설정
-    signal_relay:
-      retry_delay: 3s
-      max_retries: 5
-    
     # Redis connection (for session management)
     {{- if .Values.redis.enabled }}
     redis:

@@ -8,22 +8,24 @@ metadata:
   annotations:
     # URL rewrite: /webrtc/livekit/* -> /*
     nginx.ingress.kubernetes.io/rewrite-target: /$2
+    # 정규식 경로 사용
+    nginx.ingress.kubernetes.io/use-regex: "true"
     # WebSocket 지원을 위한 확장된 타임아웃
     nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
-    # WebSocket 업그레이드 설정
-    nginx.ingress.kubernetes.io/proxy-set-headers: |
-      Upgrade $http_upgrade
-      Connection $connection_upgrade
-      Host $host
-      X-Real-IP $remote_addr
-      X-Forwarded-For $proxy_add_x_forwarded_for
-      X-Forwarded-Proto $scheme
-    # 추가 WebSocket 설정
+    # WebSocket 업그레이드 및 헤더 설정 (location 블록에 주입)
     nginx.ingress.kubernetes.io/configuration-snippet: |
       proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection "upgrade";
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
       proxy_cache_bypass $http_upgrade;
+      proxy_read_timeout 3600s;
+      proxy_send_timeout 3600s;
       proxy_buffering off;
 spec:
   ingressClassName: {{ .Values.ingress.className }}
