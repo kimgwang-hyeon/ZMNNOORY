@@ -21,12 +21,12 @@
     </div>
     <div class="side-content">
       <RouterLink
-        v-for="video in dummyVideoList"
-        :key="video.id"
-        :to="{ name: 'VideoDetail', params: { id: video.id } }"
+        v-for="sidevideo in dummyVideoList"
+        :key="sidevideo.id"
+        :to="{ name: 'VideoDetail', params: { id: sidevideo.id } }"
         style="text-decoration: none;"
       >
-        <VideoCard :video="video" />
+        <VideoCard :video="sidevideo" />
       </RouterLink>
     </div>
   </div>
@@ -74,11 +74,15 @@
 <style scoped>
   .video-wrapper {
     display: flex;
-    padding: 40px;
     gap: 60px;
+    padding: 40px 24px;     /* 좌우 패딩 */
+    max-width: 1280px;      /* 전체 컨텐츠 최대 폭 */
+    margin: 0 auto;         /* 화면 가운데 */
+    box-sizing: border-box;
   }
 
   .main-content {
+    flex: 0 0 770px;
     display: flex;
     flex-direction: column;
   }
@@ -158,8 +162,10 @@
   }
 
   .side-content {
+    flex: 0 0 392px;        /* 카드 폭에 맞춰 고정 */
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 16px;
   }
 </style>
