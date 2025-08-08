@@ -1,0 +1,63 @@
+{{- if .Values.ingress.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "webrtc-system.fullname" . }}-ingress
+  labels:
+    {{- include "webrtc-system.labels" . | nindent 4 }}
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    # WebSocket 지원을 위한 확장된 타임아웃
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-next-upstream-timeout: "0"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    # WebSocket 업그레이드를 위한 완전한 설정
+    nginx.ingress.kubernetes.io/server-snippet: |
+      location /webrtc/livekit {
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+        proxy_buffering off;
+      }
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    {{- range .Values.ingress.tls }}
+    - hosts:
+        {{- range .hosts }}
+        - {{ . | quote }}
+        {{- end }}
+      secretName: {{ .secretName }}
+    {{- end }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+        # LiveKit API 경로
+        - path: /webrtc/livekit
+          pathType: Prefix
+          backend:
+            service:
+              name: {{ include "webrtc-system.fullname" $ }}-livekit
+              port:
+                number: {{ $.Values.livekit.service.apiPort }}
+        # RTMP 경로 (필요시)
+        - path: /webrtc/rtmp
+          pathType: Prefix
+          backend:
+            service:
+              name: {{ include "webrtc-system.fullname" $ }}-livekit
+              port:
+                number: {{ $.Values.livekit.service.rtmpPort }}
+    {{- end }}
+{{- end }}
