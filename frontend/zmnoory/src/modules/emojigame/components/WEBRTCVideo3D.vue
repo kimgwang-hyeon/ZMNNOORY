@@ -37,9 +37,16 @@
   </div>
 
     <div v-if="ref_recordedVideoURL" class="captured-preview video">
-    <h3>녹화된 영상:</h3>
+    <h3>녹화된 영상1:</h3>
     <video :src="ref_recordedVideoURL" controls autoplay loop></video>
+   <div v-if="ref_normalRecordedVideoURL" class="captured-preview video">
+    <h3>녹화된 영상2:</h3>
+    <video :src="ref_normalRecordedVideoURL" controls autoplay loop></video>
    </div>
+    
+   </div>
+
+
 
 </template>
 
@@ -81,6 +88,7 @@ const ref_countdown = ref<number | null>(null)
 const ref_capturedImage = ref<string | null>(null)
 const ref_capturedImages = ref<ImagePayload[]>([])
 const ref_recordedVideoURL = ref<string | null>(null)
+const ref_normalRecordedVideoURL = ref<string | null>(null)
 
 // 🎮 게임 상태
 const ref_gameOver = ref(false)
@@ -99,6 +107,7 @@ const emit_Result = defineEmits<{
   (e:'emit_gameResult' , value : string) : void
   (e:'emit_s3url', value:string) : void
   (e:'emit_cropImages', value:ImagePayload[]):void
+  (e:'emit_video', value:string):void
 }>()
 
 
@@ -149,6 +158,7 @@ function showCropImage(info_image: EmojiImageInfo){
       })
 }
 
+//화면 크기 바뀔 때 마다 게임 화면 크기 조정함
 function resizeRendererToDisplaySize (){
   const container = ref_threeCanvas.value?.parentElement
   if (!container || !ref_threeCanvas.value || !sceneManager.renderer) return;
@@ -371,7 +381,7 @@ function startCountdown(count : number){
           sceneManager.group_finish.position.y = -4.5
           sceneManager.renderer.render(sceneManager.scene, cameraManager._camera)
 
-          mediaManager.startRecording(50, ref_recordedVideoURL)
+          mediaManager.startRecording(50, ref_recordedVideoURL, ref_normalRecordedVideoURL)
           update();  // ⏰ 게임 시작
           console.log("on amount ",sceneManager.renderer.info.memory);
            sceneManager.group_finish.position.z = 100
@@ -430,17 +440,22 @@ async function uploadS3() : Promise<boolean>{
         contentType:"video/webm"
       })
     const s3_url = participationStore.presigned_url?.uploadUrl
-    const blob = new Blob(mediaManager.recordedChunks, {type:'video/webm'});
+    const blob = new Blob(mediaManager.canvasRecordedChunks, {type:'video/webm'});
+    // const blob2 = new Blob(mediaManager.normalRecordedChunks, {type:'video/webm'});
+
+
     // await S3UploadStore.uploadVideoToS3(blob, s3_url!);
     // let flag = S3UploadStore.uploadVideoResult;
     // console.log("flag ", flag);
     console.log("S3_url",s3_url)
     let flag = await uploadVideoToS3(blob, s3_url!);
+    // let flag2 = await uploadVideoToS3(blob2, s3_url!);
 
     if(flag == true){
       emit_Result("emit_gameResult", "success")
       emit_Result("emit_s3url", s3_url!);
       emit_Result("emit_cropImages", ref_capturedImages.value);
+      emit_Result("emit_video", ref_recordedVideoURL.value!);
     }    
     else{
       emit_Result("emit_gameResult", "fail")
