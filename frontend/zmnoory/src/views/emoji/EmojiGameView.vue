@@ -2,7 +2,8 @@
 <!-- 이모지 게임이 띄워질 간단한 예시 뷰입니다. (실제 서비스에선 이거 쓰면 안됨) -->
 <template>
   <main class="emoji-game-view">
-          <WEBRTCVideo3D/>
+          <!-- <WEBRTCVideo3D/> -->
+          <FamousLine/>
 
   </main>
 </template>
@@ -12,6 +13,10 @@ import { defineAsyncComponent } from 'vue'
 
 const WEBRTCVideo3D = defineAsyncComponent(() =>
   import('@/modules/emojigame/components/WEBRTCVideo3D.vue')
+)
+
+const FamousLine =  defineAsyncComponent(() =>
+  import('@/modules/famouslinegame/components/FamouslineComponent.vue')
 )
 
 console.log("loaded EmojiGameView.vue")
