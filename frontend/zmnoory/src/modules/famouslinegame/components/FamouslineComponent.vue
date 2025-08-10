@@ -8,7 +8,7 @@
       </div>
       <div class="button-bar">
         <button @click="onStart">게임 시작</button>
-        <button @click="onStop">중지</button>
+        <!-- <button @click="onStop">중지</button> -->
       </div>
     </div>
 
@@ -21,7 +21,7 @@
     <div v-if="ref_isShowClip" class="refclip-overlay">
       <video
         ref="ref_refClip"
-        :src="REF_CLIP_SRC"
+        :src="Info_VideoClips[0].src"
         class="refclip-video"
         playsinline
         controls
@@ -29,12 +29,11 @@
     </div>
 
     <!-- (선택) 따라하기 카운트다운 표시 -->
-    <!-- <div v-if="countdown !== null" class="countdown-overlay">
-      {{ countdown }}
-    </div> -->
+    <div v-if="ref_countdown" class="countdown-overlay">
+      {{ ref_countdown }}
+    </div>
 
 
-    
     <video v-if="ref_recordedVideoURL" :src="ref_recordedVideoURL" class="recorded-preview" controls autoplay loop></video>
   </div>
 
@@ -44,6 +43,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { MediaUtils } from '../class/MediaUtils'
 import { nextTick } from 'process'
+import type { VideoClipInfo } from '../types/FamouslineTypes'
 
 //ref 객체들
 const ref_video = ref<HTMLVideoElement | null>(null)
@@ -52,7 +52,15 @@ const ref_recordedVideoURL = ref<string | null>(null)
 const ref_recordVideoBlob = ref<Blob | null>(null)
 const ref_refClip = ref<HTMLVideoElement | null>(null)
 const ref_isShowClip = ref<boolean>(false)
-let REF_CLIP_SRC = '/clips/clip_takeEverything.mp4'
+const ref_countdown = ref<number | null>(0)
+
+const Info_VideoClips : VideoClipInfo[] = [
+  {
+      src: '/clips/clip_takeEverything.mp4',
+      line: '꼭 그렇게 다 가져가야만 속이 후련했냐!'
+  }
+]
+
 
 
 const formattedTime = ref('00:00')
@@ -76,30 +84,62 @@ onMounted(async () => {
   }
 });
 
+
+
 async function onStart(){
-    mediaRecorder = MediaUtils.startRecord(stream!, ref_recordVideoBlob);
     ref_isShowClip.value = true;
 
     await nextTick(()=>{
       console.log("기다렸어")
     });
 
+    //Clip재생
     await MediaUtils.playVideoStream(ref_refClip.value, false);
-    ref_refClip.value!.onended = () => {
-      console.log("클립 재생 완료");
+    MediaUtils.stopVideoStream(ref_refClip, () => {
+      console.log("클립 재생 중지");
       ref_isShowClip.value = false;
-    }
+      startCountdown();
+    });
 
     console.log("녹화 시작")
 }
 
-async function onStop(){
-  await MediaUtils.finishRecord(mediaRecorder!);
-  MediaUtils.connectBase64URL(ref_recordedVideoURL, ref_recordVideoBlob);
-  console.log("녹화 종료")
+
+
+function startCountdown(second : number = 3){
+  ref_countdown.value = second;
+    console.log("카운트다운 시작:", ref_countdown.value);
+  const interval = setInterval(() => {
+    // console.log("카운트다운:", ref_countdown.value);
+    ref_countdown.value! -=1;
+    if(ref_countdown.value! <= 0){
+      clearInterval(interval);
+      RecordingPlayerLine();
+    }
+  }, 1000);
+
 }
 
 
+function RecordingPlayerLine(){
+  console.log("녹화 시작")
+   mediaRecorder = MediaUtils.startRecord(stream!, ref_recordVideoBlob);
+
+
+  let time= 10;
+  const interval = setInterval(async () => {
+    formattedTime.value = "00:" + String(time).padStart(2, "0");
+    time--;
+
+    if (time < 0 && mediaRecorder && mediaRecorder.state !== "inactive") {
+      await MediaUtils.finishRecord(mediaRecorder!);
+      MediaUtils.connectBase64URL(ref_recordedVideoURL, ref_recordVideoBlob);
+      clearInterval(interval);
+      console.log(" 녹화 종료");
+    }
+
+  },1000);
+}
 
 
 
@@ -195,6 +235,20 @@ button:hover {
   box-shadow: 0 8px 24px rgba(0,0,0,0.35);
   z-index: 3;             /* .ui-overlay(2)와 캔버스보다 위 */
   pointer-events: auto;   /* 컨트롤 클릭 가능 */
+}
+
+
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(48px, 8vw, 120px);
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 6px 24px rgba(0,0,0,0.45);
+  z-index: 3;
+  pointer-events: none;
 }
 
 /* 참조 영상 오버레이 */

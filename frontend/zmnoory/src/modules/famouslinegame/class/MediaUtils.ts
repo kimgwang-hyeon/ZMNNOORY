@@ -1,4 +1,3 @@
-import { nextTick } from "process";
 import type { Ref } from "vue";
 
 
@@ -78,6 +77,11 @@ export class MediaUtils{
         catch(e){
             console.error("클립 재생 실패:", e);
         }
+    }
 
+    static stopVideoStream(ref_refClip : Ref<HTMLVideoElement | null>, stopAction : () => void) {
+        ref_refClip.value!.onended = () => {
+            stopAction();   
+        }
     }
 }

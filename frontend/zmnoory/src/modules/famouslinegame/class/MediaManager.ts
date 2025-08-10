@@ -1,5 +1,6 @@
 import {  type Ref } from "vue";
 import { MediaUtils } from "./MediaUtils";
+import type { VideoClipInfo } from "../types/FamouslineTypes";
 
 export class MediaManager{
 
@@ -23,6 +24,13 @@ export class MediaManager{
     REF_CLIP_SRC : string[] = ['/clips/clip_takeEverything.mp4'];
 
 
+    Info_VideoClips : VideoClipInfo[] = [
+    {
+        src: '/clips/clip_takeEverything.mp4',
+        line: '꼭 그렇게 다 가져가야만 속이 후련했냐!'
+    }
+    ]
+
     constructor(stream : MediaStream,  ref_video: Ref<HTMLVideoElement | null>, ref_maincanvas: Ref<HTMLCanvasElement | null>, ref_recordedVideoURL: Ref<string | null>,  ref_refClip: Ref<HTMLVideoElement | null>, ref_isShowClip: Ref<boolean>) {
         this.stream = stream;
         this.ref_video = ref_video;
@@ -30,11 +38,7 @@ export class MediaManager{
         this.ref_recordedVideoURL = ref_recordedVideoURL;
         this.ref_refClip = ref_refClip;
         this.ref_isShowClip = ref_isShowClip;
-
-        
     }
-
-
 
 
     async start(){
