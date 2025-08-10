@@ -30,15 +30,9 @@ data:
       port_range_start: {{ .Values.coturn.config.minPort }}
       port_range_end: {{ .Values.coturn.config.maxPort }}
       use_external_ip: true
-      # 외부 IP 명시적 설정
-      external_ip: "3.38.95.2"
     
     # LiveKit 내장 TURN 서버 활성화
     turn:
       enabled: true
       udp_port: 3478
-      # TURN 서버 도메인 설정
-      domain: "zmnnoory.r-e.kr"
-      # TURN 인증 설정
-      static_auth_secret: "webrtc-secret-2024"
 {{- end }}
