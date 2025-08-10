@@ -43,8 +43,8 @@ spec:
     - host: {{ .host | quote }}
       http:
         paths:
-        # LiveKit API 경로 (Prefix 매칭)
-        - path: /webrtc/livekit
+        # LiveKit API 경로 (루트 매칭)
+        - path: /
           pathType: Prefix
           backend:
             service:
