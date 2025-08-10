@@ -190,19 +190,6 @@ export default {
           publishDefaults: {
             simulcast: true,
           },
-          // TURN/STUN 서버 설정 추가
-          turnServers: [
-            {
-              urls: ["turn:zmnnoory.r-e.kr:3478"],
-              username: "webrtc",
-              credential: "webrtc-secret-2024",
-            },
-          ],
-          // STUN 서버 설정
-          stunServers: [
-            "stun:stun.l.google.com:19302",
-            "stun:stun1.l.google.com:19302",
-          ],
         });
         this.setupRoomEvents();
 
