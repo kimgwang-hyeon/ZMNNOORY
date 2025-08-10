@@ -65,6 +65,8 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
       {{- with .Values.livekit.volumes }}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
       volumes:
         - name: livekit-config
           configMap:

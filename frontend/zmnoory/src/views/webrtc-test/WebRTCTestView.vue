@@ -133,9 +133,9 @@ export default {
       logs: [],
 
       // LiveKit 설정 (배포된 webrtc-test 시스템 연결)
-      wsUrl: "wss://zmnnoory.r-e.kr/webrtc/livekit",
+      wsUrl: "wss://zmnnoory.r-e.kr/",
       // 백업 연결 (필요시)
-      directWsUrl: "wss://zmnnoory.r-e.kr/webrtc/livekit",
+      directWsUrl: "wss://zmnnoory.r-e.kr/",
       liveKitApiKey: "devkey",
       liveKitApiSecret: "webrtc-dev-secret",
 
