@@ -4,12 +4,32 @@
     <div class="ui-overlay">
       <div class="top-bar">
         <span class="info-text">🎬 명대사 따라하기</span>
-        <span class="timer">{{ formattedTime }}</span>
+        <span class="timer">{{ ref_formattedTime }}</span>
       </div>
       <div class="button-bar">
-        <button @click="onStart">게임 시작</button>
-        <!-- <button @click="onStop">중지</button> -->
+        <button v-if="ref_isGameStart" @click="onStart">게임 시작</button>
+        <button v-if="ref_isStopRecord" @click="onStop">중지</button> 
       </div>
+      
+      <!-- 음량 레벨바 컨테이너 -->
+      <div v-if ="ref_isVolumebar" class="bars-container">
+        <div
+          v-for="(bar, i) in bars"
+          :key="i"
+          class="bar"
+          :style="{ height: bar + '%' }"
+        ></div>
+      </div>
+
+      <div v-if="ref_isVolumebar"  class="level-meter">
+        <div class="level-fill" :style="{ width: (levelPct * 100).toFixed(0) + '%' }"></div>
+      </div>
+      <div class="speaking-indicator" :class="{ on: isSpeaking }">
+        {{ isSpeaking ? '🎤 Speaking' : '…' }}
+      </div>
+
+
+
     </div>
 
     <!-- WebRTC 비디오 -->
@@ -54,6 +74,21 @@ const ref_refClip = ref<HTMLVideoElement | null>(null)
 const ref_isShowClip = ref<boolean>(false)
 const ref_countdown = ref<number | null>(0)
 
+/**
+ * 게임 중 음량바를 표시할 지 여부
+ */
+const ref_isVolumebar = ref<boolean>(false) 
+
+/**
+ * 게임 중 녹음을 중단할지에 대한 여부
+ */
+const ref_isStopRecord = ref<boolean>(false)
+
+/** 
+게임 시작 여부를 판단하는 변수
+*/
+const ref_isGameStart = ref<boolean>(true)
+
 const Info_VideoClips : VideoClipInfo[] = [
   {
       src: '/clips/clip_takeEverything.mp4',
@@ -61,10 +96,7 @@ const Info_VideoClips : VideoClipInfo[] = [
   }
 ]
 
-
-
-const formattedTime = ref('00:00')
-
+const ref_formattedTime = ref('00:00')
 let stream : MediaStream | null = null;
 let mediaRecorder : MediaRecorder | null = null;
 
@@ -88,7 +120,7 @@ onMounted(async () => {
 
 async function onStart(){
     ref_isShowClip.value = true;
-
+    ref_isGameStart.value = false;
     await nextTick(()=>{
       console.log("기다렸어")
     });
@@ -104,6 +136,16 @@ async function onStart(){
     console.log("녹화 시작")
 }
 
+async function onStop(){
+  if (RecordInterval) {
+    clearInterval(RecordInterval);
+    RecordInterval = null;
+  }
+  stopBarsMeter();
+  await MediaUtils.finishRecord(mediaRecorder!);
+  MediaUtils.connectBase64URL(ref_recordedVideoURL, ref_recordVideoBlob);
+  
+}
 
 
 function startCountdown(second : number = 3){
@@ -121,20 +163,179 @@ function startCountdown(second : number = 3){
 }
 
 
-function RecordingPlayerLine(){
+// 레벨/말하기 상태
+const levelPct = ref(0)     // 0.0 ~ 1.0
+const isSpeaking = ref(false)
+const bars = ref<number[]>(Array(10).fill(10)) // 초기 높이 10%
+
+let audioCtx: AudioContext | null = null
+let analyser: AnalyserNode | null = null
+let sourceNode: MediaStreamAudioSourceNode | null = null
+let rafId: number | null = null
+
+// Hysteresis 기반 VAD(말하기 감지) 파라미터
+const THRESHOLD_ON  = 0.15  // 말하기 시작 임계치 (정규화)
+const THRESHOLD_OFF = 0.08  // 말하기 종료 임계치 (정규화)
+const ON_HOLD_MS    = 100   // 시작 확정까지 최소 지속시간
+const OFF_HOLD_MS   = 300   // 종료 확정까지 최소 지속시간
+let aboveSince = 0
+let belowSince = 0
+
+
+// 버튼 클릭 시(=사용자 제스처) 오디오 컨텍스트 resume 필요
+async function ensureAudioCtx() {
+  if (!audioCtx) {
+    audioCtx = new AudioContext()
+  }
+  if (audioCtx.state === 'suspended') {
+    try { await audioCtx.resume() } catch {}
+  }
+}
+
+// // 호출 시 레벨 미터 시작 (stream 확보된 후 호출)
+// async function startLevelMeter() {
+//   if (!stream) return
+//   await ensureAudioCtx()
+
+//   // 노드 구성
+//   sourceNode = audioCtx!.createMediaStreamSource(stream)
+//   analyser   = audioCtx!.createAnalyser()
+//   analyser.fftSize = 2048
+//   analyser.smoothingTimeConstant = 0.8
+//   sourceNode.connect(analyser)
+
+//   const buf = new Uint8Array(analyser.frequencyBinCount)
+
+//   const loop = (t: number) => {
+//     if (!analyser) return
+
+//     // 타임도메인 데이터(0~255, 128이 무음 중앙)
+//     analyser.getByteTimeDomainData(buf)
+
+//     // RMS 계산 (0~1 정규화)
+//     let sum = 0
+//     for (let i = 0; i < buf.length; i++) {
+//       const v = (buf[i] - 128) / 128 // -1 ~ +1
+//       sum += v * v
+//     }
+//     const rms = Math.sqrt(sum / buf.length) // 0~1
+//     levelPct.value = Math.min(1, Math.max(0, rms * 1.4)) // 약간 스케일업
+
+//     // 말하기 감지 (히스테리시스)
+//     const now = performance.now()
+//     if (levelPct.value >= THRESHOLD_ON) {
+//       aboveSince = aboveSince || now
+//       belowSince = 0
+//       if (!isSpeaking.value && now - aboveSince >= ON_HOLD_MS) {
+//         isSpeaking.value = true
+//       }
+//     } else if (levelPct.value <= THRESHOLD_OFF) {
+//       belowSince = belowSince || now
+//       aboveSince = 0
+//       if (isSpeaking.value && now - belowSince >= OFF_HOLD_MS) {
+//         isSpeaking.value = false
+//       }
+//     } else {
+//       // 중간 영역: 카운터만 리셋
+//       aboveSince = 0
+//       belowSince = 0
+//     }
+
+//     rafId = requestAnimationFrame(loop)
+//   }
+//   rafId = requestAnimationFrame(loop)
+// }
+
+async function startBarsMeter(stream: MediaStream) {
+  ref_isVolumebar.value =true;
+  sourceNode = audioCtx!.createMediaStreamSource(stream)
+  analyser = audioCtx!.createAnalyser()
+  analyser.fftSize = 256
+  sourceNode.connect(analyser)
+
+  const bufferLength = analyser.frequencyBinCount
+  const dataArray = new Uint8Array(bufferLength)
+
+  const draw = () => {
+    if (!analyser) return
+
+    analyser.getByteFrequencyData(dataArray)
+
+    // 전체 주파수대역을 막대 개수로 분할
+    const chunkSize = Math.floor(bufferLength / bars.value.length)
+    bars.value = bars.value.map((_, idx) => {
+      const start = idx * chunkSize
+      const end = start + chunkSize
+      const slice = dataArray.slice(start, end)
+      const avg = slice.reduce((a, b) => a + b, 0) / slice.length
+      return Math.min(100, (avg / 255) * 100) // % 값
+    })
+
+      analyser.smoothingTimeConstant = 0.8
+      analyser.fftSize = 2048
+      const timeData = new Uint8Array(analyser.fftSize);
+      analyser.getByteTimeDomainData(timeData);
+      let sum = 0
+      for (let i = 0; i < timeData.length; i++) {
+        const v = (timeData[i] - 128) / 128     // -1 ~ +1 로 정규화
+        sum += v * v
+      }
+      const rms = Math.sqrt(sum / timeData.length) // 0~1
+      const levelPct = Math.min(1, rms * 1.4)      // 보기 좋게 스케일 조정
+      const level100 = Math.round(levelPct * 100)  // 0~100 범위 정수
+      console.log(rms ," " , level100)
+
+    rafId = requestAnimationFrame(draw)
+  }
+  
+
+  draw()
+}
+
+
+// // 정리
+// function stopLevelMeter() {
+//   if (rafId) { cancelAnimationFrame(rafId); rafId = null }
+//   try { sourceNode?.disconnect() } catch {}
+//   try { analyser?.disconnect() } catch {}
+//   sourceNode = null
+//   analyser = null
+//   // audioCtx는 다른 기능에서도 쓸 수 있으니 바로 close는 선택
+//   // 필요 시: await audioCtx?.close(); audioCtx = null
+// }
+
+function stopBarsMeter() {
+  if (rafId) cancelAnimationFrame(rafId)
+  try { sourceNode?.disconnect() } catch {}
+  try { analyser?.disconnect() } catch {}
+  sourceNode = null
+  analyser = null
+  audioCtx?.close()
+  audioCtx = null
+  ref_isVolumebar.value = false
+}
+
+let RecordInterval : NodeJS.Timeout | null = null
+
+async function RecordingPlayerLine(){
   console.log("녹화 시작")
-   mediaRecorder = MediaUtils.startRecord(stream!, ref_recordVideoBlob);
-
-
+  mediaRecorder = MediaUtils.startRecord(stream!, ref_recordVideoBlob);
+  ref_isStopRecord.value = true;
   let time= 10;
-  const interval = setInterval(async () => {
-    formattedTime.value = "00:" + String(time).padStart(2, "0");
+  
+  await ensureAudioCtx();
+  await startBarsMeter(stream!);
+  // await startLevelMeter();
+  RecordInterval = setInterval(async () => {
+    ref_formattedTime.value = "00:" + String(time).padStart(2, "0");
     time--;
 
     if (time < 0 && mediaRecorder && mediaRecorder.state !== "inactive") {
+      // stopLevelMeter()
+      stopBarsMeter();
       await MediaUtils.finishRecord(mediaRecorder!);
       MediaUtils.connectBase64URL(ref_recordedVideoURL, ref_recordVideoBlob);
-      clearInterval(interval);
+      clearInterval(RecordInterval!);
       console.log(" 녹화 종료");
     }
 
@@ -269,5 +470,17 @@ button:hover {
   box-shadow: 0 12px 32px rgba(0,0,0,0.5);
 }
 
+.bars-container {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 40px; /* 막대 최대 높이 */
+  width: 120px;
+}
+.bar {
+  flex: 1;
+  background: linear-gradient(to top, #4ade80, #facc15, #f87171);
+  transition: height 0.08s ease-out;
+}
 
 </style>
