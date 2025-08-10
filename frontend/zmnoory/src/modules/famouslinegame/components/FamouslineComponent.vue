@@ -7,47 +7,67 @@
         <span class="timer">{{ formattedTime }}</span>
       </div>
       <div class="button-bar">
-        <button @click="startGame">게임 시작</button>
-        <button @click="stopGame">중지</button>
+        <button @click="onStart">게임 시작</button>
+        <button @click="onStop">중지</button>
       </div>
     </div>
 
     <!-- WebRTC 비디오 -->
     <video ref="ref_video" autoplay playsinline muted class="webrtc-video"></video>
-
     <!-- 렌더링 캔버스 -->
     <canvas ref="ref_maincanvas" class="overlay-canvas"></canvas>
+
+      <!-- 원본 대사 영상 오버레이 -->
+    <div v-if="ref_isShowClip" class="refclip-overlay">
+      <video
+        ref="ref_refClip"
+        :src="REF_CLIP_SRC"
+        class="refclip-video"
+        playsinline
+        controls
+      ></video>
+    </div>
+
+    <!-- (선택) 따라하기 카운트다운 표시 -->
+    <!-- <div v-if="countdown !== null" class="countdown-overlay">
+      {{ countdown }}
+    </div> -->
+
+
+    
+    <video v-if="ref_recordedVideoURL" :src="ref_recordedVideoURL" class="recorded-preview" controls autoplay loop></video>
   </div>
+
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { MediaUtils } from '../class/MediaUtils'
+import { nextTick } from 'process'
 
+//ref 객체들
 const ref_video = ref<HTMLVideoElement | null>(null)
 const ref_maincanvas = ref<HTMLCanvasElement | null>(null)
+const ref_recordedVideoURL = ref<string | null>(null)
+const ref_recordVideoBlob = ref<Blob | null>(null)
+const ref_refClip = ref<HTMLVideoElement | null>(null)
+const ref_isShowClip = ref<boolean>(false)
+let REF_CLIP_SRC = '/clips/clip_takeEverything.mp4'
+
 
 const formattedTime = ref('00:00')
 
-// 🔧 나중에 게임 시작 로직으로 확장 가능
-const startGame = () => {
-  console.log('게임 시작')
-}
+let stream : MediaStream | null = null;
+let mediaRecorder : MediaRecorder | null = null;
 
-const stopGame = () => {
-  console.log('게임 중지')
-}
+
 
 onMounted(async () => {
   try {
-    const stream = await MediaUtils.getUserMedia({
+    stream = await MediaUtils.getUserMediastream({
       video: true,
       audio: true, // 이후 음성 녹음용
     }, ref_video.value);
-
-    // if (ref_video.value) {
-    //   ref_video.value.srcObject = stream;
-    // }
 
     console.log('📷 사용자 카메라 활성화 완료');
   } catch (err) {
@@ -56,9 +76,35 @@ onMounted(async () => {
   }
 });
 
+async function onStart(){
+    mediaRecorder = MediaUtils.startRecord(stream!, ref_recordVideoBlob);
+    ref_isShowClip.value = true;
+
+    await nextTick(()=>{
+      console.log("기다렸어")
+    });
+
+    await MediaUtils.playVideoStream(ref_refClip.value, false);
+    ref_refClip.value!.onended = () => {
+      console.log("클립 재생 완료");
+      ref_isShowClip.value = false;
+    }
+
+    console.log("녹화 시작")
+}
+
+async function onStop(){
+  await MediaUtils.finishRecord(mediaRecorder!);
+  MediaUtils.connectBase64URL(ref_recordedVideoURL, ref_recordVideoBlob);
+  console.log("녹화 종료")
+}
+
+
+
+
 
 onBeforeUnmount(() => {
-  MediaUtils.stopMediaStream(ref_video.value?.srcObject as MediaStream);
+  MediaUtils.disposeStream(ref_video.value?.srcObject as MediaStream);
   console.log('🎥 스트림 정리 완료');
 });
 
@@ -136,4 +182,38 @@ button {
 button:hover {
   background: rgba(255, 255, 255, 0.3);
 }
+
+.recorded-preview {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 320px;           /* 필요 시 크기 조절 */
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  z-index: 3;             /* .ui-overlay(2)와 캔버스보다 위 */
+  pointer-events: auto;   /* 컨트롤 클릭 가능 */
+}
+
+/* 참조 영상 오버레이 */
+.refclip-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: grid;
+  place-items: center;
+  z-index: 4;
+}
+
+.refclip-video {
+  width: min(90vw, 960px);
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+}
+
+
 </style>
