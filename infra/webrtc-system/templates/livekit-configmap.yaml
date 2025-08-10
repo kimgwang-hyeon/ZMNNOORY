@@ -31,7 +31,7 @@ data:
       port_range_end: {{ .Values.coturn.config.maxPort }}
       use_external_ip: true
     
-    # LiveKit 내장 TURN 서버 활성화
+    # LiveKit 내장 TURN 서버 활성화 (UDP만 사용, TLS 인증서 없이)
     turn:
       enabled: true
       udp_port: 3478

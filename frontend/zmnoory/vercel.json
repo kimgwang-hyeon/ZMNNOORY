@@ -28,7 +28,7 @@
           "value": "zmnoory.vercel.app"
         },
         {
-          "key": "X-Forwarded-Proto", 
+          "key": "X-Forwarded-Proto",
           "value": "https"
         },
         {
