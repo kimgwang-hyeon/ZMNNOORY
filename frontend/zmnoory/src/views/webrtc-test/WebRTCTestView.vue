@@ -1,7 +1,7 @@
 <template>
   <div class="webrtc-test-container">
     <h1 class="title">🎥 WebRTC 테스트 환경 (webrtc-test 시스템)</h1>
-    
+
     <!-- 연결 상태 -->
     <div class="status-section">
       <div class="status-card" :class="statusClass">
@@ -18,27 +18,39 @@
       <div class="controls-card">
         <h3>⚙️ 제어판</h3>
         <div class="control-group">
-          <input 
-            v-model="roomName" 
-            placeholder="방 이름을 입력하세요" 
+          <input
+            v-model="roomName"
+            placeholder="방 이름을 입력하세요"
             class="room-input"
             :disabled="isConnected"
           />
-          <button 
-            @click="isConnected ? disconnectRoom() : connectRoom()" 
+          <button
+            @click="isConnected ? disconnectRoom() : connectRoom()"
             :class="['connect-btn', isConnected ? 'disconnect' : 'connect']"
             :disabled="isConnecting"
           >
-            {{ isConnecting ? '연결 중...' : (isConnected ? '🔌 연결 해제' : '🚀 연결하기') }}
+            {{
+              isConnecting
+                ? "연결 중..."
+                : isConnected
+                  ? "🔌 연결 해제"
+                  : "🚀 연결하기"
+            }}
           </button>
         </div>
-        
+
         <div class="media-controls" v-if="isConnected">
-          <button @click="toggleAudio" :class="['media-btn', audioEnabled ? 'enabled' : 'disabled']">
-            {{ audioEnabled ? '🎤' : '🔇' }} 마이크
+          <button
+            @click="toggleAudio"
+            :class="['media-btn', audioEnabled ? 'enabled' : 'disabled']"
+          >
+            {{ audioEnabled ? "🎤" : "🔇" }} 마이크
           </button>
-          <button @click="toggleVideo" :class="['media-btn', videoEnabled ? 'enabled' : 'disabled']">
-            {{ videoEnabled ? '📹' : '📷' }} 카메라
+          <button
+            @click="toggleVideo"
+            :class="['media-btn', videoEnabled ? 'enabled' : 'disabled']"
+          >
+            {{ videoEnabled ? "📹" : "📷" }} 카메라
           </button>
         </div>
       </div>
@@ -52,27 +64,27 @@
           <div class="video-header">
             <span class="participant-name">🏠 나 (로컬)</span>
           </div>
-          <video 
-            ref="localVideo" 
-            autoplay 
-            muted 
+          <video
+            ref="localVideo"
+            autoplay
+            muted
             playsinline
             class="video-element"
           ></video>
         </div>
 
         <!-- 원격 비디오들 -->
-        <div 
-          v-for="participant in participants" 
+        <div
+          v-for="participant in participants"
           :key="participant.identity"
           class="video-container remote"
         >
           <div class="video-header">
             <span class="participant-name">👤 {{ participant.identity }}</span>
           </div>
-          <video 
+          <video
             :ref="`remoteVideo-${participant.identity}`"
-            autoplay 
+            autoplay
             playsinline
             class="video-element"
           ></video>
@@ -85,242 +97,283 @@
       <div class="logs-card">
         <h3>📋 연결 로그</h3>
         <div class="logs-container">
-          <div 
-            v-for="(log, index) in logs" 
-            :key="index" 
+          <div
+            v-for="(log, index) in logs"
+            :key="index"
             :class="['log-entry', log.type]"
           >
             <span class="log-time">{{ log.time }}</span>
             <span class="log-message">{{ log.message }}</span>
           </div>
         </div>
-        <button @click="clearLogs" class="clear-logs-btn">🗑️ 로그 지우기</button>
+        <button @click="clearLogs" class="clear-logs-btn">
+          🗑️ 로그 지우기
+        </button>
       </div>
     </div>
   </div>
 </template>
 
 <script>
-import { 
-  Room, 
-  RoomEvent
-} from 'livekit-client'
-import { SignJWT } from 'jose'
+import { Room, RoomEvent } from "livekit-client";
+import { SignJWT } from "jose";
 
 export default {
-  name: 'WebRTCTestView',
+  name: "WebRTCTestView",
   data() {
     return {
       room: null,
       isConnected: false,
       isConnecting: false,
-      connectionStatus: '⚪ 연결 대기 중',
-      roomName: 'test-room',
+      connectionStatus: "⚪ 연결 대기 중",
+      roomName: "test-room",
       participants: [],
       audioEnabled: true,
       videoEnabled: true,
       logs: [],
-      
+
       // LiveKit 설정 (배포된 webrtc-test 시스템 연결)
-      wsUrl: 'wss://zmnoory.vercel.app/webrtc/livekit',
-      // 임시 테스트: 직접 EC2 연결 (Mixed Content 경고 발생 가능)
-      directWsUrl: 'ws://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com:30880',
-      liveKitApiKey: 'devkey',
-      liveKitApiSecret: 'webrtc-dev-secret',
-      
+      wsUrl: "wss://zmnnoory.r-e.kr/",
+      // 백업 연결 (필요시)
+      directWsUrl: "wss://zmnnoory.r-e.kr/",
+      liveKitApiKey: "devkey",
+      liveKitApiSecret: "webrtc-dev-secret",
+
       // 배포된 시스템 정보
-      deployedSystemName: 'webrtc-test',
-      namespace: 'webrtc-system',
-      livekitPort: 7880
-    }
+      deployedSystemName: "webrtc-test",
+      namespace: "webrtc-system",
+      livekitPort: 7880,
+    };
   },
   computed: {
     statusClass() {
-      if (this.isConnecting) return 'connecting'
-      if (this.isConnected) return 'connected'
-      return 'disconnected'
-    }
+      if (this.isConnecting) return "connecting";
+      if (this.isConnected) return "connected";
+      return "disconnected";
+    },
   },
   mounted() {
-    this.addLog('info', 'WebRTC 테스트 환경이 초기화되었습니다.')
+    this.addLog("info", "WebRTC 테스트 환경이 초기화되었습니다.");
   },
   beforeUnmount() {
-    this.disconnectRoom()
+    this.disconnectRoom();
   },
   methods: {
     async connectRoom() {
-      if (this.isConnecting || this.isConnected) return
-      
-      this.isConnecting = true
-      this.connectionStatus = '🔄 연결 중...'
-      this.addLog('info', `방 "${this.roomName}"에 연결을 시도합니다...`)
-      this.addLog('info', `배포된 시스템: ${this.deployedSystemName} (네임스페이스: ${this.namespace})`)
-      this.addLog('info', `LiveKit 포트: ${this.livekitPort}`)
-      
+      if (this.isConnecting || this.isConnected) return;
+
+      this.isConnecting = true;
+      this.connectionStatus = "🔄 연결 중...";
+      this.addLog("info", `방 "${this.roomName}"에 연결을 시도합니다...`);
+      this.addLog(
+        "info",
+        `배포된 시스템: ${this.deployedSystemName} (네임스페이스: ${this.namespace})`
+      );
+      this.addLog("info", `LiveKit 포트: ${this.livekitPort}`);
+
       try {
         // JWT 토큰 생성
-        const token = await this.generateJWTToken()
-        this.addLog('info', 'JWT 토큰이 생성되었습니다.')
-        this.addLog('info', `연결 URL: ${this.wsUrl}`)
-        this.addLog('info', `사용된 API 키: ${this.liveKitApiKey}`)
-        console.log('Generated JWT Token:', token)
-        
+        const token = await this.generateJWTToken();
+        this.addLog("info", "JWT 토큰이 생성되었습니다.");
+        this.addLog("info", `연결 URL: ${this.wsUrl}`);
+        this.addLog("info", `사용된 API 키: ${this.liveKitApiKey}`);
+        console.log("Generated JWT Token:", token);
+
         // 임시: 간단한 토큰으로 테스트
         // const simpleToken = await this.generateSimpleToken()
         // console.log('Simple JWT Token:', simpleToken)
-        
+
         // LiveKit Room 생성 (배포된 시스템에 맞는 설정)
         this.room = new Room({
           adaptiveStream: true,
           dynacast: true,
           publishDefaults: {
             simulcast: true,
-          }
-        })
-        this.setupRoomEvents()
-        
-        // 연결 시도 (Vercel 프록시 경로)
-        this.addLog('info', `WebSocket 연결 시도: ${this.wsUrl}`)
-        this.addLog('info', '배포된 webrtc-test 시스템의 LiveKit 서버에 연결 중...')
-        
-        try {
-          await this.room.connect(this.wsUrl, token)
-        } catch (proxyError) {
-          this.addLog('warning', 'Vercel 프록시 연결 실패, 직접 연결 시도...')
-          this.addLog('info', `직접 연결 시도: ${this.directWsUrl}`)
-          await this.room.connect(this.directWsUrl, token)
-        }
-        
-        this.isConnected = true
-        this.connectionStatus = '🟢 연결됨'
-        this.addLog('success', '방에 성공적으로 연결되었습니다!')
-        this.addLog('info', `연결된 서버: ${this.room.engine.connectedServerAddr || 'Unknown'}`)
-        
+          },
+          // TURN/STUN 서버 설정 추가
+          turnServers: [
+            {
+              urls: ["turn:zmnnoory.r-e.kr:3478"],
+              username: "webrtc",
+              credential: "webrtc-secret-2024",
+            },
+          ],
+          // STUN 서버 설정
+          stunServers: [
+            "stun:stun.l.google.com:19302",
+            "stun:stun1.l.google.com:19302",
+          ],
+        });
+        this.setupRoomEvents();
+
+        // 연결 시도 (TLS 인증서가 적용된 직접 연결)
+        this.addLog("info", `WebSocket 연결 시도: ${this.wsUrl}`);
+        this.addLog("info", "TLS 인증서가 적용된 LiveKit 서버에 연결 중...");
+
+        await this.room.connect(this.wsUrl, token);
+
+        this.isConnected = true;
+        this.connectionStatus = "🟢 연결됨";
+        this.addLog("success", "방에 성공적으로 연결되었습니다!");
+        this.addLog(
+          "info",
+          `연결된 서버: ${this.room.engine.connectedServerAddr || "Unknown"}`
+        );
+
         // 로컬 미디어 스트림 시작
-        await this.startLocalMedia()
-        
+        await this.startLocalMedia();
       } catch (error) {
-        this.addLog('error', `연결 실패: ${error.message}`)
-        this.addLog('error', `배포된 시스템 (${this.deployedSystemName})에 연결할 수 없습니다.`)
-        console.error('연결 오류 상세:', error)
-        
+        this.addLog("error", `연결 실패: ${error.message}`);
+        this.addLog(
+          "error",
+          `배포된 시스템 (${this.deployedSystemName})에 연결할 수 없습니다.`
+        );
+        console.error("연결 오류 상세:", error);
+
         if (error.code) {
-          this.addLog('error', `오류 코드: ${error.code}`)
+          this.addLog("error", `오류 코드: ${error.code}`);
         }
-        
+
         // 일반적인 오류 원인 안내
-        if (error.message.includes('WebSocket')) {
-          this.addLog('warning', '웹소켓 연결 실패: Ingress WebSocket 설정을 확인하세요.')
+        if (error.message.includes("WebSocket")) {
+          this.addLog(
+            "warning",
+            "웹소켓 연결 실패: Ingress WebSocket 설정을 확인하세요."
+          );
         }
-        if (error.message.includes('token') || error.message.includes('auth')) {
-          this.addLog('warning', 'JWT 토큰 인증 실패: API 키/시크릿을 확인하세요.')
+        if (error.message.includes("token") || error.message.includes("auth")) {
+          this.addLog(
+            "warning",
+            "JWT 토큰 인증 실패: API 키/시크릿을 확인하세요."
+          );
         }
-        if (error.message.includes('timeout')) {
-          this.addLog('warning', '연결 시간 초과: LiveKit 서버 상태를 확인하세요.')
+        if (error.message.includes("timeout")) {
+          this.addLog(
+            "warning",
+            "연결 시간 초과: LiveKit 서버 상태를 확인하세요."
+          );
         }
-        
-        this.connectionStatus = '🔴 연결 실패'
+
+        this.connectionStatus = "🔴 연결 실패";
       } finally {
-        this.isConnecting = false
+        this.isConnecting = false;
       }
     },
-    
+
     async disconnectRoom() {
       if (this.room) {
-        this.room.disconnect()
-        this.room = null
+        this.room.disconnect();
+        this.room = null;
       }
-      
-      this.isConnected = false
-      this.connectionStatus = '⚪ 연결 대기 중'
-      this.participants = []
-      this.addLog('info', '연결이 해제되었습니다.')
+
+      this.isConnected = false;
+      this.connectionStatus = "⚪ 연결 대기 중";
+      this.participants = [];
+      this.addLog("info", "연결이 해제되었습니다.");
     },
-    
+
     setupRoomEvents() {
       this.room.on(RoomEvent.Connected, () => {
-        this.addLog('success', '방에 연결되었습니다.')
-      })
-      
+        this.addLog("success", "방에 연결되었습니다.");
+      });
+
       this.room.on(RoomEvent.ParticipantConnected, (participant) => {
-        this.participants.push(participant)
-        this.addLog('info', `${participant.identity}님이 입장했습니다.`)
-        this.setupParticipantEvents(participant)
-      })
-      
+        this.participants.push(participant);
+        this.addLog("info", `${participant.identity}님이 입장했습니다.`);
+        this.setupParticipantEvents(participant);
+      });
+
       this.room.on(RoomEvent.ParticipantDisconnected, (participant) => {
-        this.participants = this.participants.filter(p => p.identity !== participant.identity)
-        this.addLog('info', `${participant.identity}님이 퇴장했습니다.`)
-      })
-      
+        this.participants = this.participants.filter(
+          (p) => p.identity !== participant.identity
+        );
+        this.addLog("info", `${participant.identity}님이 퇴장했습니다.`);
+      });
+
       this.room.on(RoomEvent.Disconnected, () => {
-        this.addLog('warning', '방 연결이 끊어졌습니다.')
-        this.disconnectRoom()
-      })
-      
+        this.addLog("warning", "방 연결이 끊어졌습니다.");
+        this.disconnectRoom();
+      });
+
       this.room.on(RoomEvent.Error, (error) => {
-        this.addLog('error', `방 오류: ${error.message}`)
-        console.error('방 오류:', error)
-      })
+        this.addLog("error", `방 오류: ${error.message}`);
+        console.error("방 오류:", error);
+      });
     },
-    
+
     setupParticipantEvents(participant) {
-      participant.on('trackSubscribed', (track, publication, participant) => {
-        this.addLog('info', `${participant.identity}의 ${track.kind} 트랙을 구독했습니다.`)
-        
-        if (track.kind === 'video') {
-          const videoElement = this.$refs[`remoteVideo-${participant.identity}`]
+      participant.on("trackSubscribed", (track, publication, participant) => {
+        this.addLog(
+          "info",
+          `${participant.identity}의 ${track.kind} 트랙을 구독했습니다.`
+        );
+
+        if (track.kind === "video") {
+          const videoElement =
+            this.$refs[`remoteVideo-${participant.identity}`];
           if (videoElement && videoElement[0]) {
-            track.attach(videoElement[0])
+            track.attach(videoElement[0]);
           }
         }
-      })
+      });
     },
-    
+
     async startLocalMedia() {
       try {
         // LiveKit의 간편한 API 사용
-        await this.room.localParticipant.setCameraEnabled(this.videoEnabled)
-        await this.room.localParticipant.setMicrophoneEnabled(this.audioEnabled)
-        
+        await this.room.localParticipant.setCameraEnabled(this.videoEnabled);
+        await this.room.localParticipant.setMicrophoneEnabled(
+          this.audioEnabled
+        );
+
         // 로컬 비디오 표시
         if (this.videoEnabled && this.$refs.localVideo) {
-          const publications = Array.from(this.room.localParticipant.videoTracks.values())
-          const firstVideoPub = publications[0]
+          const publications = Array.from(
+            this.room.localParticipant.videoTracks.values()
+          );
+          const firstVideoPub = publications[0];
           if (firstVideoPub && firstVideoPub.track) {
-            firstVideoPub.track.attach(this.$refs.localVideo)
+            firstVideoPub.track.attach(this.$refs.localVideo);
           }
         }
-        
-        this.addLog('success', '로컬 미디어 스트림이 시작되었습니다.')
+
+        this.addLog("success", "로컬 미디어 스트림이 시작되었습니다.");
       } catch (error) {
-        this.addLog('error', `미디어 시작 실패: ${error.message}`)
+        this.addLog("error", `미디어 시작 실패: ${error.message}`);
       }
     },
-    
+
     async toggleAudio() {
       try {
-        this.audioEnabled = !this.audioEnabled
-        await this.room.localParticipant.setMicrophoneEnabled(this.audioEnabled)
-        this.addLog('info', `마이크가 ${this.audioEnabled ? '켜졌' : '꺼졌'}습니다.`)
+        this.audioEnabled = !this.audioEnabled;
+        await this.room.localParticipant.setMicrophoneEnabled(
+          this.audioEnabled
+        );
+        this.addLog(
+          "info",
+          `마이크가 ${this.audioEnabled ? "켜졌" : "꺼졌"}습니다.`
+        );
       } catch (error) {
-        this.addLog('error', `마이크 토글 실패: ${error.message}`)
+        this.addLog("error", `마이크 토글 실패: ${error.message}`);
       }
     },
-    
+
     async toggleVideo() {
       try {
-        this.videoEnabled = !this.videoEnabled
-        await this.room.localParticipant.setCameraEnabled(this.videoEnabled)
-        this.addLog('info', `카메라가 ${this.videoEnabled ? '켜졌' : '꺼졌'}습니다.`)
+        this.videoEnabled = !this.videoEnabled;
+        await this.room.localParticipant.setCameraEnabled(this.videoEnabled);
+        this.addLog(
+          "info",
+          `카메라가 ${this.videoEnabled ? "켜졌" : "꺼졌"}습니다.`
+        );
       } catch (error) {
-        this.addLog('error', `카메라 토글 실패: ${error.message}`)
+        this.addLog("error", `카메라 토글 실패: ${error.message}`);
       }
     },
-    
+
     async generateJWTToken() {
-      const key = new TextEncoder().encode(this.liveKitApiSecret)
-      const now = Math.floor(Date.now() / 1000)
+      const key = new TextEncoder().encode(this.liveKitApiSecret);
+      const now = Math.floor(Date.now() / 1000);
       const payload = {
         room: this.roomName,
         video: {
@@ -328,36 +381,36 @@ export default {
           roomJoin: true,
           canPublish: true,
           canSubscribe: true,
-          canUpdateOwnMetadata: true
-        }
-      }
+          canUpdateOwnMetadata: true,
+        },
+      };
       const jwt = await new SignJWT(payload)
-        .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+        .setProtectedHeader({ alg: "HS256", typ: "JWT" })
         .setIssuer(this.liveKitApiKey)
         .setSubject(`user-${Date.now()}`)
         .setIssuedAt(now)
         .setExpirationTime(now + 3600)
-        .sign(key)
-      return jwt
+        .sign(key);
+      return jwt;
     },
-    
+
     addLog(type, message) {
-      const now = new Date()
-      const time = now.toLocaleTimeString()
-      this.logs.unshift({ type, message, time })
-      
+      const now = new Date();
+      const time = now.toLocaleTimeString();
+      this.logs.unshift({ type, message, time });
+
       // 최대 50개 로그만 유지
       if (this.logs.length > 50) {
-        this.logs = this.logs.slice(0, 50)
+        this.logs = this.logs.slice(0, 50);
       }
     },
-    
+
     clearLogs() {
-      this.logs = []
-      this.addLog('info', '로그가 지워졌습니다.')
-    }
-  }
-}
+      this.logs = [];
+      this.addLog("info", "로그가 지워졌습니다.");
+    },
+  },
+};
 </script>
 
 <style scoped>
@@ -365,7 +418,8 @@ export default {
   max-width: 1200px;
   margin: 0 auto;
   padding: 20px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 .title {
@@ -565,7 +619,7 @@ export default {
   margin-bottom: 8px;
   padding: 8px;
   border-radius: 4px;
-  font-family: 'Courier New', monospace;
+  font-family: "Courier New", monospace;
   font-size: 0.9rem;
 }
 
@@ -613,19 +667,19 @@ export default {
   .control-group {
     flex-direction: column;
   }
-  
+
   .room-input {
     min-width: auto;
   }
-  
+
   .video-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .media-controls {
     justify-content: stretch;
   }
-  
+
   .media-btn {
     flex: 1;
   }
