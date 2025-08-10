@@ -83,7 +83,7 @@
             <span class="participant-name">👤 {{ participant.identity }}</span>
           </div>
           <video
-            :ref="`remoteVideo-${participant.identity}`"
+            :ref="(el) => setRemoteVideoRef(participant.identity, el)"
             autoplay
             playsinline
             class="video-element"
@@ -115,8 +115,9 @@
 </template>
 
 <script>
-import { Room, RoomEvent } from "livekit-client";
+import { Room, RoomEvent, Track } from "livekit-client";
 import { SignJWT } from "jose";
+import { markRaw } from "vue";
 
 export default {
   name: "WebRTCTestView",
@@ -143,6 +144,7 @@ export default {
       deployedSystemName: "webrtc-test",
       namespace: "webrtc-system",
       livekitPort: 7880,
+      remoteVideoEls: {},
     };
   },
   computed: {
@@ -184,13 +186,15 @@ export default {
         // console.log('Simple JWT Token:', simpleToken)
 
         // LiveKit Room 생성 (배포된 시스템에 맞는 설정)
-        this.room = new Room({
-          adaptiveStream: true,
-          dynacast: true,
-          publishDefaults: {
-            simulcast: true,
-          },
-        });
+        this.room = markRaw(
+          new Room({
+            adaptiveStream: true,
+            dynacast: true,
+            publishDefaults: {
+              simulcast: true,
+            },
+          })
+        );
         this.setupRoomEvents();
 
         // 연결 시도 (TLS 인증서가 적용된 직접 연결)
@@ -206,6 +210,19 @@ export default {
           "info",
           `연결된 서버: ${this.room.engine.connectedServerAddr || "Unknown"}`
         );
+
+        // 이미 방에 있던 참가자들의 트랙 초기화
+        const participantsMap = this.room?.participants;
+        if (participantsMap) {
+          const list = participantsMap.values
+            ? Array.from(participantsMap.values())
+            : Object.values(participantsMap);
+          list.forEach((p) => {
+            this.ensureParticipantEntry(p);
+            this.setupParticipantEvents(p);
+            this.attachExistingVideo(p);
+          });
+        }
 
         // 로컬 미디어 스트림 시작
         await this.startLocalMedia();
@@ -265,7 +282,7 @@ export default {
       });
 
       this.room.on(RoomEvent.ParticipantConnected, (participant) => {
-        this.participants.push(participant);
+        this.participants.push({ identity: participant.identity });
         this.addLog("info", `${participant.identity}님이 입장했습니다.`);
         this.setupParticipantEvents(participant);
       });
@@ -275,6 +292,7 @@ export default {
           (p) => p.identity !== participant.identity
         );
         this.addLog("info", `${participant.identity}님이 퇴장했습니다.`);
+        this.disconnectParticipantVideo(participant.identity);
       });
 
       this.room.on(RoomEvent.Disconnected, () => {
@@ -286,45 +304,181 @@ export default {
         this.addLog("error", `방 오류: ${error.message}`);
         console.error("방 오류:", error);
       });
+
+      // 룸 레벨 트랙 이벤트(후입장 이벤트 누락 방지)
+      this.room.on(RoomEvent.TrackPublished, async (pub, participant) => {
+        try {
+          if (
+            pub?.isSubscribed === false &&
+            typeof pub.setSubscribed === "function"
+          ) {
+            await pub.setSubscribed(true).catch(() => {});
+            this.addLog(
+              "info",
+              `${participant.identity}의 ${pub.kind} 트랙 구독 요청`
+            );
+          }
+        } catch (_) {}
+      });
+
+      this.room.on(
+        RoomEvent.TrackSubscribed,
+        async (track, publication, participant) => {
+          const identity = participant?.identity;
+          this.addLog("info", `TrackSubscribed: ${identity} / ${track.kind}`);
+          if (track.kind !== "video" || !identity) return;
+          this.ensureParticipantEntry(participant);
+          await this.$nextTick();
+          this.attachVideoElement(identity, track);
+        }
+      );
+
+      this.room.on(
+        RoomEvent.TrackUnsubscribed,
+        (track, publication, participant) => {
+          const identity = participant?.identity;
+          if (track.kind !== "video" || !identity) return;
+          this.addLog("info", `TrackUnsubscribed: ${identity}`);
+          this.detachVideoElement(identity, track);
+        }
+      );
     },
 
     setupParticipantEvents(participant) {
-      participant.on("trackSubscribed", (track, publication, participant) => {
-        this.addLog(
-          "info",
-          `${participant.identity}의 ${track.kind} 트랙을 구독했습니다.`
-        );
-
-        if (track.kind === "video") {
-          const videoElement =
-            this.$refs[`remoteVideo-${participant.identity}`];
-          if (videoElement && videoElement[0]) {
-            track.attach(videoElement[0]);
-          }
-        }
+      participant.on("trackSubscribed", async (track, publication) => {
+        const identity = participant.identity;
+        this.addLog("info", `${identity}의 ${track.kind} 트랙을 구독했습니다.`);
+        if (track.kind !== "video") return;
+        await this.$nextTick();
+        this.attachVideoElement(identity, track);
       });
+
+      // 원격 트랙이 이미 publish 되었지만 아직 구독/트랙이 없는 경우 대비
+      participant.on("trackPublished", (pub) => {
+        try {
+          // 구독이 비활성화되어 있으면 강제 구독
+          if (
+            pub?.isSubscribed === false &&
+            typeof pub.setSubscribed === "function"
+          ) {
+            pub.setSubscribed(true).catch(() => {});
+          }
+        } catch (_) {}
+      });
+
+      participant.on("trackUnsubscribed", (track) => {
+        if (track.kind !== "video") return;
+        const identity = participant.identity;
+        this.detachVideoElement(identity, track);
+      });
+    },
+
+    ensureParticipantEntry(participant) {
+      if (!this.participants.find((p) => p.identity === participant.identity)) {
+        this.participants.push({ identity: participant.identity });
+      }
+    },
+
+    async attachExistingVideo(participant) {
+      // 이미 publish된 비디오 트랙이 있으면 즉시 붙인다
+      let pubs = [];
+      if (participant?.videoTracks?.values) {
+        pubs = pubs.concat(Array.from(participant.videoTracks.values()));
+      }
+      if (!pubs.length && participant?.tracks?.values) {
+        pubs = pubs.concat(Array.from(participant.tracks.values()));
+      }
+
+      // 카메라 소스 우선 조회
+      const camPub = participant?.getTrackPublication?.(Track.Source.Camera);
+      if (camPub) pubs = [camPub, ...pubs];
+
+      for (const pub of pubs) {
+        const track = pub?.track;
+        // 구독 보장
+        if (!pub?.isSubscribed && typeof pub?.setSubscribed === "function") {
+          try {
+            await pub.setSubscribed(true);
+          } catch (_) {}
+        }
+        if (!track || track.kind !== "video") continue;
+        await this.$nextTick();
+        this.attachVideoElement(participant.identity, track);
+      }
+    },
+
+    // 안정적인 비디오 attach/detach 헬퍼 (ref 지연에 대비해 짧은 재시도 포함)
+    attachVideoElement(identity, track, attempt = 0) {
+      const el = this.remoteVideoEls[identity];
+      if (!el) {
+        if (attempt < 3) {
+          setTimeout(
+            () => this.attachVideoElement(identity, track, attempt + 1),
+            150
+          );
+        } else {
+          this.addLog("warning", `attach 지연: ${identity} 엘리먼트 없음`);
+        }
+        return;
+      }
+      try {
+        el.playsInline = true;
+        el.autoplay = true;
+        el.muted = true;
+        track.attach(el);
+        if (typeof el.play === "function") el.play().catch(() => {});
+      } catch (e) {
+        console.warn("attachVideoElement error", e);
+      }
+    },
+
+    detachVideoElement(identity, track) {
+      const el = this.remoteVideoEls[identity];
+      if (!el) return;
+      try {
+        track.detach(el);
+      } catch (_) {}
+    },
+
+    disconnectParticipantVideo(identity) {
+      const el = this.remoteVideoEls[identity];
+      if (el) {
+        try {
+          el.srcObject = null;
+        } catch (_) {}
+        delete this.remoteVideoEls[identity];
+      }
     },
 
     async startLocalMedia() {
       try {
-        // LiveKit의 간편한 API 사용
         await this.room.localParticipant.setCameraEnabled(this.videoEnabled);
         await this.room.localParticipant.setMicrophoneEnabled(
           this.audioEnabled
         );
 
-        // 로컬 비디오 표시
-        if (this.videoEnabled && this.$refs.localVideo) {
-          const publications = Array.from(
-            this.room.localParticipant.videoTracks.values()
+        const attachLocalVideo = () => {
+          const pub = this.room?.localParticipant?.getTrackPublication?.(
+            Track.Source.Camera
           );
-          const firstVideoPub = publications[0];
-          if (firstVideoPub && firstVideoPub.track) {
-            firstVideoPub.track.attach(this.$refs.localVideo);
+          const videoEl = this.$refs?.localVideo;
+          if (pub?.track && videoEl) {
+            pub.track.attach(videoEl);
+            this.addLog("success", "로컬 미디어 스트림이 시작되었습니다.");
+            return true;
           }
-        }
+          return false;
+        };
 
-        this.addLog("success", "로컬 미디어 스트림이 시작되었습니다.");
+        if (!attachLocalVideo()) {
+          this.room.on(RoomEvent.LocalTrackPublished, (_pub, participant) => {
+            if (participant?.isLocal) {
+              attachLocalVideo();
+            }
+          });
+          // 혹시 이벤트가 안 오는 경우를 대비한 짧은 재시도
+          setTimeout(() => attachLocalVideo(), 500);
+        }
       } catch (error) {
         this.addLog("error", `미디어 시작 실패: ${error.message}`);
       }
@@ -395,6 +549,14 @@ export default {
     clearLogs() {
       this.logs = [];
       this.addLog("info", "로그가 지워졌습니다.");
+    },
+
+    setRemoteVideoRef(identity, el) {
+      if (el) {
+        this.remoteVideoEls[identity] = el;
+      } else {
+        delete this.remoteVideoEls[identity];
+      }
     },
   },
 };
