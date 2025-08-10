@@ -80,11 +80,11 @@ const emit = defineEmits<{
       console.log(participationStore.rewardResponse)
 
 
-      await videoStore.uploadImages({
+      videoStore.uploadImages({
         videoId : videoId!,
         images : props.imageCrops
-      }
-     )
+      })
+      
       emit("emit_uploadfinish", true);
       emit('refresh')
       emit('close')
