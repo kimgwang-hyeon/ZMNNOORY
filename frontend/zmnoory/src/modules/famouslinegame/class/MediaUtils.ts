@@ -27,11 +27,11 @@ export class MediaUtils{
         stream.getTracks().forEach(track => track.stop());
     }
 
-    static startRecord(stream: MediaStream,  recordFinishBlobRef: Ref<Blob | null>,  timeSlice? : number) : MediaRecorder{
+    static startRecord(stream: MediaStream,  recordFinishBlobRef: Ref<Blob | null>,  timeSlice? : number, mimeType : string = 'video/webm') : MediaRecorder{
         const recordedChunks :Blob[] = []
 
         const recorder = new MediaRecorder(stream, {
-            mimeType: 'video/webm'
+            mimeType: mimeType
         });
         
         recorder.ondataavailable = (e) => {
@@ -39,7 +39,7 @@ export class MediaUtils{
         }
 
         recorder.onstop = () => {
-            recordFinishBlobRef.value = new Blob(recordedChunks, { type: 'video/webm' })
+            recordFinishBlobRef.value = new Blob(recordedChunks, { type: mimeType })
         }
 
         recorder.start(timeSlice);

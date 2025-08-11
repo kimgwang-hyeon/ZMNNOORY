@@ -28,17 +28,38 @@
         {{ isSpeaking ? '🎤 Speaking' : '…' }}
       </div>
 
-
-
+    <div v-show="ref_isVolumebar">
+      <img
+        v-show="!ref_isSpeaking"
+        src="/anim/popcat_pause.png"
+        class="talk-gif"
+      />
+      <img
+        v-show="ref_isSpeaking"
+        :src="ref_gifSrc"
+        class="talk-gif"
+      />
+    </div>
     </div>
 
+    
     <!-- WebRTC 비디오 -->
     <video ref="ref_video" autoplay playsinline muted class="webrtc-video"></video>
     <!-- 렌더링 캔버스 -->
     <canvas ref="ref_maincanvas" class="overlay-canvas"></canvas>
 
+    <!-- 참조 영상 오버레이 내부 아무 곳 -->
+    <canvas ref="ref_refWave" class="ref-wave"></canvas>
+
+
       <!-- 원본 대사 영상 오버레이 -->
     <div v-if="ref_isShowClip" class="refclip-overlay">
+      <img
+        src = "/clips/thumbnail_takeEverything.png"
+        class = "refclip-video"
+        ></img>
+
+
       <video
         ref="ref_refClip"
         :src="Info_VideoClips[0].src"
@@ -60,10 +81,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { MediaUtils } from '../class/MediaUtils'
-import { nextTick } from 'process'
 import type { VideoClipInfo } from '../types/FamouslineTypes'
+
+
 
 //ref 객체들
 const ref_video = ref<HTMLVideoElement | null>(null)
@@ -96,10 +118,21 @@ const Info_VideoClips : VideoClipInfo[] = [
   }
 ]
 
+
+const gifBase = '/anim/popcat.gif'
 const ref_formattedTime = ref('00:00')
+const ref_gifSrc = ref(gifBase)
+const ref_isSpeaking = ref(false);
 let stream : MediaStream | null = null;
 let mediaRecorder : MediaRecorder | null = null;
 
+// watch(ref_isSpeaking, (on) => {
+//   if (on) {
+//     // 재시작 강제: 캐시 무시를 위해 쿼리 변경
+//    ref_gifSrc.value = `${gifBase}?t=${Date.now()}`
+//   }
+//   // off면 v-if로 정지 이미지가 보여짐
+// })
 
 
 onMounted(async () => {
@@ -121,16 +154,18 @@ onMounted(async () => {
 async function onStart(){
     ref_isShowClip.value = true;
     ref_isGameStart.value = false;
-    await nextTick(()=>{
-      console.log("기다렸어")
-    });
+    await nextTick();
 
     //Clip재생
+
+    await startReferenceWave();
     await MediaUtils.playVideoStream(ref_refClip.value, false);
     MediaUtils.stopVideoStream(ref_refClip, () => {
       console.log("클립 재생 중지");
       ref_isShowClip.value = false;
+      //stopReferenceWave();
       startCountdown();
+      
     });
 
     console.log("녹화 시작")
@@ -144,7 +179,6 @@ async function onStop(){
   stopBarsMeter();
   await MediaUtils.finishRecord(mediaRecorder!);
   MediaUtils.connectBase64URL(ref_recordedVideoURL, ref_recordVideoBlob);
-  
 }
 
 
@@ -174,12 +208,12 @@ let sourceNode: MediaStreamAudioSourceNode | null = null
 let rafId: number | null = null
 
 // Hysteresis 기반 VAD(말하기 감지) 파라미터
-const THRESHOLD_ON  = 0.15  // 말하기 시작 임계치 (정규화)
-const THRESHOLD_OFF = 0.08  // 말하기 종료 임계치 (정규화)
-const ON_HOLD_MS    = 100   // 시작 확정까지 최소 지속시간
-const OFF_HOLD_MS   = 300   // 종료 확정까지 최소 지속시간
-let aboveSince = 0
-let belowSince = 0
+const THRESHOLD_ON  = 4  // 말하기 시작 임계치 (정규화)
+// const THRESHOLD_OFF = 0.08  // 말하기 종료 임계치 (정규화)
+// const ON_HOLD_MS    = 100   // 시작 확정까지 최소 지속시간
+// const OFF_HOLD_MS   = 300   // 종료 확정까지 최소 지속시간
+// let aboveSince = 0
+// let belowSince = 0
 
 
 // 버튼 클릭 시(=사용자 제스처) 오디오 컨텍스트 resume 필요
@@ -192,59 +226,98 @@ async function ensureAudioCtx() {
   }
 }
 
-// // 호출 시 레벨 미터 시작 (stream 확보된 후 호출)
-// async function startLevelMeter() {
-//   if (!stream) return
-//   await ensureAudioCtx()
+const ref_refWave  = ref<HTMLCanvasElement|null>(null)
 
-//   // 노드 구성
-//   sourceNode = audioCtx!.createMediaStreamSource(stream)
-//   analyser   = audioCtx!.createAnalyser()
-//   analyser.fftSize = 2048
-//   analyser.smoothingTimeConstant = 0.8
-//   sourceNode.connect(analyser)
+let ac: AudioContext | null = null
+let src: MediaElementAudioSourceNode | null = null
+let an: AnalyserNode | null = null
+let rafId2: number | null = null
 
-//   const buf = new Uint8Array(analyser.frequencyBinCount)
+async function startReferenceWave() {
+  await nextTick()        
+  const clip = ref_refClip.value
+  const cvs  = ref_refWave.value
+  if (!clip || !cvs) { console.warn('clip/canvas 없음'); return }
 
-//   const loop = (t: number) => {
-//     if (!analyser) return
+  if (!ac) ac = new AudioContext()
+  if (ac.state === 'suspended') await ac.resume()
 
-//     // 타임도메인 데이터(0~255, 128이 무음 중앙)
-//     analyser.getByteTimeDomainData(buf)
+  if (!src) src = ac.createMediaElementSource(clip)
+  an = ac.createAnalyser()
+  an.fftSize = 2048                 // 시간해상도↑
+  an.smoothingTimeConstant = 0.7
 
-//     // RMS 계산 (0~1 정규화)
-//     let sum = 0
-//     for (let i = 0; i < buf.length; i++) {
-//       const v = (buf[i] - 128) / 128 // -1 ~ +1
-//       sum += v * v
-//     }
-//     const rms = Math.sqrt(sum / buf.length) // 0~1
-//     levelPct.value = Math.min(1, Math.max(0, rms * 1.4)) // 약간 스케일업
+  // 비디오 자체 소리는 음소거하고, 오디오컨텍스트로 재생(중복 방지)
+  // clip.muted = true
+  clip.volume = 1
+  src.connect(an)
+  src.connect(ac.destination)
 
-//     // 말하기 감지 (히스테리시스)
-//     const now = performance.now()
-//     if (levelPct.value >= THRESHOLD_ON) {
-//       aboveSince = aboveSince || now
-//       belowSince = 0
-//       if (!isSpeaking.value && now - aboveSince >= ON_HOLD_MS) {
-//         isSpeaking.value = true
-//       }
-//     } else if (levelPct.value <= THRESHOLD_OFF) {
-//       belowSince = belowSince || now
-//       aboveSince = 0
-//       if (isSpeaking.value && now - belowSince >= OFF_HOLD_MS) {
-//         isSpeaking.value = false
-//       }
-//     } else {
-//       // 중간 영역: 카운터만 리셋
-//       aboveSince = 0
-//       belowSince = 0
-//     }
+  const dpr = window.devicePixelRatio || 1
+  const W = (cvs.clientWidth  || 600) * dpr
+  const H = (cvs.clientHeight || 96)  * dpr
+  cvs.width = W; cvs.height = H
+  const g = cvs.getContext('2d')!
 
-//     rafId = requestAnimationFrame(loop)
-//   }
-//   rafId = requestAnimationFrame(loop)
-// }
+  const midY = Math.floor(H/2)
+  const td = new Uint8Array(an.fftSize) // time-domain
+
+  // 색상(분홍 채우기 + 바닥 쪽 붉은 경계 느낌)
+  const fillGrad = g.createLinearGradient(0, 0, 0, H)
+  fillGrad.addColorStop(0.00, '#ff33cc')
+  fillGrad.addColorStop(0.60, '#ff00aa')
+  fillGrad.addColorStop(1.00, '#7a005a')
+
+  const edgeColor = '#ff2747' // 아래쪽 얇은 붉은 라인 느낌
+
+  // 칼럼(세로줄) 폭과 스크롤 속도
+  const COL = Math.max(1, Math.round(2*dpr)) // 세로 2px 정도
+  const SPEED = COL                           // 프레임당 오른쪽에 1칼럼 추가
+
+  const draw = () => {
+    if (!an) return
+    an.getByteTimeDomainData(td)
+
+    // 기존 그림을 왼쪽으로 스크롤
+    const snap = g.getImageData(SPEED, 0, W - SPEED, H)
+    g.putImageData(snap, 0, 0)
+    // 오른쪽 칼럼 영역만 지우기
+    g.clearRect(W - SPEED, 0, SPEED, H)
+
+    // 이 칼럼에서 파형 세로 높이(최솟값/최댓값) 계산
+    // (= 여러 샘플을 한 칼럼으로 downsample)
+    const samplesPerCol = Math.floor(td.length / 64) || 1
+    let minV =  1, maxV = -1
+    for (let i=0; i<samplesPerCol; i++) {
+      const v = (td[i] - 128) / 128 // -1..1
+      if (v < minV) minV = v
+      if (v > maxV) maxV = v
+    }
+    // 진폭을 캔버스 높이로 매핑(살짝 과장)
+    const amp = (Math.max(Math.abs(minV), Math.abs(maxV)) * 0.9)
+    const h   = Math.max(2*dpr, amp * (H/2))
+
+    // 분홍 채우기(위/아래 대칭으로 꽉 채운 파형)
+    g.fillStyle = fillGrad
+    g.fillRect(W - COL, midY - h, COL, h*2)
+
+    // 아래쪽 가장자리 붉은 얇은 라인(원하시면 주석 해제)
+    g.fillStyle = edgeColor
+    g.fillRect(W - COL, midY + h - Math.max(1, Math.round(1*dpr)), COL, Math.max(1, Math.round(1*dpr)))
+
+    rafId2 = requestAnimationFrame(draw)
+  }
+  draw()
+}
+
+function stopReferenceWave() {
+  if (rafId2) cancelAnimationFrame(rafId2), rafId2=null
+  try { src && src.disconnect() } catch {}
+  try { an  && an.disconnect() } catch {}
+  an = null
+  // ac는 다른 분석에 재사용 가능. 필요하면 ac?.close()
+}
+
 
 async function startBarsMeter(stream: MediaStream) {
   ref_isVolumebar.value =true;
@@ -271,38 +344,31 @@ async function startBarsMeter(stream: MediaStream) {
       return Math.min(100, (avg / 255) * 100) // % 값
     })
 
-      analyser.smoothingTimeConstant = 0.8
-      analyser.fftSize = 2048
-      const timeData = new Uint8Array(analyser.fftSize);
-      analyser.getByteTimeDomainData(timeData);
-      let sum = 0
-      for (let i = 0; i < timeData.length; i++) {
-        const v = (timeData[i] - 128) / 128     // -1 ~ +1 로 정규화
-        sum += v * v
-      }
-      const rms = Math.sqrt(sum / timeData.length) // 0~1
-      const levelPct = Math.min(1, rms * 1.4)      // 보기 좋게 스케일 조정
-      const level100 = Math.round(levelPct * 100)  // 0~100 범위 정수
-      console.log(rms ," " , level100)
+    analyser.smoothingTimeConstant = 0.8
+    analyser.fftSize = 2048
+    const timeData = new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(timeData);
+    let sum = 0
+    for (let i = 0; i < timeData.length; i++) {
+      const v = (timeData[i] - 128) / 128     // -1 ~ +1 로 정규화
+      sum += v * v
+    }
+    const rms = Math.sqrt(sum / timeData.length) // 0~1
+    const levelPct = Math.min(1, rms * 1.4)      // 보기 좋게 스케일 조정
+    const level100 = Math.round(levelPct * 100)  // 0~100 범위 정수
 
+    if(level100 >= THRESHOLD_ON){
+      console.log("speak!", level100);
+      ref_isSpeaking.value = true;
+    }
+    else{
+      ref_isSpeaking.value =false
+    }
     rafId = requestAnimationFrame(draw)
   }
   
-
   draw()
 }
-
-
-// // 정리
-// function stopLevelMeter() {
-//   if (rafId) { cancelAnimationFrame(rafId); rafId = null }
-//   try { sourceNode?.disconnect() } catch {}
-//   try { analyser?.disconnect() } catch {}
-//   sourceNode = null
-//   analyser = null
-//   // audioCtx는 다른 기능에서도 쓸 수 있으니 바로 close는 선택
-//   // 필요 시: await audioCtx?.close(); audioCtx = null
-// }
 
 function stopBarsMeter() {
   if (rafId) cancelAnimationFrame(rafId)
@@ -325,7 +391,7 @@ async function RecordingPlayerLine(){
   
   await ensureAudioCtx();
   await startBarsMeter(stream!);
-  // await startLevelMeter();
+
   RecordInterval = setInterval(async () => {
     ref_formattedTime.value = "00:" + String(time).padStart(2, "0");
     time--;
@@ -346,6 +412,7 @@ async function RecordingPlayerLine(){
 
 onBeforeUnmount(() => {
   MediaUtils.disposeStream(ref_video.value?.srcObject as MediaStream);
+  stopReferenceWave();
   console.log('🎥 스트림 정리 완료');
 });
 
@@ -482,5 +549,17 @@ button:hover {
   background: linear-gradient(to top, #4ade80, #facc15, #f87171);
   transition: height 0.08s ease-out;
 }
+
+.ref-wave{
+  position:absolute;
+  left:16px; right:16px; bottom:16px;
+  height:96px;
+  background:#000;
+  border-radius:8px;
+  z-index: 3;          /* <- 추가 */
+  pointer-events: none;/* UI 클릭 방해 방지(선택) */
+}
+
+
 
 </style>
