@@ -77,7 +77,6 @@ const terms = reactive({
   privacy: false,
   faceData: false,
   thirdParty: false,
-  international: false,
 })
 
 /** 모두 동의 (파생 상태) */
@@ -89,7 +88,7 @@ const allChecked = computed({
 })
 
 const requiredTerms = ['service', 'privacy', 'faceData']
-const optionalTerms = ['thirdParty', 'international']
+const optionalTerms = ['thirdParty']
 
 /** 필수 항목 모두 동의 여부 */
 const isAllRequiredAgreed = computed(() => {
