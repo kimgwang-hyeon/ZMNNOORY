@@ -52,7 +52,7 @@ export const useCommentStore = defineStore('comment', () => {
   const createComment = async(videoId: number, content: string, isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.post(`${connect_url}/api/comments/videos/${videoId}`, content)
+      const res = await axios.post(`${connect_url}/api/comments/videos/${videoId}`, {content})
       console.log('댓글 작성 post', res)
     } catch (err) {
       console.log(err)

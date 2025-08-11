@@ -49,17 +49,18 @@ export const useAccountStore = defineStore('account', () => {
   // 1. 로그인 상태와 사용자 정보를 관리할 반응형 변수 추가
   const isLoggedIn = ref(false)
   const userInfo = ref<Member | null>(null)
-
+  const isLoadingMe = ref(false)
   // 2. 앱 로드 시 또는 새로고침 시 로그인 상태를 확인하는 함수 (쿠키 기반)
-  const checkAuthStatus = async (isTest?: boolean) => {
-    // if (isLoggedIn.value) return; // 이미 로그인 확인됐으면 실행 안함 ps. 얘때문에 망했었음.
-    const connect_url = isTest ? LOCAL_URL : API_URL
+
+  const checkAuthStatus = async (isTest?: boolean, force = false) => {
     const token = sessionStorage.getItem(TOKEN_KEY)
-    if (!token) {                                      // 토큰이 없으면 바로 미로그인
-      isLoggedIn.value = false
-      userInfo.value = null
-      return
-    }
+    if (!token) { isLoggedIn.value = false; userInfo.value = null; return }
+    // ✅ userInfo 기준으로 스킵 (isLoggedIn 아님) + 로딩중엔 또 안 때림
+    if (!force && (userInfo.value || isLoadingMe.value)) return
+    isLoadingMe.value = true
+
+    const connect_url = isTest ? LOCAL_URL : API_URL
+
     try {
       // 서버에 내 정보를 요청하는 API (백엔드에 /api/members/me 와 같은 엔드포인트 필요)
       // 이 요청에 쿠키가 자동으로 포함되어 전송되고, 서버가 유효한 유저 정보를 주면 로그인 된 것임
@@ -71,6 +72,8 @@ export const useAccountStore = defineStore('account', () => {
       isLoggedIn.value = false
       userInfo.value = null
       console.log('❕ 로그인 상태 없음')
+    } finally {
+      isLoadingMe.value = false
     }
   }
 
@@ -95,11 +98,10 @@ export const useAccountStore = defineStore('account', () => {
    
     // 3) 세션스토리지 저장
     sessionStorage.setItem(TOKEN_KEY, accessToken)
+    await checkAuthStatus(isTest, true)
    
-    isLoggedIn.value = true
-    await checkAuthStatus(isTest)                      // 3) 토큰을 헤더에 실어 /me 호출
       console.log('✅ 로그인 성공')
-      router.push('/') // 로그인 성공 시 메인 페이지로 이동
+      router.push('/')
     } catch (err) {
       console.error('로그인 실패:', err)
       sessionStorage.removeItem(TOKEN_KEY)       // 🔻 추가
@@ -227,10 +229,11 @@ export const useAccountStore = defineStore('account', () => {
 
   // 회원정보 수정
   const Update = async (email: string, memberUpdateRequest: UpdatePayload, isTest?: boolean) : Promise<void> => {
-    const connect_url = isTest ? LOCAL_URL : ''
+    const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = await axios.put(`${connect_url}/api/members/${email}`, memberUpdateRequest)
       console.log('회원정보 수정 put', res)
+      await checkAuthStatus(isTest, true)
     } catch (err) {
       console.log(err)
     }

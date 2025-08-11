@@ -13,6 +13,8 @@
     "axios": "^1.11.0",
     "face-api.js": "^0.22.2",
     "headlessui": "^0.0.0",
+    "jose": "^6.0.12",
+    "livekit-client": "^2.15.4",
     "path": "^0.12.7",
     "pinia": "^3.0.3",
     "three": "^0.178.0",

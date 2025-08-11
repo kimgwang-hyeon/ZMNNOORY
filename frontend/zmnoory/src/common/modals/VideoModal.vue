@@ -72,6 +72,7 @@ const emit = defineEmits<{
         thumbnailUrl: base64Thumbnail,
         title: title.value,
         description: description.value,
+        isPublic: true,
       }
 
       await participationStore.gameEnd(payload)
@@ -79,6 +80,8 @@ const emit = defineEmits<{
       const videoId = participationStore.rewardResponse?.videoId
       console.log(participationStore.rewardResponse)
 
+      emit('refresh')
+      emit('close')
 
       videoStore.uploadImages({
         videoId : videoId!,
@@ -86,8 +89,6 @@ const emit = defineEmits<{
       })
       
       emit("emit_uploadfinish", true);
-      emit('refresh')
-      emit('close')
     }
 
     reader.readAsDataURL(thumbnailUrl.value)  // File → base64 문자열로 변환

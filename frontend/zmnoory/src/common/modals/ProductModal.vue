@@ -12,7 +12,7 @@
       </label>
     </div>
 
-    <button class="base-button" @click="submitGame">게임 추가</button>
+    <button class="base-button" @click="submitGame">상품 추가</button>
   </div>
 </template>
 

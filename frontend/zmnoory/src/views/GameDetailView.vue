@@ -36,6 +36,8 @@
           :image-crops="imageCrops!"
 
           @emit_uploadfinish="handleUploadFinish"
+          @refresh="handleUploadFinish"
+          @close="handleUploadFinish"
          ></VideoModal>
       </div>
 
@@ -63,7 +65,7 @@
   import { useAccountStore } from '@/store/Accounts';
   import { onMounted } from 'vue';
   import VideoModal from '@/common/modals/VideoModal.vue';
-import type { ImagePayload } from '@/services/info';
+  import type { ImagePayload } from '@/services/info';
 
   const gamestore = useGameStore()
   const accountStore = useAccountStore()
@@ -132,6 +134,11 @@ import type { ImagePayload } from '@/services/info';
     display: flex;
     flex-direction: row;
     margin-top: 62px;
+  }
+  
+  .main img {
+    width: 780px;
+    height: 560px;
   }
 
   .main-text {

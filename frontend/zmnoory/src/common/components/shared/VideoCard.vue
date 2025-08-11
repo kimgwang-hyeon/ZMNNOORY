@@ -1,6 +1,6 @@
 <!-- [FILEPATH] src/common/components/shared/VideoCard.vue -->
 <template>
-  <div class="video-wrapper">
+  <div class="video-card-wrapper">
     <div class="video-card">
       <img :src="video.thumbnailUrl" alt="video thumbnail">
     </div>
@@ -26,7 +26,7 @@
 </script>
 
 <style scoped>
-  .video-wrapper {
+  .video-card-wrapper {
     width: 392px;
     height: 293px;
     display: flex;
@@ -42,12 +42,15 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    filter: drop-shadow(0 5px 30px rgba(0, 0, 0, 0.25));
+    filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.25));
+    overflow: hidden;
   }
 
   .video-card img {
     height: 100%;
     width: auto;
+    object-fit: cover;
+    display: block;
   }
 
   .profile {
