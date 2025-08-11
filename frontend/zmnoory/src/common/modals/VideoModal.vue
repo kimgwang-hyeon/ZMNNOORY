@@ -11,7 +11,7 @@
       </label>
     </div>
 
-    <button class="base-button" @click="submitVideo">영상 추가</button>
+    <BaseButton class="base-button" @click="submitVideo">영상 추가</BaseButton>
   </div>
 </template>
 
@@ -21,6 +21,7 @@
   import type { ImagePayload, ParticipateReward } from '@/services/info'
   import { useParticipationStore } from '@/store/Participations'
   import { useVideoStore } from '@/store/Videos'
+import BaseButton from '../components/shared/BaseButton.vue'
 
 
   const props = defineProps<{

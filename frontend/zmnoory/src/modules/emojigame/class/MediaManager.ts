@@ -13,10 +13,13 @@ export class MediaManager{
     height : number = 400
 
     // 🎥 캔버스 (merge용)
-    mediaRecorder! : MediaRecorder
+    canvasMediaRecorder! : MediaRecorder
+    normalMediaRecorder! : MediaRecorder
     mergeCanvas :HTMLCanvasElement
     mergeCtx : CanvasRenderingContext2D
-    recordedChunks :Blob[] = []
+
+    canvasRecordedChunks :Blob[] = []
+    normalRecordedChunks : Blob[] = []
 
     constructor(width : number, height :  number, renderer : WebGLRenderer, video : HTMLVideoElement){
         this.width = width;
@@ -120,36 +123,60 @@ export class MediaManager{
 
 
 
-    
-    startRecording(frameRate : number, ref_recordedVideoURL : Ref) {
-        this.recordedChunks = []
+    /**
+     * 게임을 녹화합니다.
+     * 
+     * @param frameRate 몇 프레임으로 녹화할 지
+     * @param ref_recordedVideoURL 실제 녹화된 비디오가 저장될 Ref객체
+     */
+    startRecording(frameRate : number, ref_recordedVideoURL : Ref, ref_normalRecordedVideoURL : Ref) {
+        this.canvasRecordedChunks = []
+        this.normalRecordedChunks = []
 
+        //mergeCanvas는 Three.js 가 그려진 캔버스
         const videoStream = this.mergeCanvas.captureStream(frameRate) // FPS 설정
         const audioTracks = this.stream?.getAudioTracks() || []
         for(const track of audioTracks){
-        videoStream.addTrack(track)
+            videoStream.addTrack(track)
         }
 
-        this.mediaRecorder = new MediaRecorder(videoStream, { mimeType: 'video/webm' })
-        
-        this.mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) this.recordedChunks.push(e.data)
+        const normalStream = this.stream.clone();
+
+        this.canvasMediaRecorder = new MediaRecorder(videoStream, { mimeType: 'video/webm' })
+        this.normalMediaRecorder =  new MediaRecorder(normalStream ,{mimeType : 'video/webm'})
+
+
+        this.canvasMediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) this.canvasRecordedChunks.push(e.data)
         }
 
-        this.mediaRecorder.onstop = () => {
-            const blob = new Blob(this.recordedChunks, { type: 'video/webm' })
+        this.normalMediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) this.normalRecordedChunks.push(e.data)
+        }
+
+        this.canvasMediaRecorder.onstop = () => {
+            const blob = new Blob(this.canvasRecordedChunks, { type: 'video/webm' })
             ref_recordedVideoURL.value = URL.createObjectURL(blob)
         }
 
-        this.mediaRecorder.start() 
+        this.normalMediaRecorder.onstop = () => {
+            const blob = new Blob(this.normalRecordedChunks, { type: 'video/webm' })
+            ref_normalRecordedVideoURL.value = URL.createObjectURL(blob)
+        }
+
+        this.canvasMediaRecorder.start()
+        this.normalMediaRecorder.start()
     }
 
 
 
 
     stopRecording(){
-        if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
-            this.mediaRecorder.stop()
+        if (this.canvasMediaRecorder && this.canvasMediaRecorder.state === 'recording') {
+            this.canvasMediaRecorder.stop()
+        }
+        if (this.normalMediaRecorder && this.normalMediaRecorder.state === 'recording') {
+            this.normalMediaRecorder.stop()
         }
     }
 
