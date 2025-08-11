@@ -61,9 +61,9 @@
     video.value = videoStore.video_detail
   })
 
-  const commentList = computed(() => commentStore.comment_list)
+  const commentList = computed(() => commentStore.comment_list ?? [])
 
-  function addComment() {
+  async function addComment() {
     if (!newComment.value?.trim()) return // 빈 댓글 방지
 
     commentStore.createComment(id.value, newComment.value)
@@ -75,27 +75,27 @@
   .video-wrapper {
     display: flex;
     gap: 60px;
-    padding: 40px 24px;     /* 좌우 패딩 */
+    padding: 40px 0;     /* 좌우 패딩 */
     max-width: 1280px;      /* 전체 컨텐츠 최대 폭 */
     margin: 0 auto;         /* 화면 가운데 */
     box-sizing: border-box;
   }
 
   .main-content {
-    flex: 0 0 770px;
+    flex: 0 0 800px;
     display: flex;
     flex-direction: column;
   }
 
   .main-content video {
-    width: 770px;
+    width: 800px;
     height: 430px;
   }
 
   .video-title {
     color: #2E2E2E;
     font-family: Inter;
-    font-size: 40px;
+    font-size: 25px;
     font-style: normal;
     font-weight: 700;
     line-height: normal;
@@ -105,11 +105,11 @@
   .video-desc {
     color: #2E2E2E;
     font-family: Inter;
-    font-size: 20px;
+    font-size: 15px;
     font-style: normal;
     font-weight: 400;
     line-height: normal;
-    margin-top: 13px;
+    margin-top: 4px;
   }
 
   .comment-list {
