@@ -90,6 +90,11 @@ const router = createRouter({
       name: "WebRTCTest",
       component: () => import("@/views/webrtc-test/WebRTCTestView.vue"),
     },
+    {
+      path: "/guess-expression",
+      name: "GuessExpression",
+      component: () => import("@/views/guess-expression/GuessExpressionView.vue"),
+    },
   ],
 });
 
