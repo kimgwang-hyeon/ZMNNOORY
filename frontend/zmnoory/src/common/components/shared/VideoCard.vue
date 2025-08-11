@@ -42,7 +42,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    filter: drop-shadow(0 5px 30px rgba(0, 0, 0, 0.25));
+    filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.25));
     overflow: hidden;
   }
 
