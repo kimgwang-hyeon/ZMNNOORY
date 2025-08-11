@@ -5,7 +5,7 @@ import axios from '@/services/axios'
 import type { Comment } from '@/services/info'
 
 export const useCommentStore = defineStore('comment', () => {
-  const LOCAL_URL = "http://localhost:8080"
+  const LOCAL_URL = "https://zmnoory.vercel.app/v1"
     const API_URL   =
     window.location.hostname === "localhost"
       ? LOCAL_URL                // 로컬 프론트 → 로컬 백엔드
@@ -52,7 +52,7 @@ export const useCommentStore = defineStore('comment', () => {
   const createComment = async(videoId: number, content: string, isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.post(`${connect_url}/api/comments/videos/${videoId}`, content)
+      const res = await axios.post(`${connect_url}/api/comments/videos/${videoId}`, {content})
       console.log('댓글 작성 post', res)
     } catch (err) {
       console.log(err)

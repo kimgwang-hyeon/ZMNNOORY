@@ -24,3 +24,7 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+
+.claude
+.gemini
+LinearTheme.json

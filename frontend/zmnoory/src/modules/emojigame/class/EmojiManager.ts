@@ -2,7 +2,7 @@
 import { TextureLoader, type Mesh, type Texture } from "three";
 import { GameUtils } from "./GameUtils";
 import type { FaceExpressions } from "face-api.js";
-import type { EmojiState } from "@/modules/emojigame/types/types";
+import type { EmojiState, State_Current } from "@/modules/emojigame/types/types";
 
 
 export class EmojiManager{
@@ -64,11 +64,14 @@ export class EmojiManager{
         const rows = 1
         const baseWidth = 1 / cols
         const baseHeight = 1 / rows
-        const margin = 0.002  // 좌우 여백 (UV 기준, 약 0.2%씩 안쪽에서 자름)
+        //10
+        const margin = 0  // 좌우 여백 (UV 기준, 약 0.2%씩 안쪽에서 자름)
         this.initializeEmojiTexture(rows, cols, baseWidth, baseHeight, margin, tex_emojiatlas);
 
     }
     
+    update(){}
+
     //이모지를 아틀라스에서 분할해서 초기화합니다.
     initializeEmojiTexture(rows:number, cols:number, baseWidth :number, baseHeight : number, margin: number, tex_emoji_atlas : Texture){
         for (let y = 0; y < rows; y++) {
@@ -107,6 +110,11 @@ export class EmojiManager{
         let label = EmojiManager.list_emoji_state[idx];
        // console.log("random emoji! " + obj_temp_emoji.id + " " + "emojiidx : " + idx  + " label :  " + label + " " + EmojiManager.map_state_name.get(label));
         return label;
+    }
+
+    static changeEmojiTexture(current_state: State_Current, state: number){
+            current_state.current_state_emoji.emojistate = state
+            current_state.current_state_emoji.emojiStr = EmojiManager.map_state_name.get(state)!
     }
 
     //현재 가장 유력한 감정을 추출합니다.

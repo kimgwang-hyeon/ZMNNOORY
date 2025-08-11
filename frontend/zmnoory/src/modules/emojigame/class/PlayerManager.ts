@@ -71,6 +71,10 @@ export class PlayerManager extends LifeCycle{
     moveAgent() : void{
        const vec_forward = this._forward.clone();
        //console.log("delta 값 ",GameUtils.deltaTime);
+
+       if(GameUtils.deltaTime > 0.03){
+        console.log("비정상적인 deltaTIme", GameUtils.deltaTime);
+       }
        this._obj_player.position.add(vec_forward.multiplyScalar(this._speed * GameUtils.deltaTime));
        //console.log("저는 이동중입니다 ", this._obj_player.id + " ",this._obj_player.position);
        //  // obj_agent.position.z-= agentSpeed * clock_delta;

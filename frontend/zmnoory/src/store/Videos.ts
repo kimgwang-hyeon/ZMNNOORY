@@ -30,7 +30,7 @@ export const useVideoStore = defineStore('video', () => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = await axios.get(`${connect_url}/api/videos/public`)
-      console.log('전체 영상 목록 get')
+      console.log('전체 영상 목록 get', res.data.body.data)
       video_list.value = res.data.body.data
     } catch (err) {
       console.log(err)
@@ -62,7 +62,7 @@ export const useVideoStore = defineStore('video', () => {
   }
 
 
-   const uploadImages = async (payload: ImageUploadRequest, isTest?:boolean) : Promise<void> =>{
+  const uploadImages = async (payload: ImageUploadRequest, isTest?:boolean) : Promise<void> =>{
       const connect_url = isTest ? LOCAL_URL : API_URL
       try {
         const response = await axios.post(`${connect_url}/api/videos/images`, payload);
@@ -75,7 +75,21 @@ export const useVideoStore = defineStore('video', () => {
         console.error('이미지 업로드 실패:', error);
         throw error;
       }
-}
+    }
+
+  // 내 영상 목록을 저장할 상태
+  const myVideos = ref<Video[] | null>(null)
+
+  // '내 영상 목록'을 불러오는 액션
+  const getMyVideos = async (isTest?: boolean): Promise<void> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
+    try {
+      const res = await axios.get(`${connect_url}/api/videos/my`)
+      myVideos.value = res.data.body.data
+    } catch (err) {
+      console.log('내 영상 목록 조회 실패:', err)
+    }
+  }
 
   return {
     video_detail,
@@ -85,6 +99,8 @@ export const useVideoStore = defineStore('video', () => {
     member_videos,
     getMemberVideos,
     updateVideo,
-    uploadImages
+    uploadImages,
+    myVideos,
+    getMyVideos
   }
 })

@@ -1,11 +1,13 @@
 // [FILEPATH] src/modules/emojigame/class/MediaManager.ts
 import type { Ref } from "vue";
 import type { EmojiImageInfo, EmojiState } from "@/modules/emojigame/types/types";
+import type { WebGLRenderer } from "three";
 
 export class MediaManager{
 
     stream! : MediaStream
     _video! : HTMLVideoElement
+    renderer : WebGLRenderer
 
     width : number = 500
     height : number = 400
@@ -16,10 +18,11 @@ export class MediaManager{
     mergeCtx : CanvasRenderingContext2D
     recordedChunks :Blob[] = []
 
-    constructor(width : number, height :  number, video : HTMLVideoElement){
+    constructor(width : number, height :  number, renderer : WebGLRenderer, video : HTMLVideoElement){
         this.width = width;
         this.height = height;
         this._video = video;
+        this.renderer = renderer;
         this.mergeCanvas = document.createElement('canvas')
         this.mergeCanvas.width = this.width
         this.mergeCanvas.height = this.height
@@ -33,6 +36,22 @@ export class MediaManager{
             audio: true,
             }
         )
+    }
+
+    update(){
+        if (this._video) 
+        this.mergeCtx.drawImage(this._video, 0, 0, this.mergeCanvas.width, this.mergeCanvas.height)
+        this.mergeCtx.drawImage(this.renderer.domElement, 0, 0, this.mergeCanvas.width, this.mergeCanvas.height)
+    }
+
+    stop(){
+        this.stopRecording();
+        this.dispose();
+        if (this._video) {
+            this._video.srcObject = null;
+            this._video.pause();
+            this._video.src = "";
+        }
     }
 
     dispose(){
@@ -69,11 +88,11 @@ export class MediaManager{
 
         // console.log("이미지 ", base64Data)
 
-        const blob = this.base64ToBlob(base64Data); 
-        const bytes = blob.size;
-        const kb = (bytes / 1024).toFixed(2);   // KB로 변환 → 약 375.08 KB
-        const mb = (bytes / 1024 / 1024).toFixed(2);  // MB로 변환 → 약 0.37 MB
-        console.log("🎯 정확한 Blob 크기:", blob.size, "bytes ", kb, "kb ",mb,"mb ");
+        // const blob = this.base64ToBlob(base64Data); 
+        // const bytes = blob.size;
+        // const kb = (bytes / 1024).toFixed(2);   // KB로 변환 → 약 375.08 KB
+        // const mb = (bytes / 1024 / 1024).toFixed(2);  // MB로 변환 → 약 0.37 MB
+        // console.log("🎯 정확한 Blob 크기:", blob.size, "bytes ", kb, "kb ",mb,"mb ");
 
         return {
             image :  base64Data,

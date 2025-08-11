@@ -1,3 +1,4 @@
+<!-- [FILEPATH] src/views/GameListView.vue -->
 <template>
   <AppHeader></AppHeader>
   <div class="main-container">
@@ -20,7 +21,7 @@
 
     <button v-if="isAdmin" class="game-create" @click="showModal = true">게임 추가하기</button>
     <div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
-      <GameModal @close="showModal = false" />
+      <GameModal @close="showModal = false" @success="handleGameCreated"/>
     </div>
 
     <!-- 게임 목록이 끝났을 때 표시할 섹션 -->
@@ -49,7 +50,7 @@
   import { useAccountStore } from '@/store/Accounts';
   import { useParticipationStore } from '@/store/Participations';
   import { ref, onMounted } from 'vue';
-  import { dummyGames, type Game } from '@/services/info';
+  import { type Game } from '@/services/info';
 
   const showModal = ref<boolean>(false)
   const isAdmin = ref<boolean>(false)
@@ -65,16 +66,24 @@
     return found ? (found.status as 'COMPLETED' | 'NOT_PARTICIPATED') : 'NOT_PARTICIPATED'
   }
 
-  onMounted(async () => {
+  const loadList = async () => {
     await gamestore.getGameList()
-    await accountstore.getMyDetail()
-
     filterGames.value = gamestore.game_list ?? []
+  }
+
+  onMounted(async () => {
+    loadList()
+    await accountstore.getMyDetail()
 
     if (accountstore.member_me?.role === 'ADMIN') {
       isAdmin.value = true
     }
   })
+
+  const handleGameCreated = async () => {
+    await loadList()
+    showModal.value = false
+  }
 
   type SearchParams = {
     keyword: string
@@ -87,7 +96,8 @@
   const onSearch = (params: SearchParams) => {
     const { keyword, first, min, max } = params
 
-    filterGames.value = dummyGames.filter(game => {
+    const base = gamestore.game_list ?? []
+    filterGames.value = base.filter(game => {
       const matchKeyword = keyword === '' || game.title.includes(keyword) || game.description.includes(keyword)
       const matchDifficulty = first === '' || game.difficulty === first
       const matchPoint = game.point >= min && game.point <= max

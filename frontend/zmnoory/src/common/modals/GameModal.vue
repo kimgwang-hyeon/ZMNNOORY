@@ -17,10 +17,10 @@
         aria-label="난이도 선택"
       >
         <option disabled value="">난이도 선택</option>
-        <option :value="Difficulty.EASY">EASY</option>
-        <option :value="Difficulty.NORMAL">NORMAL</option>
-        <option :value="Difficulty.HARD">HARD</option>
-        <option :value="Difficulty.VERY_HARD">VERY HARD</option>
+        <option :value="Difficulty.EASY">쉬움</option>
+        <option :value="Difficulty.MEDIUM">보통</option>
+        <option :value="Difficulty.HARD">어려움</option>
+        <option :value="Difficulty.VERY_HARD">매우 어려움</option>
       </select>
 
       <!-- 데이터 타입 입력 -->
@@ -75,13 +75,18 @@
   import type { GameRegisterPayload } from '@/services/info'
   import { useGameStore } from '@/store/Games'
 
+  const emit = defineEmits<{
+    (e: 'close'): void
+    (e: 'success'): void
+  }>()
+
   const gameStore = useGameStore()
 
   const fileName = ref<string>('')
 
   const Difficulty = {
     EASY: 'EASY',
-    NORMAL: 'NORMAL',
+    MEDIUM: 'MEDIUM',
     HARD: 'HARD',
     VERY_HARD: 'VERY_HARD',
   } as const
@@ -121,10 +126,17 @@
         difficulty: difficulty.value,
         point: Number(point.value) ?? 0,
         thumbnail: base64Thumbnail,
-        require_data_type: requireDataType.value,
+        requiredDataType: requireDataType.value,
       }
 
-      await gameStore.gameRegister(payload)
+      try {
+        await gameStore.gameRegister(payload)
+        emit('success')   // ✅ 부모에 성공 알림
+        emit('close')     // ✅ 모달 닫기
+      } catch (err) {
+        console.error(err)
+        alert('등록 중 오류가 발생했습니다.')
+      }
     }
 
     reader.readAsDataURL(thumbnail.value)
