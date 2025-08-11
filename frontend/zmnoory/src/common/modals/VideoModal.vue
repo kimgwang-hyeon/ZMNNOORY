@@ -86,8 +86,8 @@ const emit = defineEmits<{
       videoStore.uploadImages({
         videoId : videoId!,
         images : props.imageCrops
-      }
-     )
+      })
+      
       emit("emit_uploadfinish", true);
     }
 

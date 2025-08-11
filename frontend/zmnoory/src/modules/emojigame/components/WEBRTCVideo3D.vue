@@ -8,7 +8,7 @@
 
     <video ref="ref_video" autoplay muted playsinline></video>
     <canvas ref="ref_threeCanvas" class="three-canvas"></canvas>
-    
+    <canvas ref="ref_detectCanvas" class= "three-canvas debug-border"></canvas>
     <div v-if="!ref_isFaceDetected" class="game-over-overlay">
     <p>😃 {{ ref_recognizeText }}</p>
     </div>
@@ -72,6 +72,7 @@ let faceapi: typeof import('face-api.js')
 // 🎥 비디오/캔버스
 const ref_video = ref<HTMLVideoElement | null>(null)
 const ref_threeCanvas = ref<HTMLCanvasElement | null>(null)
+const ref_detectCanvas = ref<HTMLCanvasElement | null>(null)
 
 // ⏱ 시간/텍스트 관련
 const ref_formatTime = ref("00:00")
@@ -104,6 +105,7 @@ const emit_Result = defineEmits<{
 
 // 🎮 Three.js 기본 구성
 let canvas: HTMLCanvasElement
+let detectcanvas : HTMLCanvasElement
 
 // 🎮 감정 상태 관련 변수
 let expressdelta = 0
@@ -163,6 +165,21 @@ function resizeRendererToDisplaySize (){
   cameraManager._camera.updateProjectionMatrix();
 }
 
+function resizeCanvasToDisplaySize() {
+  const dpr = window.devicePixelRatio || 1
+  const width = detectcanvas.clientWidth
+  const height = detectcanvas.clientHeight
+
+  // 💡 픽셀 해상도 보정
+  detectcanvas.width = width * dpr
+  detectcanvas.height = height * dpr
+
+  const ctx = detectcanvas.getContext('2d')
+  ctx?.scale(dpr, dpr)
+  dims.height = detectcanvas.height
+  dims.width = detectcanvas.width
+}
+
 
 /* Vue LifeCycle*/
 onMounted(async () => {
@@ -172,8 +189,14 @@ onMounted(async () => {
     await awake();
 
     window.addEventListener('resize', resizeRendererToDisplaySize);
-    nextTick(() => resizeRendererToDisplaySize()); // 최초 1회 보정
+    //window.addEventListener('resize', resizeCanvasToDisplaySize);
+    nextTick(() =>{
+        resizeRendererToDisplaySize();
+        resizeCanvasToDisplaySize();
+    } ); // 최초 1회 보정
 
+
+        
     if (ref_video.value) {
       ref_video.value.srcObject = mediaManager.stream
       ref_video.value.onloadeddata = () => {
@@ -227,6 +250,12 @@ async function loginCheck(){
   }
 }
 
+let detectctx;
+const dims = {
+  width : 0,
+  height : 0
+}
+
 
 /*Three.js Game LifeCycle*/
 async function awake(){
@@ -234,6 +263,12 @@ async function awake(){
   GameUtils.resetClock();
   //캔버스 셋팅
   canvas = ref_threeCanvas.value!
+  detectcanvas = ref_detectCanvas.value!
+  detectctx =detectcanvas.getContext('2d');
+  dims.width = detectcanvas.width;
+  dims.height = detectcanvas.height;
+  console.log("detect +", detectctx)
+
   //각종 서비스 로직 초기화
   sceneManager = new SceneManager(canvas, 2, 600, 400);
   mediaManager = new MediaManager(600,400, sceneManager.renderer, ref_video.value!);
@@ -322,6 +357,7 @@ async function uploadVideoToS3(blob:Blob, presigned_url:string) : Promise<boolea
   return true;
 }
 
+
 const detect = async () => {
   if(expressdelta < gameManager.gameData.detectTick){
      expressdelta ++
@@ -333,8 +369,21 @@ const detect = async () => {
       new faceapi.TinyFaceDetectorOptions()
     ).withFaceExpressions()
 
+
     if (result) {
-     // console.log('감지됨:', result.expressions)
+      console.log('감지됨:', result.detection)
+      const resizeResult = faceapi.resizeResults(result, dims)
+       let box = resizeResult!.detection.box;
+       detectctx!.clearRect(0,0, detectcanvas.width, canvas.height)
+
+      detectctx!.strokeStyle = 'red'
+      detectctx!.lineWidth = 3
+      detectctx!.strokeRect(box.x, box.y, box.width, box.height)
+    // // 예: 텍스트도 표시 가능
+      detectctx!.font = '20px'
+     detectctx!.fillStyle = 'red'
+     detectctx!.fillText('이사람!', box.x, box.y - 10)
+
       expressions = result.expressions
       dirtycheck = true;
 
@@ -602,6 +651,12 @@ video {
   color: #ffffff;
   text-shadow: 2px 2px 8px rgba(0,0,0,0.5);
   z-index: 999;
+}
+
+canvas.debug-border {
+  border: 2px dashed limegreen; /* 또는 red, blue 등 */
+  box-sizing: border-box;
+  z-index: 9999; /* 맨 위로 올리고 싶을 때 */
 }
 
 
