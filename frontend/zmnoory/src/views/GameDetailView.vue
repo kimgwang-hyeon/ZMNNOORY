@@ -47,6 +47,13 @@
     <div class="divider"></div>
 
     <div v-if="showGame" class="overlay">
+        <BaseButton @click-event ="onGameExit" class="exit-btn">
+            <!-- X 아이콘 (슬롯) -->
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        
+        </BaseButton>
        <WEBRTCVideo3D @emit_game-result="handleGameResult"  @emit_s3url="handleS3Result"
        @emit_crop-images="handleCropImage"
        v-if="showGame"/>
@@ -66,6 +73,7 @@
   import { onMounted } from 'vue';
   import VideoModal from '@/common/modals/VideoModal.vue';
   import type { ImagePayload } from '@/services/info';
+import BaseButton from '@/common/components/shared/BaseButton.vue';
 
   const gamestore = useGameStore()
   const accountStore = useAccountStore()
@@ -119,6 +127,11 @@
 
   function handleUploadFinish(){
     isUpload.value = false;
+  }
+
+  function onGameExit(){
+    showGame.value = false;
+    gameResult.value = null;
   }
 
 </script>
@@ -253,4 +266,83 @@
   align-items: center;
 }
 
+
+/* 동그란 버튼 기본 */
+:deep(.exit-btn) {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  /* 유리같은 배경 + 살짝 그라데이션 */
+  background: radial-gradient(120% 120% at 30% 30%, rgba(255,255,255,0.98), rgba(240,240,240,0.9));
+  color: #222;                 /* 아이콘 색 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 10px 25px rgba(0,0,0,0.25),
+    inset 0 0 0 1px rgba(255,255,255,0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease,
+    background-color 140ms ease,
+    opacity 140ms ease;
+}
+
+/* 호버: 살짝 커지고, 바깥 링 강조 */
+:deep(.exit-btn:hover) {
+  transform: translateY(-1px) scale(1.05);
+  box-shadow:
+    0 12px 30px rgba(0,0,0,0.28),
+    0 0 0 6px rgba(255,64,129,0.16),   /* 핑크 하이라이트 링 */
+    inset 0 0 0 1px rgba(255,255,255,0.7);
+}
+
+/* 눌렀을 때: 살짝 눌리는 듯, 배경 어둡게 */
+:deep(.exit-btn:active) {
+  transform: translateY(0) scale(0.96);
+  background: radial-gradient(120% 120% at 30% 30%, rgba(245,245,245,0.95), rgba(230,230,230,0.9));
+  box-shadow:
+    0 8px 18px rgba(0,0,0,0.22),
+    0 0 0 2px rgba(255,64,129,0.28),
+    inset 0 0 0 1px rgba(255,255,255,0.6);
+}
+
+/* 키보드 포커스: 명확한 링 */
+:deep(.exit-btn:focus-visible) {
+  outline: none;
+  box-shadow:
+    0 10px 25px rgba(0,0,0,0.25),
+    0 0 0 3px rgba(255,255,255,0.9),
+    0 0 0 6px rgba(255,64,129,0.5);
+}
+
+/* 클릭 웨이브 효과 (after로 얇은 링이 퍼짐) */
+:deep(.exit-btn)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 0 rgba(255,64,129,0.0);
+  pointer-events: none;
+  transition: box-shadow 280ms ease;
+}
+:deep(.exit-btn:active)::after {
+  box-shadow: 0 0 0 10px rgba(255,64,129,0.22);
+}
+
+/* 모션 최소화 환경 배려 */
+@media (prefers-reduced-motion: reduce) {
+  :deep(.exit-btn),
+  :deep(.exit-btn:hover),
+  :deep(.exit-btn:active),
+  :deep(.exit-btn::after) {
+    transition: none;
+  }
+}
 </style>

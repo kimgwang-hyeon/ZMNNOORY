@@ -20,14 +20,20 @@
     <div v-if="ref_gameOver" class="game-over-overlay">
       <h1>🎉 게임 종료 🎉</h1>
       <p>도착을 축하합니다!</p>
-      <button @click="restart">다시 시작</button>
+      <div  v-show ="ref_isSuccess">
+        <BaseButton @click="restart">다시 시작</BaseButton>
+        <BaseButton @click="exit">나가기</BaseButton>
+      </div>
     </div>
 
           <!-- 종료 UI 오버레이 -->
     <div v-if="ref_timeOver" class="game-over-overlay">
       <h1> 실패 ㅠㅠ </h1>
       <p>시간초과 되셨습니다!</p>
-      <button @click="restart">다시 시작</button>
+        <div  v-show ="ref_isSuccess">
+          <BaseButton @click="restart">다시 시작</BaseButton>
+          <BaseButton @click="exit">나가기</BaseButton>
+       </div>
     </div>
 
       <div v-if="ref_capturedImage" class="captured-preview">
@@ -40,7 +46,6 @@
 
 <script lang="ts" setup>
 import { onMounted, ref, onBeforeUnmount } from 'vue'
-// import type * as FACEAPITYPE from 'face-api.js'
 import {
   Box3,
 } from 'three'
@@ -59,6 +64,7 @@ import type { ImagePayload, MyMember } from '@/services/info';
 import { nextTick } from 'process';
 import axios from 'axios';
 import { useGameStore } from '@/store/Games';
+import BaseButton from '@/common/components/shared/BaseButton.vue';
 
 
 let faceapi: typeof import('face-api.js')
@@ -86,7 +92,7 @@ const ref_isFaceDetected = ref(false)
 // 🧠 UX 메시지
 const ref_recognizeText = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
 
-
+const ref_isSuccess = ref(false);
 //none
 //update
 //success
@@ -137,6 +143,10 @@ async function resetParticipate(){
 
 function restart() {
   location.reload()  // 간단하게 새로고침
+}
+
+function exit(){
+  emit_Result("emit_gameResult", "success");
 }
 
 function showCropImage(info_image: EmojiImageInfo){
@@ -365,7 +375,7 @@ const detect = async () => {
 
 
     if (result) {
-      console.log('감지됨:', result.detection)
+      // console.log('감지됨:', result.detection)
       const resizeResult = faceapi.resizeResults(result, dims)
        let box = resizeResult!.detection.box;
        detectctx!.clearRect(0,0, detectcanvas.width, canvas.height)
@@ -376,7 +386,7 @@ const detect = async () => {
     // // 예: 텍스트도 표시 가능
       detectctx!.font = '20px'
      detectctx!.fillStyle = 'red'
-     detectctx!.fillText('이사람!', box.x, box.y - 10)
+     detectctx!.fillText('이 사람!', box.x, box.y - 10)
 
       expressions = result.expressions
       dirtycheck = true;
@@ -482,10 +492,11 @@ async function uploadS3() : Promise<boolean>{
     let flag = await uploadVideoToS3(blob, s3_url!);
       console.log("record  : ",ref_recordedVideoURL.value);
     if(flag == true){
-      emit_Result("emit_gameResult", "success")
+      // emit_Result("emit_gameResult", "success")
       emit_Result("emit_s3url", s3_url!);
       emit_Result("emit_cropImages", ref_capturedImages.value);
       emit_Result("emit_video", ref_recordedVideoURL.value!);
+      ref_isSuccess.value = true;
     }    
     else{
       emit_Result("emit_gameResult", "fail")
