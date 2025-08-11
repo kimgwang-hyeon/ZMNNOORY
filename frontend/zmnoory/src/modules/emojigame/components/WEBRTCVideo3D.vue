@@ -35,6 +35,7 @@
         <img :src="ref_capturedImage" alt="Captured face" />
       </div>
   </div>
+
 </template>
 
 <script lang="ts" setup>
@@ -94,6 +95,7 @@ const emit_Result = defineEmits<{
   (e:'emit_gameResult' , value : string) : void
   (e:'emit_s3url', value:string) : void
   (e:'emit_cropImages', value:ImagePayload[]):void
+  (e: "emit_video", value:string):void
 }>()
 
 
@@ -439,6 +441,7 @@ async function GameOver(){
   playerManager.stop();
   gameManager.overtick++;
   cancelAnimationFrame(updateId)
+  cancelAnimationFrame(detectId);
   
   if(gameManager.overtick > gameManager.overTickFrame){
     cancelAnimationFrame(gameManager.overId);
@@ -484,6 +487,7 @@ async function uploadS3() : Promise<boolean>{
       emit_Result("emit_gameResult", "success")
       emit_Result("emit_s3url", s3_url!);
       emit_Result("emit_cropImages", ref_capturedImages.value);
+      emit_Result("emit_video", ref_recordedVideoURL.value!);
     }    
     else{
       emit_Result("emit_gameResult", "fail")
