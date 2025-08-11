@@ -21,7 +21,7 @@
     </div>
     <div class="side-content">
       <RouterLink
-        v-for="sidevideo in dummyVideoList"
+        v-for="sidevideo in sideVideos"
         :key="sidevideo.id"
         :to="{ name: 'VideoDetail', params: { id: sidevideo.id } }"
         style="text-decoration: none;"
@@ -36,7 +36,7 @@
 <script setup lang="ts">
   import AppHeader from '@/common/components/shared/AppHeader.vue';
   import SiteFooter from '@/common/components/shared/SiteFooter.vue';
-  import { type Video, dummyVideoList } from '@/services/info';
+  import { type Video } from '@/services/info';
   import { ref, onMounted, computed } from 'vue'
   import { useRoute } from 'vue-router';
   import { useCommentStore } from '@/store/Comments';
@@ -49,6 +49,7 @@
 
   const route = useRoute()
   const video = ref<Video | null>(null)
+  const sideVideos = ref<Video[] | null>(null)
   const id = ref<number>(0)
   const newComment = ref<string>('')
 
@@ -57,8 +58,10 @@
 
     await commentStore.getCommentList(id.value)
     await videoStore.getVideoDetail(id.value)
+    await videoStore.getVideoList()
 
     video.value = videoStore.video_detail
+    sideVideos.value = videoStore.video_list
   })
 
   const commentList = computed(() => commentStore.comment_list ?? [])
