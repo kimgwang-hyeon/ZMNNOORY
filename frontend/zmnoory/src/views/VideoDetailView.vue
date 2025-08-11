@@ -5,7 +5,7 @@
       <video :src="video.videoUrl"></video>
       <span class="video-title">{{ video.title }}</span>
       <span class="video-desc">{{ video.description }}</span>
-      <hr style="width: 770px; height: 1px; margin: 20px 0;">
+      <hr style="width: 800px; height: 1px; margin: 20px 0;">
       <span class="video-title" style="margin: 0 0 15px 0;">댓글</span>
       <div class="comment-plus">
         <img src="@/assets/base_user.png" alt="thumbnail">
@@ -125,9 +125,14 @@
     margin-bottom: 32px;
     gap: 13px;
   }
+
+  .comment-plus img {
+    width: 40px;
+    height: 40px;
+  }
   
   .comment-plus input {
-    width: 612px;
+    width: 642px;
     height: 27px;
     border: none;
     border-bottom: 1px solid #D9D9D9;
