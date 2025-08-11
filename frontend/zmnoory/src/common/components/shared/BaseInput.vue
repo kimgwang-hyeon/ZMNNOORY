@@ -35,4 +35,8 @@
     line-height: normal;
     padding-left: 18px;
   }
+
+  .base-input input::placeholder {
+    color: #A0A0A0;
+  }
 </style>

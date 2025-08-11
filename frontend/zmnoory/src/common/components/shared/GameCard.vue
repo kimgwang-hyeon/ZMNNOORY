@@ -4,7 +4,7 @@
     <div class="game-info">
       <img :src="game.thumbnail" alt="thumbnail">
       <span class="game-title">{{ game.title }} {{ game.difficulty ? ` (${game.difficulty})` : '' }}</span>
-      <span class="game-datatype">{{ game.requireDataType }}</span>
+      <span class="game-datatype">{{ game.requireDataType }} 데이터</span>
       <div class="participate" :class="{ done: participationStatus === 'COMPLETED', undone: participationStatus === 'NOT_PARTICIPATED' }">
         <span>{{ participationStatus === 'COMPLETED' ? '참여완료' : '미참여' }}</span>
       </div>
@@ -48,14 +48,14 @@
     font-style: normal;
     font-weight: 600;
     line-height: normal;
-    margin: 3px 0 0 10px;
+    margin: 5px 0 0 10px;
   }
 
   .game-datatype {
     color: #2E2E2E;
     text-align: center;
     font-family: Inter;
-    font-size: 12px;
+    font-size: 15px;
     font-style: normal;
     font-weight: 400;
     line-height: normal;
