@@ -28,17 +28,22 @@
       </div>
 
       <div class= "overlay" v-if ="isUpload">
-         <VideoModal
-           v-if="accountStore.member_me?.email && s3Url"
-          :email="accountStore.member_me?.email"
-          :gameTitle="game.title"
-          :videoUrl="s3Url"
-          :image-crops="imageCrops!"
+          <div class="overlay-content">
+          <video :src="ref_videoURL!" controls autoplay class="preview-video"></video>
+          <div class="form-pane">
+          <VideoModal
+            v-if="accountStore.member_me?.email && s3Url"
+            :email="accountStore.member_me?.email"
+            :gameTitle="game.title"
+            :videoUrl="s3Url"
+            :image-crops="imageCrops!"
 
-          @emit_uploadfinish="handleUploadFinish"
-          @refresh="handleUploadFinish"
-          @close="handleUploadFinish"
-         ></VideoModal>
+            @emit_uploadfinish="handleUploadFinish"
+            @refresh="handleUploadFinish"
+            @close="handleUploadFinish"
+          ></VideoModal>
+          </div>
+          </div>
       </div>
 
     </div>
@@ -48,7 +53,7 @@
 
     <div v-if="showGame" class="overlay">
           <BaseButton @click-event ="onGameExit" class="exit-btn">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true">
                   <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 </svg>
           </BaseButton>
@@ -62,10 +67,11 @@
     </div>
     <div v-if="ref_showResultModal" class="overlay">
       <div class="result-modal">
-        <video :src="ref_videoURL!" controls></video>
-        <h1>업로드 하시겠습니까?</h1>
+        <video :src="ref_videoURL!" controls autoplay></video>
+        <h1>게임 플레이 영상을 커뮤니티에 업로드 할까요?</h1>
         <div class="button-group">
           <BaseButton class="upload-btn" @click-event="upload">업로드 하기</BaseButton>
+          <BaseButton class="download-btn" ><a :href="ref_videoURL" download>다운로드 하기</a></BaseButton>
           <BaseButton class="cancel-btn"  @click-event="onResultModalExit">안하기</BaseButton>
         </div>
       </div>
@@ -106,7 +112,7 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
 
   const ref_videoURL = ref<string>("");
   const ref_showResultModal = ref<boolean>(false);
-  
+
  onMounted(async () => {
     console.log("game id ",gameId)
     await gamestore.getGameDetail(gameId)
@@ -143,6 +149,7 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
   function handleVideoURL(result: string){
     ref_videoURL.value = result;
   }
+
 
   const isUpload = ref<boolean|null>(false);
   function upload(){
@@ -411,12 +418,77 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
 }
 
 .upload-btn {
-
   flex: 1;
 }
 
 .cancel-btn {
-
   flex: 1;
+}
+
+.download-btn {
+  flex: 1;
+}
+
+a{
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer
+}
+
+
+
+/* 콘텐츠 래퍼: 좌 영상 / 우 폼 그리드 */
+.overlay-content {
+  width: min(1100px, 96vw);
+  max-height: 88vh;
+  display: flex;
+  grid-template-columns: 1.35fr 1fr; /* 영상 쪽을 살짝 더 넓게 */
+  gap: 24px;
+  
+}
+
+/* 프리뷰 영역 */
+.preview-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;                /* 로딩 전 검은 바탕 */
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+}
+
+
+/* 프리뷰 영역 */
+
+.preview-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;                /* 로딩 전 검은 바탕 */
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+}
+
+/* 폼 패널: 스크롤 가능 + 여백 */
+.form-pane {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+  max-height: 88vh;
+}
+
+.video-modal:deep(.modal-input) {
+  height: 46px;                    /* 입력칸 높이 */
+  font-size: 15px;
+}
+
+
+/* 작은 화면: 한 열로 쌓기 */
+@media (max-width: 900px) {
+  .overlay-content {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    max-height: 92vh;
+  }
+  .form-pane { max-height: none; }
 }
 </style>
