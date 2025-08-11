@@ -55,7 +55,8 @@
   import { RouterLink } from 'vue-router'
   import { useGameStore } from '@/store/Games';
   import { useParticipationStore } from '@/store/Participations';
-  import { blankGame, type Game, dummyVideoList, type VideoList } from '@/services/info';
+  import { useVideoStore } from '@/store/Videos';
+  import { blankGame, type Game,type VideoList } from '@/services/info';
 
   import AppHeader from '@/common/components/shared/AppHeader.vue';
   import SiteFooter from '@/common/components/shared/SiteFooter.vue';
@@ -65,6 +66,7 @@
 
   const gamestore = useGameStore()
   const participationstore = useParticipationStore()
+  const videoStore = useVideoStore()
   const randomGames = ref<Game[] | null>(null)
   const randomVideos = ref<VideoList[] | null>(null)
 
@@ -99,7 +101,9 @@
   })
 
   onMounted(async () => {
-    const allVideos = dummyVideoList
+    await videoStore.getVideoList()
+
+    const allVideos = videoStore.video_list ?? []
     if (allVideos.length > 0) {
       // 랜덤 섞기 + 3개 선택
       const shuffled = [...allVideos].sort(() => Math.random() - 0.5)
