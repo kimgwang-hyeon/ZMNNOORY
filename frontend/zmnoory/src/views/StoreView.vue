@@ -5,16 +5,16 @@
 		<main class="container">
 			<div v-if="user" class="store-header">
 				<div class="store-header-title">
-					<h1>{{ user.nickname }}님,</h1>
-					<span>어서오세요</span>
+					<span class="nickname">{{ user.nickname }} 님</span>
+					<span class="welcome">어서오세요   !</span>
 				</div>
 				<div class="store-header-point">
 					<h1>{{ user.point }}</h1>
-					<img src="@/assets/money.svg" alt="money" />
+					<img style="width: 41px; height: 41px;" src="@/assets/currency_symbol.png" alt="money" />
 				</div>
 			</div>
 
-			<hr v-if="user" style="border: none; border-top: 1px solid #a0a0a0; margin: 18px 0;" />
+			<hr v-if="user" style="border: none; border-top: 1px solid #a0a0a0; margin: 0;" />
 
 			<div class="search-wrapper">
 				<SearchView
@@ -71,289 +71,6 @@
 
 	const user = ref<MyMember | null>(null)
 	const products = computed(() => productStore.product_list)
-
-	// const products = ref<Product[]>([
-	// 	{
-	// 		id: 1,
-	// 		title: '치킨 상품권',
-	// 		category: '음식',
-	// 		price: 10000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=1',
-	// 	},
-	// 	{
-	// 		id: 2,
-	// 		title: '피자 상품권',
-	// 		category: '음식',
-	// 		price: 12000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=2',
-	// 	},
-	// 	{
-	// 		id: 3,
-	// 		title: '카페 아메리카노',
-	// 		category: '음료',
-	// 		price: 4000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=3',
-	// 	},
-	// 	{
-	// 		id: 4,
-	// 		title: '편의점 상품권',
-	// 		category: '기타',
-	// 		price: 5000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=4',
-	// 	},
-	// 	{
-	// 		id: 5,
-	// 		title: '영화 관람권',
-	// 		category: '문화',
-	// 		price: 9000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=5',
-	// 	},
-	// 	{
-	// 		id: 6,
-	// 		title: '치즈케이크',
-	// 		category: '디저트',
-	// 		price: 6500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=6',
-	// 	},
-	// 	{
-	// 		id: 7,
-	// 		title: '햄버거 세트',
-	// 		category: '음식',
-	// 		price: 8000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=7',
-	// 	},
-	// 	{
-	// 		id: 8,
-	// 		title: '아이스크림',
-	// 		category: '디저트',
-	// 		price: 3000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=8',
-	// 	},
-	// 	{
-	// 		id: 9,
-	// 		title: '도넛 세트',
-	// 		category: '디저트',
-	// 		price: 5500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=9',
-	// 	},
-	// 	{
-	// 		id: 10,
-	// 		title: '초콜릿',
-	// 		category: '디저트',
-	// 		price: 2500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=10',
-	// 	},
-	// 	{
-	// 		id: 11,
-	// 		title: '떡볶이',
-	// 		category: '음식',
-	// 		price: 6000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=11',
-	// 	},
-	// 	{
-	// 		id: 12,
-	// 		title: '샌드위치',
-	// 		category: '음식',
-	// 		price: 5500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=12',
-	// 	},
-	// 	{
-	// 		id: 13,
-	// 		title: '스무디',
-	// 		category: '음료',
-	// 		price: 5000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=13',
-	// 	},
-	// 	{
-	// 		id: 14,
-	// 		title: '콜라',
-	// 		category: '음료',
-	// 		price: 2000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=14',
-	// 	},
-	// 	{
-	// 		id: 15,
-	// 		title: '사이다',
-	// 		category: '음료',
-	// 		price: 2000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=15',
-	// 	},
-	// 	{
-	// 		id: 16,
-	// 		title: '과자 세트',
-	// 		category: '기타',
-	// 		price: 3500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=16',
-	// 	},
-	// 	{
-	// 		id: 17,
-	// 		title: '편의점 도시락',
-	// 		category: '음식',
-	// 		price: 5000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=17',
-	// 	},
-	// 	{
-	// 		id: 18,
-	// 		title: '치킨버거',
-	// 		category: '음식',
-	// 		price: 7000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=18',
-	// 	},
-	// 	{
-	// 		id: 19,
-	// 		title: '핫도그',
-	// 		category: '음식',
-	// 		price: 3500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=19',
-	// 	},
-	// 	{
-	// 		id: 20,
-	// 		title: '마카롱',
-	// 		category: '디저트',
-	// 		price: 4000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=20',
-	// 	},
-	// 	{
-	// 		id: 21,
-	// 		title: '딸기라떼',
-	// 		category: '음료',
-	// 		price: 4500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=21',
-	// 	},
-	// 	{
-	// 		id: 22,
-	// 		title: '카페라떼',
-	// 		category: '음료',
-	// 		price: 4500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=22',
-	// 	},
-	// 	{
-	// 		id: 23,
-	// 		title: '치즈볼',
-	// 		category: '디저트',
-	// 		price: 3500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=23',
-	// 	},
-	// 	{
-	// 		id: 24,
-	// 		title: '감자튀김',
-	// 		category: '음식',
-	// 		price: 3000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=24',
-	// 	},
-	// 	{
-	// 		id: 25,
-	// 		title: '초코우유',
-	// 		category: '음료',
-	// 		price: 2000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=25',
-	// 	},
-	// 	{
-	// 		id: 26,
-	// 		title: '딸기우유',
-	// 		category: '음료',
-	// 		price: 2000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=26',
-	// 	},
-	// 	{
-	// 		id: 27,
-	// 		title: '바나나우유',
-	// 		category: '음료',
-	// 		price: 2000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=27',
-	// 	},
-	// 	{
-	// 		id: 28,
-	// 		title: '치킨텐더',
-	// 		category: '음식',
-	// 		price: 6000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=28',
-	// 	},
-	// 	{
-	// 		id: 29,
-	// 		title: '에그타르트',
-	// 		category: '디저트',
-	// 		price: 3500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=29',
-	// 	},
-	// 	{
-	// 		id: 30,
-	// 		title: '쿠키세트',
-	// 		category: '디저트',
-	// 		price: 4000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=30',
-	// 	},
-	// 	{
-	// 		id: 31,
-	// 		title: '아이스티',
-	// 		category: '음료',
-	// 		price: 3000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=31',
-	// 	},
-	// 	{
-	// 		id: 32,
-	// 		title: '핫초코',
-	// 		category: '음료',
-	// 		price: 3500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=32',
-	// 	},
-	// 	{
-	// 		id: 33,
-	// 		title: '치즈피자',
-	// 		category: '음식',
-	// 		price: 11000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=33',
-	// 	},
-	// 	{
-	// 		id: 34,
-	// 		title: '불고기버거',
-	// 		category: '음식',
-	// 		price: 7500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=34',
-	// 	},
-	// 	{
-	// 		id: 35,
-	// 		title: '콘치즈',
-	// 		category: '음식',
-	// 		price: 5000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=35',
-	// 	},
-	// 	{
-	// 		id: 36,
-	// 		title: '팝콘',
-	// 		category: '디저트',
-	// 		price: 3000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=36',
-	// 	},
-	// 	{
-	// 		id: 37,
-	// 		title: '아메리카노',
-	// 		category: '음료',
-	// 		price: 3500,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=37',
-	// 	},
-	// 	{
-	// 		id: 38,
-	// 		title: '카푸치노',
-	// 		category: '음료',
-	// 		price: 4000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=38',
-	// 	},
-	// 	{
-	// 		id: 39,
-	// 		title: '치킨너겟',
-	// 		category: '음식',
-	// 		price: 5000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=39',
-	// 	},
-	// 	{
-	// 		id: 40,
-	// 		title: '딸기케이크',
-	// 		category: '디저트',
-	// 		price: 7000,
-	// 		thumbnail: 'https://picsum.photos/200/300?random=40',
-	// 	}
-	// ])
 
 	const filters = ref({
 		keyword: '',
@@ -437,14 +154,34 @@
 		flex-direction: row;
 		justify-content: space-between;
 		align-items: center;
-		margin-bottom: 20px;
+		margin-bottom: 18px;
 	}
 
 	.store-header-title {
 		display: flex;
 		flex-direction: row;
 		align-items: baseline;
-		font-weight: bold;
+	}
+
+	.nickname {
+		color: #2E2E2E;
+		text-align: center;
+		font-family: Inter;
+		font-size: 40px;
+		font-style: normal;
+		font-weight: 700;
+		line-height: normal;
+	}
+
+	.welcome {
+		color: #2E2E2E;
+		text-align: center;
+		font-family: Inter;
+		font-size: 20px;
+		font-style: normal;
+		font-weight: 600;
+		line-height: normal;
+		margin-left: 10px;
 	}
 
 	.store-header-point {

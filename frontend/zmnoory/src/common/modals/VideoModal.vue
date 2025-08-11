@@ -11,7 +11,7 @@
       </label>
     </div>
 
-    <button class="base-button" @click="submitVideo">영상 추가</button>
+    <BaseButton class="base-button" @click="submitVideo">영상 추가</BaseButton>
   </div>
 </template>
 
@@ -21,6 +21,7 @@
   import type { ImagePayload, ParticipateReward } from '@/services/info'
   import { useParticipationStore } from '@/store/Participations'
   import { useVideoStore } from '@/store/Videos'
+import BaseButton from '../components/shared/BaseButton.vue'
 
 
   const props = defineProps<{
@@ -72,6 +73,7 @@ const emit = defineEmits<{
         thumbnailUrl: base64Thumbnail,
         title: title.value,
         description: description.value,
+        isPublic: true,
       }
 
       await participationStore.gameEnd(payload)
@@ -79,15 +81,15 @@ const emit = defineEmits<{
       const videoId = participationStore.rewardResponse?.videoId
       console.log(participationStore.rewardResponse)
 
-
-      await videoStore.uploadImages({
-        videoId : videoId!,
-        images : props.imageCrops
-      }
-     )
-      emit("emit_uploadfinish", true);
       emit('refresh')
       emit('close')
+
+      videoStore.uploadImages({
+        videoId : videoId!,
+        images : props.imageCrops
+      })
+      
+      emit("emit_uploadfinish", true);
     }
 
     reader.readAsDataURL(thumbnailUrl.value)  // File → base64 문자열로 변환
