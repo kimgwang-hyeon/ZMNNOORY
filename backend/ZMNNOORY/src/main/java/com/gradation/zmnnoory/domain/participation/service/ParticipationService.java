@@ -1,11 +1,13 @@
 package com.gradation.zmnnoory.domain.participation.service;
 
+import com.gradation.zmnnoory.common.service.S3PresignerService;
 import com.gradation.zmnnoory.domain.game.entity.Game;
 import com.gradation.zmnnoory.domain.game.exception.GameNotFoundException;
 import com.gradation.zmnnoory.domain.game.repository.GameRepository;
 import com.gradation.zmnnoory.domain.member.entity.Member;
 import com.gradation.zmnnoory.domain.member.exception.MemberNotFoundException;
 import com.gradation.zmnnoory.domain.member.repository.MemberRepository;
+import com.gradation.zmnnoory.domain.participation.dto.request.CompleteParticipationPrivateRequest;
 import com.gradation.zmnnoory.domain.participation.dto.request.CompleteParticipationRequest;
 import com.gradation.zmnnoory.domain.participation.dto.request.PresignedUrlRequest;
 import com.gradation.zmnnoory.domain.participation.dto.request.StartParticipationRequest;
@@ -20,6 +22,7 @@ import com.gradation.zmnnoory.domain.participation.exception.ParticipationNotFou
 import com.gradation.zmnnoory.domain.participation.repository.ParticipationRepository;
 import com.gradation.zmnnoory.domain.video.dto.response.VideoResponse;
 import com.gradation.zmnnoory.domain.video.service.VideoService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +38,7 @@ public class ParticipationService {
     private final MemberRepository memberRepository;
     private final GameRepository gameRepository;
     private final VideoService videoService;
-    private final S3Service s3Service;
+    private final S3PresignerService s3PresignerService;
 
     // 1. 게임 참여 시작
     public ParticipationResponse startParticipation(StartParticipationRequest request) {
@@ -60,7 +63,7 @@ public class ParticipationService {
     }
 
     // 2. Presigned URL 생성
-    public PresignedUrlResponse getPresignedUrl(PresignedUrlRequest request) {
+    public PresignedUrlResponse  getPresignedUrl(PresignedUrlRequest request) {
         Participation participation = participationRepository
                 .findByMemberEmailAndGameTitle(request.email(), request.gameTitle())
                 .orElseThrow(ParticipationNotFoundException::new);
@@ -69,7 +72,7 @@ public class ParticipationService {
             throw new ParticipationAlreadyCompletedException();
         }
 
-        return s3Service.generatePreSignedUrl(
+        return s3PresignerService.generatePreSignedUrl(
                 participation.getId(),
                 participation.getMember().getId(),
                 participation.getGame().getId(),
@@ -125,5 +128,29 @@ public class ParticipationService {
         participationRepository.findAllByMember(member).forEach(videoService::deleteVideo);
         participationRepository.deleteAllByMember(member);
         return "삭제 완료";
+    }
+
+    public ParticipationEndResponse completeParticipationPrivate(CompleteParticipationPrivateRequest request) {
+        Participation participation = participationRepository
+                .findByMemberEmailAndGameTitle(request.email(), request.gameTitle())
+                .orElseThrow(ParticipationNotFoundException::new);
+
+        // 이미 완료된 참여 체크
+        if (participation.getStatus() == ParticipationStatus.COMPLETED) {
+            throw new ParticipationAlreadyCompletedException();
+        }
+
+        // 참여 완료 처리
+        participation.complete();
+
+        // 비디오 엔티티 생성 (실제 URL과 함께)
+        VideoResponse video = videoService.createVideoPrivate(participation);
+
+        // 리워드 포인트 지급
+        Long rewardPoint = participation.getGame().getPoint();
+        Member member = participation.getMember();
+        member.addPoint(rewardPoint);
+
+        return ParticipationEndResponse.of(participation, video.id());
     }
 }
