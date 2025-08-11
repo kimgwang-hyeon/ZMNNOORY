@@ -35,12 +35,6 @@
         <img :src="ref_capturedImage" alt="Captured face" />
       </div>
   </div>
-
-    <div v-if="ref_recordedVideoURL" class="captured-preview video">
-    <h3>녹화된 영상:</h3>
-    <video :src="ref_recordedVideoURL" controls autoplay loop></video>
-   </div>
-
 </template>
 
 <script lang="ts" setup>
