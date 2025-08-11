@@ -1,5 +1,6 @@
-    package com.gradation.zmnnoory.domain.participation.service;
+    package com.gradation.zmnnoory.common.service;
 
+    import com.gradation.zmnnoory.common.util.FileNameUniqueUtil;
     import com.gradation.zmnnoory.domain.participation.dto.response.PresignedUrlResponse;
     import com.gradation.zmnnoory.domain.video.exception.VideoUploadFailedException;
     import lombok.RequiredArgsConstructor;
@@ -12,24 +13,28 @@
     import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
     import java.time.Duration;
-    import java.util.UUID;
 
     @Slf4j
     @Service
     @RequiredArgsConstructor
-    public class S3Service {
+    public class S3PresignerService {
+
 
         @Value("${aws.s3.bucket-name}")
         private String bucketName;
-    
+
         private final S3Presigner presigner;
+        private final FileNameUniqueUtil fileNameUniqueUtil;
 
         public PresignedUrlResponse generatePreSignedUrl(
-                Long participationId, Long userId, Long gameId,
-                String originalFileName, String contentType) {
+                Long participationId,
+                Long userId,
+                Long gameId,
+                String originalFileName,
+                String contentType) {
 
             try {
-                String uuidFileName = generateUniqueFileName(originalFileName);
+                String uuidFileName = fileNameUniqueUtil.generateUniqueFileName(originalFileName);
                 String key = String.format("zmnnoory/%d/%d/%s", userId, gameId, uuidFileName);
 
                 PutObjectRequest putObjectRequest = PutObjectRequest.builder()
@@ -62,11 +67,5 @@
             }
         }
 
-        private String generateUniqueFileName(String originalFileName) {
-            String extension = "";
-            if (originalFileName != null && originalFileName.contains(".")) {
-                extension = originalFileName.substring(originalFileName.lastIndexOf("."));
-            }
-            return UUID.randomUUID().toString() + extension;
-        }
+
     }

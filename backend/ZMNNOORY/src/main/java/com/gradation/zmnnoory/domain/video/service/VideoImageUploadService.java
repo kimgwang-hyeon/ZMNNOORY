@@ -1,5 +1,6 @@
 package com.gradation.zmnnoory.domain.video.service;
 
+import com.gradation.zmnnoory.common.util.FileNameUniqueUtil;
 import com.gradation.zmnnoory.domain.video.dto.request.Base64ImageRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,7 @@ public class VideoImageUploadService {
     private String bucketName;
 
     private final S3Client s3Client;
+    private final FileNameUniqueUtil fileNameUniqueUtil;
 
     public void uploadBase64Images(Long userId, Long gameId, List<Base64ImageRequest> images) {
         images.forEach(image -> uploadSingleImage(userId, gameId, image));
@@ -39,9 +41,7 @@ public class VideoImageUploadService {
             String contentType = metadata.split(":")[1].split(";")[0];
 
             byte[] bytes = Base64.getDecoder().decode(base64Data);
-            String extension = fileName.substring(fileName.lastIndexOf("."));
-            String nameWithoutExtension = fileName.substring(0, fileName.lastIndexOf("."));
-            String newFileName = nameWithoutExtension + "_" + UUID.randomUUID() + extension;
+            String newFileName = fileNameUniqueUtil.generateUniqueFileName(fileName);
 
             String key = String.format("zmnnoory/%d/%d/%s", userId, gameId, newFileName);
 
