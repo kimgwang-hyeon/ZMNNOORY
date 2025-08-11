@@ -191,8 +191,6 @@ onMounted(async () => {
         resizeCanvasToDisplaySize();
     } ); // 최초 1회 보정
 
-
-        
     if (ref_video.value) {
       ref_video.value.srcObject = mediaManager.stream
       ref_video.value.onloadeddata = () => {
@@ -482,7 +480,7 @@ async function uploadS3() : Promise<boolean>{
     // console.log("flag ", flag);
     console.log("S3_url",s3_url)
     let flag = await uploadVideoToS3(blob, s3_url!);
-
+      console.log("record  : ",ref_recordedVideoURL.value);
     if(flag == true){
       emit_Result("emit_gameResult", "success")
       emit_Result("emit_s3url", s3_url!);
