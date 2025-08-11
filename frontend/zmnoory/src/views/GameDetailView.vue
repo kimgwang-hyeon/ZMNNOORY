@@ -47,17 +47,30 @@
     <div class="divider"></div>
 
     <div v-if="showGame" class="overlay">
-        <BaseButton @click-event ="onGameExit" class="exit-btn">
-            <!-- X 아이콘 (슬롯) -->
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        
-        </BaseButton>
-       <WEBRTCVideo3D @emit_game-result="handleGameResult"  @emit_s3url="handleS3Result"
-       @emit_crop-images="handleCropImage"
-       v-if="showGame"/>
+          <BaseButton @click-event ="onGameExit" class="exit-btn">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+          </BaseButton>
+          <WEBRTCVideo3D 
+          @emit_game-result="handleGameResult"  
+          @emit_s3url="handleS3Result"
+          @emit_crop-images="handleCropImage"
+          @emit_video="handleVideoURL"
+          v-if="showGame"/>
+
     </div>
+    <div v-if="ref_showResultModal" class="overlay">
+      <div class="result-modal">
+        <video :src="ref_videoURL!" controls></video>
+        <h1>업로드 하시겠습니까?</h1>
+        <div class="button-group">
+          <BaseButton class="upload-btn" @click-event="upload">업로드 하기</BaseButton>
+          <BaseButton class="cancel-btn"  @click-event="onResultModalExit">안하기</BaseButton>
+        </div>
+      </div>
+    </div>
+
 
   </div>
   <SiteFooter></SiteFooter>
@@ -90,6 +103,9 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
   const game  = computed(() => {
     return gamestore.game_detail
   })
+
+  const ref_videoURL = ref<string>("");
+  const ref_showResultModal = ref<boolean>(false);
   
  onMounted(async () => {
     console.log("game id ",gameId)
@@ -104,8 +120,14 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
   function handleGameResult(result: string) {
     console.log('게임 결과:', result);
       gameResult.value = result;
-      if(result == 'success' || result == 'fail')
+      if(result == 'fail'){
         showGame.value  = false;
+      }
+      else if(result==='success'){
+          showGame.value  = false;
+          ref_showResultModal.value = true;
+      }
+      
     // 상태 저장, 처리 가능
   }
 
@@ -118,10 +140,15 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
     imageCrops.value = result;
   }
 
+  function handleVideoURL(result: string){
+    ref_videoURL.value = result;
+  }
+
   const isUpload = ref<boolean|null>(false);
   function upload(){
     console.log("upload!!");
     isUpload.value = true;
+    ref_showResultModal.value = false;
   }
 
 
@@ -129,10 +156,17 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
     isUpload.value = false;
   }
 
+
+  function onResultModalExit(){
+    gameResult.value = "fail"
+  }
+
   function onGameExit(){
     showGame.value = false;
     gameResult.value = null;
   }
+
+
 
 </script>
 
@@ -344,5 +378,45 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
   :deep(.exit-btn::after) {
     transition: none;
   }
+}
+
+
+.result-modal {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  width: 650px;
+  max-width: 90%;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.result-modal video {
+  width: 100%;
+  border-radius: 8px;
+}
+
+.result-modal h1 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+.button-group {
+  display: flex;
+  gap: 25px;
+  justify-content: center;
+}
+
+.upload-btn {
+
+  flex: 1;
+}
+
+.cancel-btn {
+
+  flex: 1;
 }
 </style>

@@ -67,6 +67,7 @@ import { useGameStore } from '@/store/Games';
 import BaseButton from '@/common/components/shared/BaseButton.vue';
 
 
+
 let faceapi: typeof import('face-api.js')
 
 /* ----------------------------------- */
@@ -575,19 +576,15 @@ video {
 }
 
 .game-over-overlay button {
-  background-color: #ff4081;
-  color: white;
   font-size: 1rem;
   padding: 0.8rem 1.6rem;
   border: none;
   border-radius: 6px;
   cursor: pointer;
+  margin:10px;
   transition: background-color 0.2s ease;
 }
 
-.game-over-overlay button:hover {
-  background-color: #e73370;
-}
 
 .captured-preview {
   position: absolute;
