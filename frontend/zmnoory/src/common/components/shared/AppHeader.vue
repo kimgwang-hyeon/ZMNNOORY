@@ -4,68 +4,67 @@
     <header class="app-header">
       <div class="header-left">
         <!-- 모바일 햄버거 메뉴 버튼 -->
-        <button class="mobile-menu-button" @click="showMobileMenu = !showMobileMenu">
+        <button class="mobile-menu-button" type="button" aria-label="메뉴 열기" @click="showMobileMenu = !showMobileMenu">
           <span class="hamburger-line"></span>
           <span class="hamburger-line"></span>
           <span class="hamburger-line"></span>
         </button>
 
         <!-- 데스크톱 로고 -->
-        <router-link to="/" class="logo-link desktop-logo">
+        <router-link to="/" class="logo-link desktop-logo" aria-label="홈으로">
           <img src="@/assets/logo.png" alt="즈믄누리 로고" class="logo" />
         </router-link>
 
         <!-- 데스크톱 네비게이션 -->
-        <nav class="navigation desktop-nav">
+        <nav class="navigation desktop-nav" aria-label="주요 메뉴">
           <router-link to="/games" class="nav-item">게임</router-link>
           <router-link to="/videos" class="nav-item">영상</router-link>
           <router-link to="/store" class="nav-item">상점</router-link>
           <router-link to="/data-request" class="nav-item">데이터 요청</router-link>
         </nav>
       </div>
-      
-      <!-- 모바일 로고를 중앙에 배치 -->
+
+      <!-- 모바일 로고 중앙 -->
       <div class="header-center">
-        <router-link to="/" class="logo-link mobile-logo">
+        <router-link to="/" class="logo-link mobile-logo" aria-label="홈으로">
           <img src="@/assets/logo.png" alt="즈믄누리 로고" class="logo" />
         </router-link>
       </div>
-      
+
       <div class="user-menu">
-        <button class="search-button" @click="showSearch = !showSearch">
-          <img src="@/assets/search-icon.png" alt="검색" />
+        <button class="search-button" type="button" aria-label="검색 열기" @click="showSearch = !showSearch">
+          <img src="@/assets/search-icon.png" alt="" />
         </button>
 
-        <router-link v-if="!loggedIn" to="/login" class="login-button">
-          로그인
-        </router-link>
+        <div v-if="!loggedIn" class="auth-buttons">
+          <router-link to="/login" class="login-button">로그인</router-link>
+          <router-link to="/signup" class="signup-button">회원가입</router-link>
+        </div>
 
         <div v-else class="logged-in-menu">
-          <button class="login-button" @click="handleLogout">
-            로그아웃
-          </button>
-          <router-link to="/mypage">
+          <button class="login-button" type="button" @click="handleLogout">로그아웃</button>
+          <router-link to="/mypage" aria-label="마이페이지">
             <img :src="userProfileImage" alt="마이페이지" class="profile-picture" />
           </router-link>
         </div>
 
         <div v-if="showSearch" class="search-dropdown">
           <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="검색어 입력"
-            @keyup.enter="onSearch"
+              v-model="searchQuery"
+              type="text"
+              placeholder="검색어 입력"
+              @keyup.enter="onSearch"
           />
-          <button @click="onSearch">
-            <img src="@/assets/search-icon.png" alt="검색" />
+          <button type="button" aria-label="검색" @click="onSearch">
+            <img src="@/assets/search-icon.png" alt="" />
           </button>
         </div>
       </div>
     </header>
-    
+
     <!-- 모바일 메뉴 드롭다운 -->
     <div v-if="showMobileMenu" class="mobile-menu-dropdown">
-      <nav class="mobile-navigation">
+      <nav class="mobile-navigation" aria-label="모바일 메뉴">
         <router-link to="/games" class="mobile-nav-item" @click="showMobileMenu = false">게임</router-link>
         <router-link to="/videos" class="mobile-nav-item" @click="showMobileMenu = false">영상</router-link>
         <router-link to="/store" class="mobile-nav-item" @click="showMobileMenu = false">상점</router-link>
@@ -76,35 +75,30 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAccountStore } from '@/store/Accounts'
-import testProfileImage from '@/assets/test_profile.png';
-
+import testProfileImage from '@/assets/test_profile.png'
 
 const showSearch = ref(false)
 const showMobileMenu = ref(false)
 const searchQuery = ref('')
 const router = useRouter()
 
-/* ── 로그인 상태 가져오기 ────────────────────────── */
+/* 로그인 상태 */
 const accountStore = useAccountStore()
-const loggedIn     = computed(() => accountStore.isLoggedIn)
+const loggedIn = computed(() => accountStore.isLoggedIn)
 const userProfileImage = computed(() => {
-  // 스토어의 userInfo를 사용. userInfo 객체 안의 프로필 이미지 속성명 무엇? 나중에 정해지면 주석해제
-  // return accountStore.userInfo?.profileImage 
-
-  return testProfileImage;
-
+  // 추후 store의 실제 프로필 이미지 필드로 교체
+  // return accountStore.userInfo?.profileImage
+  return testProfileImage
 })
 
-
 function handleLogout () {
-  accountStore.logout()        // 스토어에 정의해 둔 logout()
+  accountStore.logout()
 }
 
-
-function onSearch() {
+function onSearch () {
   const q = searchQuery.value.trim()
   if (!q) return
   router.push({ path: '/games', query: { q } })
@@ -145,13 +139,12 @@ function onSearch() {
 .navigation {
   display: flex;
   gap: 25px;
-  margin-top: 27.5px;
 }
 
 .nav-item {
   text-decoration: none;
   color: #2E2E2E;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 600;
 }
 
@@ -177,8 +170,7 @@ function onSearch() {
   text-decoration: none;
   cursor: pointer;
   text-align: center;
-  font-family: Inter;
-  font-style: normal;
+  font-family: Inter, sans-serif;
   line-height: normal;
 }
 
@@ -186,6 +178,11 @@ function onSearch() {
   border: none;
   background: none;
   cursor: pointer;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0; /* 기본 여백 제거 */
 }
 
 .search-button img {
@@ -264,9 +261,8 @@ function onSearch() {
 
 .search-dropdown input {
   border: 1px solid #CCC;
-  padding: 6px 8px;
-  border-radius: 4px;
-  width: 180px;
+  height: 38px;
+  padding: 0 8px;
 }
 
 .search-dropdown button {
@@ -280,104 +276,36 @@ function onSearch() {
   height: 18px;
 }
 
-/* 반응형 스타일 */
-@media (max-width: 768px) {
-  .app-header {
-    padding: 0 20px;
-    height: 70px;
-  }
-  
-  .header-left {
-    gap: 20px;
-  }
-  
-  .desktop-logo {
-    display: none;
-  }
-  
-  .header-center {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 1;
-  }
-  
-  .logo {
-    width: 180px;
-  }
-  
-  .desktop-nav {
-    display: none;
-  }
-  
-  .mobile-menu-button {
-    display: flex;
-  }
-  
-  .user-menu {
-    gap: 15px;
-  }
-  
-  .login-button {
-    width: 80px;
-    height: 32px;
-    font-size: 16px;
-  }
-  
-  .search-button img {
-    width: 20px;
-    height: 20px;
-  }
+/* 공통: 로그인/회원가입 버튼 그룹 */
+.auth-buttons {
+  display: flex;
+  gap: 10px;
 }
 
-@media (max-width: 480px) {
-  .app-header {
-    padding: 0 16px;
-    height: 60px;
-  }
-  
-  .header-left {
-    gap: 15px;
-  }
-  
-  .logo {
-    width: 150px;
-  }
-  
-  .user-menu {
-    gap: 12px;
-  }
-  
-  .login-button {
-    width: 70px;
-    height: 28px;
-    font-size: 14px;
-  }
-  
-  .search-button img {
-    width: 18px;
-    height: 18px;
-  }
-  
-  .mobile-menu-dropdown {
-    padding: 0;
-  }
-  
-  .mobile-navigation {
-    padding: 16px;
-  }
-  
-  .mobile-nav-item {
-    font-size: 16px;
-    padding: 10px 0;
-  }
+/* 기본 회원가입 버튼 스타일 (데스크톱에서 보임) */
+.signup-button {
+  width: 93px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #2E2E2E;
+  border-radius: 19px;
+  background-color: #2E2E2E;
+  font-size: 19px;
+  font-weight: 600;
+  color: #ffffff;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: center;
+  font-family: Inter, sans-serif;
+  line-height: normal;
 }
-
 
 .logged-in-menu {
   display: flex;
   align-items: center;
-  gap: 18px; 
+  gap: 18px;
 }
 
 .profile-picture {
@@ -387,5 +315,77 @@ function onSearch() {
   object-fit: cover;
   display: block;
   cursor: pointer;
+}
+
+/* === 반응형: 마지막에 둬서 우선 적용되게 함 === */
+@media (max-width: 900px) {
+  .app-header {
+    padding: 0 20px;
+    height: 70px;
+  }
+
+  .header-left {
+    gap: 20px;
+  }
+
+  .desktop-logo { display: none; }
+
+  .header-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+  }
+
+  .logo { width: 180px; }
+
+  .desktop-nav { display: none; }
+
+  .mobile-menu-button { display: flex; }
+
+  .user-menu { gap: 15px; }
+
+  .login-button {
+    width: 80px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .search-button img { width: 20px; height: 20px; }
+
+  /* 모바일(≤900px)에서 회원가입 숨김 → 로그인만 보이게 */
+  .auth-buttons .signup-button { display: none; }
+
+  .auth-buttons { gap: 5px; }
+}
+
+@media (max-width: 480px) {
+  .app-header {
+    padding: 0 16px;
+    height: 60px;
+  }
+
+  .header-left { gap: 15px; }
+
+  .logo { width: 150px; }
+
+  .user-menu { gap: 12px; }
+
+  .login-button {
+    width: 70px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  .search-button img { width: 18px; height: 18px; }
+
+  .mobile-menu-dropdown { padding: 0; }
+
+  .mobile-navigation { padding: 16px; }
+
+  .mobile-nav-item {
+    font-size: 16px;
+    padding: 10px 0;
+  }
 }
 </style>
