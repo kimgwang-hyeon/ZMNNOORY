@@ -6,7 +6,7 @@ import SignupView from "../views/SignupView.vue";
 import MainView from "../views/MainView.vue";
 import VideoRoomView from "../views/catchface/VideoRoomView.vue";
 
-const router = createRouter({
+export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
@@ -92,5 +92,13 @@ const router = createRouter({
     },
   ],
 });
+
+router.beforeEach((to) => {
+  const token = sessionStorage.getItem('accessToken')
+  if (to.meta.requiresAuth && !token) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+})
+
 
 export default router;

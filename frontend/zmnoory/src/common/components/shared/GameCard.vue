@@ -1,6 +1,6 @@
 <!-- [FILEPATH] src/common/components/shared/GameCard.vue -->
 <template>
-  <RouterLink @click = "toRoute" :to="{name: 'GameDetail', params: { id: game.id }}" style="text-decoration: none;">
+  <RouterLink :to="{name: 'GameDetail', params: { id: game.id }}" style="text-decoration: none;">
     <div class="game-info">
       <img :src="game.thumbnail" alt="thumbnail">
       <span class="game-title">{{ game.title }} {{ game.difficulty ? ` (${game.difficulty})` : '' }}</span>
@@ -14,12 +14,6 @@
 
 <script setup lang="ts">
   import type { Game } from '@/services/info'
-
-  function toRoute(){
-    const token = sessionStorage.getItem("accessToken")
-    if(token == null || token == undefined )
-      location.href = "/login"
-  }
 
   defineProps<{
     game: Game

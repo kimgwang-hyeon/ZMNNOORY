@@ -97,24 +97,23 @@
   import VideoModal from '@/common/modals/VideoModal.vue';
   import type { ImagePayload } from '@/services/info';
   import BaseButton from '@/common/components/shared/BaseButton.vue';
-import { loadGameById } from '@/modules/games/registry';
+  import { loadGameById } from '@/modules/games/registry';
 
   const gamestore = useGameStore()
   const accountStore = useAccountStore()
-
   const props  = defineProps<{id:number}>();
+  const gameId = computed(() => {
+    console.log("id : ",props.id);
+    return Number(props.id)
+  })
 
-const gameId = computed(() => {
-  console.log("id : ",props.id);
-  return Number(props.id)
-}
-)
-const AsyncComp = computed(() => {
-  const loader = loadGameById(gameId.value)
-  console.log("loader : ",loader)
-  return loader ? defineAsyncComponent({loader}) : null
-})
+  const AsyncComp = computed(() => {
+    const loader = loadGameById(gameId.value)
+    console.log("loader : ",loader)
+    return loader ? defineAsyncComponent({loader}) : null
+  })
 
+   
   const showGame = ref<boolean>(false)
   const s3Url = ref<string | null>(null)
   const imageCrops = ref<ImagePayload[]|null>(null)
