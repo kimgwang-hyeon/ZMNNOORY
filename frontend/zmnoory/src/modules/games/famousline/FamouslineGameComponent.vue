@@ -61,9 +61,19 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { MediaUtils } from '../class/MediaUtils'
+import { MediaUtils } from './class/MediaUtils'
 import { nextTick } from 'process'
-import type { VideoClipInfo } from '../types/FamouslineTypes'
+import type { VideoClipInfo } from './types/FamouslineTypes'
+// import type { ImagePayload } from '@/services/info';
+
+//emit 객체들
+// const emit_Result = defineEmits<{
+//   (e:'emit_gameResult' , value : string) : void
+//   (e:'emit_s3url', value:string) : void
+//   (e:'emit_cropImages', value:ImagePayload[]):void
+//   (e:'emit_video', value:string):void
+// }>()
+
 
 //ref 객체들
 const ref_video = ref<HTMLVideoElement | null>(null)
@@ -174,12 +184,12 @@ let sourceNode: MediaStreamAudioSourceNode | null = null
 let rafId: number | null = null
 
 // Hysteresis 기반 VAD(말하기 감지) 파라미터
-const THRESHOLD_ON  = 0.15  // 말하기 시작 임계치 (정규화)
-const THRESHOLD_OFF = 0.08  // 말하기 종료 임계치 (정규화)
-const ON_HOLD_MS    = 100   // 시작 확정까지 최소 지속시간
-const OFF_HOLD_MS   = 300   // 종료 확정까지 최소 지속시간
-let aboveSince = 0
-let belowSince = 0
+// const THRESHOLD_ON  = 0.15  // 말하기 시작 임계치 (정규화)
+// const THRESHOLD_OFF = 0.08  // 말하기 종료 임계치 (정규화)
+// const ON_HOLD_MS    = 100   // 시작 확정까지 최소 지속시간
+// const OFF_HOLD_MS   = 300   // 종료 확정까지 최소 지속시간
+// let aboveSince = 0
+// let belowSince = 0
 
 
 // 버튼 클릭 시(=사용자 제스처) 오디오 컨텍스트 resume 필요

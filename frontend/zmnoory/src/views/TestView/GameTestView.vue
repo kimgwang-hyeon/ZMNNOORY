@@ -11,12 +11,12 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
 
-const WEBRTCVideo3D = defineAsyncComponent(() =>
-  import('@/modules/games/emoji/EmojiGameComponent.vue')
-)
+// const WEBRTCVideo3D = defineAsyncComponent(() =>
+//   import('@/modules/games/emoji/EmojiGameComponent.vue')
+// )
 
 const FamousLine =  defineAsyncComponent(() =>
-  import('@/modules/famouslinegame/components/FamouslineComponent.vue')
+  import('@/modules/games/famousline/FamouslineGameComponent.vue')
 )
 
 console.log("loaded EmojiGameView.vue")

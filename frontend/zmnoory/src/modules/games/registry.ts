@@ -13,7 +13,7 @@ const modules = import.meta.glob('./**/*GameComponent.vue') as Record<
  */
 export const ID_TO_PATH = {
   1: './emoji/EmojiGameComponent.vue',
-  2: './runner/Game.vue',
+  2: './famousline/FamouslineGameComponent.vue',
   // 2: './tetris/Game.vue',
   // ...
 } as const
