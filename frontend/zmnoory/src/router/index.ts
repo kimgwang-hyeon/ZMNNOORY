@@ -46,9 +46,9 @@ const router = createRouter({
       props: true,
     },
     {
-      path: "/emoji",
-      name: "EmojiGameView",
-      component: () => import("@/views/emoji/EmojiGameView.vue"),
+      path: "/gametest",
+      name: "GameTestView.vue",
+      component: () => import("@/views/TestView/GameTestView.vue"),
     },
     {
       path: "/videos",
