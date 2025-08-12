@@ -42,7 +42,9 @@
           </div>
 
           <div v-else class="logged-in-menu">
-            <button class="login-button" type="button" @click="handleLogout">로그아웃</button>
+            <router-link :to="{name: 'main'}" style="text-decoration: none;">
+              <button class="login-button" type="button" @click="handleLogout">로그아웃</button>
+            </router-link>
             <router-link to="/mypage" aria-label="마이페이지">
               <img :src="userProfileImage" alt="마이페이지" class="profile-picture" />
             </router-link>
