@@ -10,9 +10,7 @@
       <span>{{ product.price }}</span>
       <img src="@/assets/currency_symbol.png" alt="point symbol" />
     </div>
-    <button class="buy" @click="buyRequest">
-      <span>Buy</span>
-    </button>
+    <button class="buy" @click="buyRequest">BUY</button>
   </div>
 </template>
 
@@ -90,6 +88,7 @@
   .point img {
     width: 18px;
     height: 18px;
+    margin: 4px 0 0 3px;
   }
 
   .buy {

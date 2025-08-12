@@ -20,7 +20,7 @@ import {
 import { EmojiManager } from "./EmojiManager"
 import { GameUtils } from "./GameUtils"
 import { EffectComposer, RenderPass, UnrealBloomPass } from "three/examples/jsm/Addons.js"
-import type { EmojiState, ObjectInfo, State_Current } from "@/modules/emojigame/types/types"
+import type { EmojiState, ObjectInfo, State_Current } from "@/modules/games/emoji/types/emojiTypes"
 
 export class SceneManager {
   scene: Scene

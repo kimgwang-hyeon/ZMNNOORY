@@ -21,7 +21,7 @@
       <h1>🎉 게임 종료 🎉</h1>
       <p>도착을 축하합니다!</p>
       <div  v-show ="ref_isSuccess">
-        <BaseButton @click="restart">다시 시작</BaseButton>
+        <!-- <BaseButton @click="restart">다시 시작</BaseButton> -->
         <BaseButton @click="exit">나가기</BaseButton>
       </div>
     </div>
@@ -58,15 +58,15 @@ import { onMounted, ref, onBeforeUnmount } from 'vue'
 import {
   Box3,
 } from 'three'
-import type {  EmojiImageInfo, State_Current } from "../types/types";
+import type {  EmojiImageInfo, State_Current } from "./types/emojiTypes";
 import type { FaceExpressions} from 'face-api.js'
-import { CameraManager } from '../class/CameraManager'
-import { GameUtils } from '../class/GameUtils'
-import { PlayerManager } from '../class/PlayerManager'
-import { GameManager } from '../class/GameManager'
-import { SceneManager } from '../class/SceneManager'
-import { EmojiManager} from '../class/EmojiManager'
-import { MediaManager } from '../class/MediaManager'
+import { CameraManager } from './class/CameraManager'
+import { GameUtils } from './class/GameUtils'
+import { PlayerManager } from './class/PlayerManager'
+import { GameManager } from './class/GameManager'
+import { SceneManager } from './class/SceneManager'
+import { EmojiManager} from './class/EmojiManager'
+import { MediaManager } from './class/MediaManager'
 import { useAccountStore } from '@/store/Accounts';
 import { useParticipationStore } from '@/store/Participations';
 import type { ImagePayload, MyMember } from '@/services/info';
@@ -102,7 +102,6 @@ const ref_isFaceDetected = ref(false)
 
 // 🧠 UX 메시지
 const ref_recognizeText = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
-
 const ref_isSuccess = ref(false);
 //none
 //update

@@ -44,7 +44,7 @@ export const useGameStore = defineStore('game', () => {
       console.log('전체 게임 목록 get')
       game_list.value = res.data.body.data
     } catch (err) {
-      console.error(err)
+      console.log(err)
     }
   } 
 

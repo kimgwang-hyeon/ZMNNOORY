@@ -11,7 +11,7 @@
 import { defineAsyncComponent } from 'vue'
 
 const WEBRTCVideo3D = defineAsyncComponent(() =>
-  import('@/modules/emojigame/components/WEBRTCVideo3D.vue')
+  import('@/modules/games/emoji/EmojiGameComponent.vue')
 )
 
 console.log("loaded EmojiGameView.vue")
