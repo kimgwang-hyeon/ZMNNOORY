@@ -47,11 +47,12 @@
 
 /* 썸네일 박스: 고정 비율(원하면 16/9나 1/1로 변경 가능) */
 .thumb {
-  width: 100%;
-  aspect-ratio: 16 / 9;          /* ← 모든 카드가 동일한 높이 확보 */
+  width: 289px;
+  height: 193px;       /* ← 모든 카드가 동일한 높이 확보 */
   background: #eee;              /* 투명 PNG 대비 배경 */
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
 
@@ -59,8 +60,7 @@
 .thumb img {
   width: 100%;
   height: 100%;
-  display: block;
-  object-fit: cover;             /* contain 으로 바꾸면 레터박스 */
+  object-fit: cover;      /* contain으로 바꾸면 잘리지 않음 */
   object-position: center;
 }
 
