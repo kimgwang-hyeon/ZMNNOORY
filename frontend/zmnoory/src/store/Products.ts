@@ -36,23 +36,23 @@ export const useProductStore = defineStore('product', () => {
   }
 
   // 상품 전체 목록 조회
-  const product_list = ref<Product[] | null>(null)
-  const getProductList = async(isTest?: boolean): Promise<void> => {
+  const product_list = ref<Product[]>([]) // null 대신 빈 배열로 시작 권장
+  const getProductList = async (isTest?: boolean): Promise<Product[]> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
-    try {
-      const res = await axios.get(`${connect_url}/api/products`)
-      console.log('상품 전체 목록 get')
-      product_list.value = res.data.body.data
-    } catch (err) {
-      console.log(err)
-    }
+    const res = await axios.get(`${connect_url}/api/products`, {
+      params: { _ts: Date.now() },                 // ← 캐시 버스터
+      headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }, // ← 프록시/브라우저 캐시 회피
+    })
+    const list = res.data.body?.data ?? []
+    product_list.value = list.slice()              // ← 새 배열로 교체(렌더 트리거 확실)
+    return product_list.value
   }
 
   // 상품 등록
   const createProduct = async(payload: CreateProductPayload, isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = axios.post(`${connect_url}/api/products`, payload)
+      const res = await axios.post(`${connect_url}/api/products`, payload)
       console.log('상품 등록 post', res)
     } catch (err) {
       console.log(err)
@@ -63,7 +63,7 @@ export const useProductStore = defineStore('product', () => {
   const updateProduct = async(id: number, payload: Product, isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = axios.put(`${connect_url}/api/products/${id}`, payload)
+      const res = await axios.put(`${connect_url}/api/products/${id}`, payload)
       console.log('상품 수정 put', res)
     } catch (err) {
       console.log(err)
@@ -74,7 +74,7 @@ export const useProductStore = defineStore('product', () => {
   const orderProduct = async(productTitle: string, isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = axios.post(`${connect_url}/api/orders`, productTitle)
+      const res = await axios.post(`${connect_url}/api/orders`, productTitle)
       console.log('상품 구매 post', res)
     } catch(err) {
       console.log(err)

@@ -1,5 +1,5 @@
 // [FILEPATH] src/modules/emojigame/class/GameManager.ts
-import type { GameData, ObjectInfo, State_Current, Type_FormatTime } from "@/modules/emojigame/types/types";
+import type { GameData, ObjectInfo, State_Current, Type_FormatTime } from "@/modules/games/emoji/types/emojiTypes";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
 import type { SceneManager } from "./SceneManager";
 import { GameUtils } from "./GameUtils";

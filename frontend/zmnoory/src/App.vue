@@ -4,11 +4,20 @@
 </template>
 
 <script setup lang="ts">
-import { RouterView } from 'vue-router';
-import { onMounted } from 'vue';
+import { RouterView, useRouter } from 'vue-router';
+import { onMounted, watch } from 'vue';
 import { useAccountStore } from '@/store/Accounts';
 
 const accountStore = useAccountStore();
+
+    const {token} = accountStore.useAuthToken()
+    const router = useRouter();
+    watch(token, (v) => {
+      const needsAuth = router.currentRoute.value.matched.some(r => r.meta?.requiresAuth)
+      if (!v && needsAuth) {
+        router.replace({ name: 'login', query: { redirect: router.currentRoute.value.fullPath } })
+      }
+    }, { immediate: true })
 
 onMounted(() => {
   const token = sessionStorage.getItem("accessToken");

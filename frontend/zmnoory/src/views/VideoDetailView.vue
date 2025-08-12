@@ -5,7 +5,7 @@
       <video :src="video.videoUrl"></video>
       <span class="video-title">{{ video.title }}</span>
       <span class="video-desc">{{ video.description }}</span>
-      <hr style="width: 770px; height: 1px; margin: 20px 0;">
+      <hr style="width: 800px; height: 1px; margin: 20px 0;">
       <span class="video-title" style="margin: 0 0 15px 0;">댓글</span>
       <div class="comment-plus">
         <img src="@/assets/base_user.png" alt="thumbnail">
@@ -21,7 +21,7 @@
     </div>
     <div class="side-content">
       <RouterLink
-        v-for="sidevideo in dummyVideoList"
+        v-for="sidevideo in sideVideos"
         :key="sidevideo.id"
         :to="{ name: 'VideoDetail', params: { id: sidevideo.id } }"
         style="text-decoration: none;"
@@ -36,7 +36,7 @@
 <script setup lang="ts">
   import AppHeader from '@/common/components/shared/AppHeader.vue';
   import SiteFooter from '@/common/components/shared/SiteFooter.vue';
-  import { type Video, dummyVideoList } from '@/services/info';
+  import { type Video } from '@/services/info';
   import { ref, onMounted, computed } from 'vue'
   import { useRoute } from 'vue-router';
   import { useCommentStore } from '@/store/Comments';
@@ -49,6 +49,7 @@
 
   const route = useRoute()
   const video = ref<Video | null>(null)
+  const sideVideos = ref<Video[] | null>(null)
   const id = ref<number>(0)
   const newComment = ref<string>('')
 
@@ -57,13 +58,15 @@
 
     await commentStore.getCommentList(id.value)
     await videoStore.getVideoDetail(id.value)
+    await videoStore.getVideoList()
 
     video.value = videoStore.video_detail
+    sideVideos.value = videoStore.video_list
   })
 
-  const commentList = computed(() => commentStore.comment_list)
+  const commentList = computed(() => commentStore.comment_list ?? [])
 
-  function addComment() {
+  async function addComment() {
     if (!newComment.value?.trim()) return // 빈 댓글 방지
 
     commentStore.createComment(id.value, newComment.value)
@@ -75,27 +78,27 @@
   .video-wrapper {
     display: flex;
     gap: 60px;
-    padding: 40px 24px;     /* 좌우 패딩 */
+    padding: 40px 0;     /* 좌우 패딩 */
     max-width: 1280px;      /* 전체 컨텐츠 최대 폭 */
     margin: 0 auto;         /* 화면 가운데 */
     box-sizing: border-box;
   }
 
   .main-content {
-    flex: 0 0 770px;
+    flex: 0 0 800px;
     display: flex;
     flex-direction: column;
   }
 
   .main-content video {
-    width: 770px;
+    width: 800px;
     height: 430px;
   }
 
   .video-title {
     color: #2E2E2E;
     font-family: Inter;
-    font-size: 40px;
+    font-size: 25px;
     font-style: normal;
     font-weight: 700;
     line-height: normal;
@@ -105,11 +108,11 @@
   .video-desc {
     color: #2E2E2E;
     font-family: Inter;
-    font-size: 20px;
+    font-size: 15px;
     font-style: normal;
     font-weight: 400;
     line-height: normal;
-    margin-top: 13px;
+    margin-top: 4px;
   }
 
   .comment-list {
@@ -125,9 +128,14 @@
     margin-bottom: 32px;
     gap: 13px;
   }
+
+  .comment-plus img {
+    width: 40px;
+    height: 40px;
+  }
   
   .comment-plus input {
-    width: 612px;
+    width: 642px;
     height: 27px;
     border: none;
     border-bottom: 1px solid #D9D9D9;

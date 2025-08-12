@@ -14,33 +14,46 @@
 
     <template v-if="!isEditing">
       <div class="info-body">
-        <div class="details-container">
-          <div class="info-grid">
-            <span class="label">이름</span>
-            <span class="value">{{ user.nickname }}</span>
-            <span class="label">성별</span>
-            <span class="value">{{ user.gender === 'MALE' ? '남성' : '여성' }}</span>
-            <span class="label">이메일</span>
-            <span class="value">{{ user.email }}</span>
-            <span class="label">생년월일</span>
-            <span class="value">{{ formattedBirthday }}</span>
+        <div class="profile-section">
+          <!-- Profile Image Upload -->
+          <div class="profile-image-section">
+            <ProfileImageUpload 
+              :currentImageUrl="user.profileImageUrl" 
+              :isTest="false"
+              @uploaded="onProfileImageUploaded"
+              @error="onProfileImageError"
+            />
           </div>
-          <div class="stats-container">
-            <div class="stat-box">
-              <span class="stat-label">보유 포인트</span>
-              <span class="stat-value">
-                {{ user.point }}
-                <img src="@/assets/currency_symbol.png" alt="포인트" class="currency-icon" />
-              </span>
+          
+          <div class="details-container">
+            <div class="info-grid">
+              <span class="label">이름</span>
+              <span class="value">{{ user.nickname }}</span>
+              <span class="label">성별</span>
+              <span class="value">{{ user.gender === 'MALE' ? '남성' : '여성' }}</span>
+              <span class="label">이메일</span>
+              <span class="value">{{ user.email }}</span>
+              <span class="label">생년월일</span>
+              <span class="value">{{ formattedBirthday }}</span>
             </div>
-            <div class="stat-box">
-              <span class="stat-label">쿠폰함</span>
-              <span class="stat-value">0 개</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-label">촬영 영상</span>
-              <span class="stat-value">{{ videoCount }} 개</span>
-            </div>
+          </div>
+        </div>
+        
+        <div class="stats-container">
+          <div class="stat-box">
+            <span class="stat-label">보유 포인트</span>
+            <span class="stat-value">
+              {{ user.point }}
+              <img src="@/assets/currency_symbol.png" alt="포인트" class="currency-icon" />
+            </span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">쿠폰함</span>
+            <span class="stat-value">0 개</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">촬영 영상</span>
+            <span class="stat-value">{{ videoCount }} 개</span>
           </div>
         </div>
       </div>
@@ -177,6 +190,7 @@ import { ref, reactive, computed, watch, nextTick } from 'vue';
 import { useAccountStore } from '@/store/Accounts';
 import type { UpdatePayload, Member } from '@/services/info';
 import type { PropType } from 'vue';
+import ProfileImageUpload from '@/common/components/shared/ProfileImageUpload.vue';
 
 const props = defineProps({
   user: { type: Object as PropType<Member | null>, default: null },
@@ -279,6 +293,20 @@ const onSave = async () => {
   } finally {
     saving.value = false;
   }
+};
+
+const onProfileImageUploaded = (imageUrl: string) => {
+  console.log('Profile image uploaded:', imageUrl);
+  // Update user profile image URL in the store if needed
+  if (props.user) {
+    // Force refresh user data to get the updated profile image
+    accountStore.checkAuthStatus(false, true);
+  }
+};
+
+const onProfileImageError = (error: string) => {
+  console.error('Profile image upload error:', error);
+  alert('프로필 사진 업로드에 실패했습니다: ' + error);
 };
 
 </script>
@@ -429,6 +457,17 @@ const onSave = async () => {
 .button-cancel,.button-save{padding:10px 20px;border:0;border-radius:8px;font-size:16px;font-weight:600;cursor:pointer}
 .button-cancel{background:#e9ecef;color:#495057}
 .button-save{background:#2E2E2E;color:#fff}
+
+.profile-section {
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
+  margin-bottom: 35px;
+}
+
+.profile-image-section {
+  flex: 0 0 auto;
+}
 
 .info-body .details-container,
 .edit-form .details-container {

@@ -1,5 +1,5 @@
 // [FILEPATH] src/store/Accounts.ts
-import { ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'
 import type { Member, SignupPayload, UpdatePayload, LoginPayload, PasswordUpdate, MyMember } from '@/services/info'
@@ -13,7 +13,7 @@ export const useAccountStore = defineStore('account', () => {
       : "https://zmnoory.vercel.app/v1"
 
   const router = useRouter()
-
+  const token = ref<string | null>(sessionStorage.getItem('accessToken'))
   // 토큰 키
   const TOKEN_KEY = 'accessToken'
 
@@ -90,6 +90,7 @@ export const useAccountStore = defineStore('account', () => {
    
     // 2) accessToken 추출 ─ 응답 구조에 맞춰 순서대로 검사
     const accessToken = res.data?.body?.data;
+    token.value = accessToken;
     console.log(res.data)
 
     if (!accessToken) {
@@ -120,6 +121,7 @@ export const useAccountStore = defineStore('account', () => {
       console.error('로그아웃 API 호출 중 에러 발생', err)
     } finally {
       sessionStorage.removeItem(TOKEN_KEY)
+      token.value = null;
       // API 호출 결과와 상관없이 프론트 상태는 무조건 로그아웃 처리
       isLoggedIn.value = false
       userInfo.value = null
@@ -239,6 +241,27 @@ export const useAccountStore = defineStore('account', () => {
     }
   }
 
+  const useAuthToken = () => {
+  
+        const setToken = (v: string | null) => {
+        token.value = v
+        if (v) sessionStorage.setItem('accessToken', v)
+        else sessionStorage.removeItem('accessToken')
+      }
+
+      const onStorage = (e: StorageEvent) => {
+        if (e.storageArea === sessionStorage && e.key === 'accessToken') {
+          token.value = e.newValue   // 다른 탭에서 변경 감지
+        }
+      }
+
+      onMounted(() => window.addEventListener('storage', onStorage))
+      onUnmounted(() => window.removeEventListener('storage', onStorage))
+
+      return { token, setToken }
+  }
+
+
   return {
     isLoggedIn,
     userInfo,
@@ -256,6 +279,7 @@ export const useAccountStore = defineStore('account', () => {
     checkEmail,
     checkNickname,
     member_me,
-    getMyDetail
+    getMyDetail,
+    useAuthToken
   }
 })

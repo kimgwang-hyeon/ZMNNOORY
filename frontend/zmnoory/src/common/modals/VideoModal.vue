@@ -2,7 +2,8 @@
 <template>
   <div class="modal">
     <BaseInput class="modal-input" v-model="title" :type="'text'" :placeholder="'제목'"></BaseInput>
-    <BaseInput class="modal-input" v-model="description" :type="'text'" :placeholder="'영상 설명'"></BaseInput>
+    <!-- <BaseInput class="modal-input2" v-model="description" :type="'text'" :placeholder="'영상 설명'"></BaseInput> -->
+    <BaseTextArea class="modal-input2" v-model="description" :placeholder="'영상 설명'"></BaseTextArea>
     <div class="file-input-wrapper">
       <span class="file-name">{{ fileName || '썸네일 이미지' }}</span>
       <label class="upload-button">
@@ -11,7 +12,7 @@
       </label>
     </div>
 
-    <button class="base-button" @click="submitVideo">영상 추가</button>
+    <BaseButton class="base-button" @click="submitVideo">영상 추가</BaseButton>
   </div>
 </template>
 
@@ -21,6 +22,8 @@
   import type { ImagePayload, ParticipateReward } from '@/services/info'
   import { useParticipationStore } from '@/store/Participations'
   import { useVideoStore } from '@/store/Videos'
+import BaseButton from '../components/shared/BaseButton.vue'
+import BaseTextArea from '../components/shared/BaseTextArea.vue'
 
 
   const props = defineProps<{
@@ -72,7 +75,6 @@ const emit = defineEmits<{
         thumbnailUrl: base64Thumbnail,
         title: title.value,
         description: description.value,
-        isPublic: true,
       }
 
       await participationStore.gameEnd(payload)
@@ -86,8 +88,8 @@ const emit = defineEmits<{
       videoStore.uploadImages({
         videoId : videoId!,
         images : props.imageCrops
-      }
-     )
+      })
+      
       emit("emit_uploadfinish", true);
     }
 
@@ -106,9 +108,15 @@ const emit = defineEmits<{
   }
 
   .modal-input {
-    margin-bottom: 20px;
+    margin-bottom: 15px;
   }
+  
+  .modal-input2 {
+    margin-bottom: 15px;
+    height: 160px;
 
+  }
+  
   .drop-input {
     width: 215px;
     height: 65px;

@@ -1,10 +1,10 @@
 <template>
   <div class="comment-container">
-    <img src="@/assets/base_user.png" alt="user">
+    <img class="comment-user-thumbnail" src="@/assets/base_user.png" alt="user">
     <div class="comment-info">
       <div>
         <span class="comment-nickname">{{ comment.memberNickname }}</span>
-        <span class="comment-createdat">{{ comment.createdAt }}</span>
+        <span class="comment-createdat">{{ comment.createdAt.slice(0, 10) }}</span>
       </div>
       <span class="comment-context">{{ comment.content }}</span>
     </div>
@@ -36,7 +36,7 @@
   .comment-nickname {
     color: #2E2E2E;
     font-family: Inter;
-    font-size: 20px;
+    font-size: 15px;
     font-style: normal;
     font-weight: 600;
     line-height: normal;
@@ -55,9 +55,14 @@
   .comment-context {
     color: #2E2E2E;
     font-family: Inter;
-    font-size: 15px;
+    font-size: 12px;
     font-style: normal;
     font-weight: 400;
     line-height: normal;
+  }
+
+  .comment-user-thumbnail {
+    width: 40px;
+    height: 40px;
   }
 </style>
