@@ -13,23 +13,24 @@ variables:
   # Backend 설정
   BACKEND_APP_NAME: "zmnnoory-backend"
   BACKEND_VERSION: "$CI_COMMIT_SHORT_SHA"
-  
+
   # Docker 설정 (MicroK8s 내장 레지스트리 사용)
   REGISTRY_ADDR: "localhost:32000"
   DOCKER_IMAGE: "$REGISTRY_ADDR/zmnnoory-backend"
   DOCKER_TAG: "$CI_COMMIT_SHORT_SHA"
   DOCKER_LATEST: "$REGISTRY_ADDR/zmnnoory-backend:latest"
-  
+
   # Kubernetes 설정
   KUBE_NAMESPACE: "zmnnoory"
   DEPLOYMENT_NAME: "zmnnoory-backend"
-  
+
   # Gradle 설정
   GRADLE_OPTS: "-Dorg.gradle.daemon=false"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
-  
+
   # AWS S3 설정
   AWS_S3_BUCKET_NAME: "zmnnoory-media"
+  AWS_S3_BUCKET_UPLOAD_NAME: "zmnnoory-media-upload"
   AWS_S3_REGION: "ap-northeast-2"
   AWS_ACCESS_KEY_BACK: "***REMOVED***"
   AWS_SECRET_KEY_BACK: "***REMOVED***"
@@ -48,23 +49,23 @@ cache:
 build_frontend:
   stage: build
   image: node:22-alpine
-  
+
   # 프론트엔드 프로젝트 디렉터리로 이동합니다.
   before_script:
     - cd frontend/zmnoory
-  
+
   script:
     - echo "Navigated to $(pwd)"
     - echo "Starting frontend build process..."
     - npm install
     - npm run build
     - echo "Frontend build successful."
-  
+
   # 빌드 결과물(dist 폴더)을 다음 단계로 전달합니다.
   artifacts:
     paths:
       - frontend/zmnoory/dist/
-      
+
   rules:
     - if: '$CI_COMMIT_BRANCH == "frontend-dev" || $CI_COMMIT_BRANCH == "frontend-prod" || $CI_COMMIT_BRANCH == "master"'
 
@@ -85,7 +86,7 @@ build_backend:
       alias: redis
   before_script:
     - cd backend/ZMNNOORY
-    - chmod +x ./gradlew  # gradlew 실행 권한 부여
+    - chmod +x ./gradlew # gradlew 실행 권한 부여
     # Wait for services to be ready (simple sleep approach)
     - echo "Waiting for services to start..."
     - sleep 30
@@ -125,11 +126,11 @@ docker_backend:
     - echo "Building Docker image..."
     - docker build -t $DOCKER_IMAGE:$DOCKER_TAG .
     - docker tag $DOCKER_IMAGE:$DOCKER_TAG $DOCKER_LATEST
-    
+
     - echo "Pushing Docker image to registry..."
     - docker push $DOCKER_IMAGE:$DOCKER_TAG
     - docker push $DOCKER_LATEST
-    
+
     - echo "Docker image pushed:"
     - echo "  $DOCKER_IMAGE:$DOCKER_TAG"
     - echo "  $DOCKER_LATEST"
@@ -148,20 +149,20 @@ docker_backend:
 deploy_frontend_dev:
   stage: deploy
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
-  
+
   script:
     - echo "Deploying frontend to Development S3 Bucket..."
     # dist 폴더의 내용을 개발용 S3 버킷에 동기화합니다.
     - aws s3 sync ./frontend/zmnoory/dist s3://$DEV_S3_BUCKET --delete
     - echo "Frontend deployment to Development S3 successful."
-  
+
   environment:
     name: development
     url: $DEV_SITE_URL
-  
+
   dependencies:
     - build_frontend
-  
+
   rules:
     - if: '$CI_COMMIT_BRANCH == "frontend-dev"'
 
@@ -169,20 +170,20 @@ deploy_frontend_dev:
 deploy_frontend_prod:
   stage: deploy
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
-  
+
   script:
     - echo "Deploying frontend to Production S3 Bucket..."
     # dist 폴더의 내용을 운영용 S3 버킷에 동기화합니다.
     - aws s3 sync ./frontend/zmnoory/dist s3://$PROD_S3_BUCKET --delete
     - echo "Frontend deployment to Production S3 successful."
-  
+
   environment:
     name: production
     url: $PROD_SITE_URL
-  
+
   dependencies:
     - build_frontend
-  
+
   rules:
     - if: '$CI_COMMIT_BRANCH == "frontend-prod"'
       when: manual # 실수로 인한 운영 배포를 막기 위한 안전장치입니다.
@@ -193,96 +194,97 @@ deploy_frontend_prod:
 
 # Backend 개발 환경 배포 (Helm)
 deploy_backend_dev:
-   stage: deploy
-   image:
+  stage: deploy
+  image:
     name: alpine/k8s:1.30.2
-    entrypoint: ['']
-   variables:
-     KUBE_CONFIG: $KUBECONFIG_DEV_CONTENT
-     NAMESPACE: backend-dev
-   before_script:
-     - mkdir -p ~/.kube
-     - echo "$KUBE_CONFIG" | base64 -d > ~/.kube/config
-     - helm version
-     - kubectl cluster-info
-   script: |
-     echo "Deploying backend (dev) via Helm"
-     ls -R infra | head        # <— 디버그용, 경로 존재 확인
-     helm upgrade --install backend-dev infra/zmnnoory-backend \
-       --namespace $NAMESPACE --create-namespace \
-       --set image.repository=$DOCKER_IMAGE \
-       --set image.tag=$DOCKER_TAG \
-       --set-string app.name=$APP_NAME \
-       --set-string database.url=$DB_URL \
-       --set-string database.username=$DB_USERNAME \
-       --set-string database.password=$DB_PASSWORD \
-       --set-string redis.password=$REDIS_PASSWORD \
-       --set-string jwt.secret=$JWT_SECRET \
-       --set-string jwt.issuer=$JWT_ISSUER \
-       --set-string jwt.prefix=$JWT_TOKEN_PREFIX \
-       --set-string jwt.header=$JWT_HEADER \
-       --set-string aws.s3.bucketName=$AWS_S3_BUCKET_NAME \
-       --set-string aws.s3.region=$AWS_S3_REGION \
-       --set-string aws.accessKey=$AWS_ACCESS_KEY_BACK \
-       --set-string aws.secretKey=$AWS_SECRET_KEY_BACK \
-       --wait --debug
+    entrypoint: [""]
+  variables:
+    KUBE_CONFIG: $KUBECONFIG_DEV_CONTENT
+    NAMESPACE: backend-dev
+  before_script:
+    - mkdir -p ~/.kube
+    - echo "$KUBE_CONFIG" | base64 -d > ~/.kube/config
+    - helm version
+    - kubectl cluster-info
+  script: |
+    echo "Deploying backend (dev) via Helm"
+    ls -R infra | head        # <— 디버그용, 경로 존재 확인
+    helm upgrade --install backend-dev infra/zmnnoory-backend \
+      --namespace $NAMESPACE --create-namespace \
+      --set image.repository=$DOCKER_IMAGE \
+      --set image.tag=$DOCKER_TAG \
+      --set-string app.name=$APP_NAME \
+      --set-string database.url=$DB_URL \
+      --set-string database.username=$DB_USERNAME \
+      --set-string database.password=$DB_PASSWORD \
+      --set-string redis.password=$REDIS_PASSWORD \
+      --set-string jwt.secret=$JWT_SECRET \
+      --set-string jwt.issuer=$JWT_ISSUER \
+      --set-string jwt.prefix=$JWT_TOKEN_PREFIX \
+      --set-string jwt.header=$JWT_HEADER \
+      --set-string aws.s3.bucketName=$AWS_S3_BUCKET_NAME \
+      --set-string aws.s3.bucketUploadName=$AWS_S3_BUCKET_UPLOAD_NAME \
+      --set-string aws.s3.region=$AWS_S3_REGION \
+      --set-string aws.accessKey=$AWS_ACCESS_KEY_BACK \
+      --set-string aws.secretKey=$AWS_SECRET_KEY_BACK \
+      --wait --debug
 
-     echo "Deployment completed. Checking status..."
-     kubectl get pods -n $NAMESPACE
-     kubectl get svc -n $NAMESPACE
-     kubectl rollout status deployment/backend-dev -n $NAMESPACE
-   after_script:
-     - rm -f ~/.kube/config
-   dependencies:
-     - docker_backend
-   environment:
-     name: kubernetes-development
-     url: http://$DEV_BACKEND_HOST/actuator/health
-   rules:
-     - if: '$CI_COMMIT_BRANCH == "backend-dev"'
+    echo "Deployment completed. Checking status..."
+    kubectl get pods -n $NAMESPACE
+    kubectl get svc -n $NAMESPACE
+    kubectl rollout status deployment/backend-dev -n $NAMESPACE
+  after_script:
+    - rm -f ~/.kube/config
+  dependencies:
+    - docker_backend
+  environment:
+    name: kubernetes-development
+    url: http://$DEV_BACKEND_HOST/actuator/health
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "backend-dev"'
 
 # Backend 운영 환경 배포 (Helm)
 deploy_backend_prod:
-   stage: deploy
-   image:
+  stage: deploy
+  image:
     name: alpine/k8s:1.30.2
-    entrypoint: ['']
-   variables:
-     KUBE_CONFIG: $KUBECONFIG_PROD_CONTENT
-     NAMESPACE: backend-prod
-   before_script:
-     - mkdir -p ~/.kube
-     - echo "$KUBE_CONFIG" | base64 -d > ~/.kube/config
-     - helm version
-     - kubectl cluster-info
-   script: |
-     echo "Deploying backend (prod) via Helm"
-     helm upgrade --install backend-prod ./infra/zmnnoory-backend \
-       --namespace $NAMESPACE --create-namespace \
-       --set image.repository=$DOCKER_IMAGE \
-       --set image.tag=$DOCKER_TAG \
-       --set-string app.name=$APP_NAME \
-       --set-string database.url=$DB_URL_PROD \
-       --set-string database.username=$DB_USERNAME_PROD \
-       --set-string database.password=$DB_PASSWORD_PROD \
-       --set-string redis.host=$REDIS_HOST_PROD \
-       --set-string redis.port=$REDIS_PORT_PROD \
-       --set-string redis.password=$REDIS_PASSWORD_PROD \
-       --set-string jwt.secret=$JWT_SECRET \
-       --set-string jwt.issuer=$JWT_ISSUER \
-       --set-string jwt.prefix=$JWT_TOKEN_PREFIX \
-       --set-string jwt.header=$JWT_HEADER \
-       --wait
-   after_script:
-     - rm -f ~/.kube/config
-   dependencies:
-     - docker_backend
-   environment:
-     name: kubernetes-production
-     url: https://$PROD_BACKEND_HOST/actuator/health
-   rules:
-     - if: '$CI_COMMIT_BRANCH == "backend-prod"'
-       when: manual
+    entrypoint: [""]
+  variables:
+    KUBE_CONFIG: $KUBECONFIG_PROD_CONTENT
+    NAMESPACE: backend-prod
+  before_script:
+    - mkdir -p ~/.kube
+    - echo "$KUBE_CONFIG" | base64 -d > ~/.kube/config
+    - helm version
+    - kubectl cluster-info
+  script: |
+    echo "Deploying backend (prod) via Helm"
+    helm upgrade --install backend-prod ./infra/zmnnoory-backend \
+      --namespace $NAMESPACE --create-namespace \
+      --set image.repository=$DOCKER_IMAGE \
+      --set image.tag=$DOCKER_TAG \
+      --set-string app.name=$APP_NAME \
+      --set-string database.url=$DB_URL_PROD \
+      --set-string database.username=$DB_USERNAME_PROD \
+      --set-string database.password=$DB_PASSWORD_PROD \
+      --set-string redis.host=$REDIS_HOST_PROD \
+      --set-string redis.port=$REDIS_PORT_PROD \
+      --set-string redis.password=$REDIS_PASSWORD_PROD \
+      --set-string jwt.secret=$JWT_SECRET \
+      --set-string jwt.issuer=$JWT_ISSUER \
+      --set-string jwt.prefix=$JWT_TOKEN_PREFIX \
+      --set-string jwt.header=$JWT_HEADER \
+      --wait
+  after_script:
+    - rm -f ~/.kube/config
+  dependencies:
+    - docker_backend
+  environment:
+    name: kubernetes-production
+    url: https://$PROD_BACKEND_HOST/actuator/health
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "backend-prod"'
+      when: manual
 
 verify_backend_dev:
   stage: verify
@@ -317,7 +319,7 @@ rollback_backend_dev:
   stage: deploy
   image:
     name: alpine/k8s:1.30.2
-    entrypoint: ['']
+    entrypoint: [""]
   variables:
     KUBE_CONFIG: $KUBECONFIG_DEV_CONTENT
     RELEASE: backend-dev
@@ -339,7 +341,7 @@ rollback_backend_prod:
   stage: deploy
   image:
     name: alpine/k8s:1.30.2
-    entrypoint: ['']
+    entrypoint: [""]
   variables:
     KUBE_CONFIG: $KUBECONFIG_PROD_CONTENT
     RELEASE: backend-prod
@@ -356,4 +358,3 @@ rollback_backend_prod:
   rules:
     - if: '$CI_COMMIT_BRANCH == "backend-prod"'
   when: manual
-
