@@ -2,8 +2,8 @@
 <template>
   <div class="modal">
     <BaseInput class="modal-input" v-model="title" :type="'text'" :placeholder="'제목'"></BaseInput>
-    <!-- <BaseInput class="modal-input2" v-model="description" :type="'text'" :placeholder="'영상 설명'"></BaseInput> -->
-    <BaseTextArea class="modal-input2" v-model="description" :placeholder="'영상 설명'"></BaseTextArea>
+    <BaseInput class="modal-input2" v-model="description" :type="'text'" :placeholder="'영상 설명'"></BaseInput>
+    <!-- <BaseTextArea class="modal-input2" v-model="description" :placeholder="'영상 설명'"></BaseTextArea> -->
     <div class="file-input-wrapper">
       <span class="file-name">{{ fileName || '썸네일 이미지' }}</span>
       <label class="upload-button">
@@ -23,7 +23,7 @@
   import { useParticipationStore } from '@/store/Participations'
   import { useVideoStore } from '@/store/Videos'
 import BaseButton from '../components/shared/BaseButton.vue'
-import BaseTextArea from '../components/shared/BaseTextArea.vue'
+// import BaseTextArea from '../components/shared/BaseTextArea.vue'
 
 
   const props = defineProps<{
