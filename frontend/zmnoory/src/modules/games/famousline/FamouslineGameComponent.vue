@@ -365,11 +365,13 @@ onBeforeUnmount(() => {
 .webrtc-container {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  background-color: black;
+  aspect-ratio: 3/2;
+  max-width:960px;
+  margin:0 auto;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 8px;
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+    background-color: black;
 }
 
 /* 비디오는 바닥에 위치 */
