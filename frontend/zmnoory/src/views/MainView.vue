@@ -78,6 +78,7 @@
 
   onMounted(async () => {
     await gamestore.getGameList()
+    if(sessionStorage.getItem("accessToken"))
     await participationstore.getParticipatedGame()
 
     const allGames = gamestore.game_list ?? []
