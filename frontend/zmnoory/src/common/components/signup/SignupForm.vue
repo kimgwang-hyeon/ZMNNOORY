@@ -173,15 +173,24 @@
 
       <!-- 비밀번호 확인 -->
       <div class="form-group">
-        <input
-          :type="showPassword ? 'text' : 'password'"
-          id="passwordConfirm"
-          placeholder="비밀번호 확인"
-          v-model="form.passwordConfirm"
-          :class="{ 'input-invalid': errors.passwordConfirm }"
-          @input="validatePasswordConfirm()"
-          @blur="touched.passwordConfirm = true; validatePasswordConfirm()"
-        />
+        <div class="input-with-button">
+          <input
+            :type="showPasswordConfirm ? 'text' : 'password'"
+            id="passwordConfirm"
+            placeholder="비밀번호 확인"
+            v-model="form.passwordConfirm"
+            :class="{ 'input-invalid': errors.passwordConfirm }"
+            @input="validatePasswordConfirm()"
+            @blur="touched.passwordConfirm = true; validatePasswordConfirm()"
+          />
+          <button
+            type="button"
+            class="check-button small-btn"
+            @click="showPasswordConfirm = !showPasswordConfirm"
+          >
+            {{ showPasswordConfirm ? '숨기기' : '보기' }}
+          </button>
+        </div>
         <template v-if="errors.passwordConfirm">
           <p class="error-text">{{ errors.passwordConfirm }}</p>
         </template>
@@ -255,6 +264,7 @@ const touched = reactive({
 });
 
 const showPassword = ref(false);
+const showPasswordConfirm = ref(false);
 const emailStatus = ref<Status>(STATUS.IDLE);
 const nicknameStatus = ref<Status>(STATUS.IDLE);
 const isSubmitting = ref(false);
