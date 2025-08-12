@@ -4,7 +4,7 @@
 export const WEBRTC_CONFIG = {
   // LiveKit 서버 설정
   server: {
-    url: "wss://your-livekit-server.com",
+    url: "wss://zmnnoory.r-e.kr/",
     apiKey: "your-api-key",
     apiSecret: "your-api-secret",
   },

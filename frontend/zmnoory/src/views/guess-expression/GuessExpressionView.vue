@@ -23,6 +23,15 @@
               </div>
             </div>
             <div class="input-row">
+              <label>역할</label>
+              <div class="input-group">
+                <select v-model="role" class="role-select">
+                  <option value="host">호스트</option>
+                  <option value="guest">참여자</option>
+                </select>
+              </div>
+            </div>
+            <div class="input-row">
               <label for="nickname">닉네임</label>
               <div class="input-group">
                 <input
@@ -41,7 +50,7 @@
                 </button>
               </div>
             </div>
-            <button type="button" class="enter-button" @click="goToGame">
+            <button type="button" class="enter-button" @click="enterRoom">
               입장하기
             </button>
           </form>
@@ -89,9 +98,13 @@
         <!-- 메인 호스트 화면 -->
         <div class="main-screen-area">
           <div class="host-screen">
-            <div class="host-video-placeholder">
-              <div class="host-label">호스트 화면</div>
-            </div>
+            <video
+              ref="localVideo"
+              autoplay
+              playsinline
+              muted
+              class="host-video"
+            ></video>
           </div>
 
           <!-- 이모지 미션 카드 -->
@@ -126,9 +139,28 @@
         <!-- 참여자 화면 그리드 -->
         <div class="participants-area">
           <div class="participants-grid">
-            <div class="participant-screen" v-for="index in 6" :key="index">
+            <!-- 실제 참여자들 -->
+            <div
+              class="participant-screen"
+              v-for="p in participants"
+              :key="p.identity"
+            >
+              <video
+                :ref="(el) => setRemoteVideoRef(p.identity, el)"
+                autoplay
+                playsinline
+                class="participant-video"
+              ></video>
+              <div class="participant-label">{{ p.identity }}</div>
+            </div>
+            <!-- 빈 슬롯들 (최대 6개까지) -->
+            <div
+              class="participant-screen empty-slot"
+              v-for="i in Math.max(0, 6 - participants.length)"
+              :key="`empty-${i}`"
+            >
               <div class="participant-video-placeholder">
-                <div class="participant-label">참여자 {{ index }}</div>
+                <div class="participant-label">대기 중...</div>
               </div>
             </div>
           </div>
@@ -157,6 +189,7 @@
 
 <script setup>
 import { ref } from "vue";
+import { useWebRTC } from "./modules/useWebRTC";
 import { ADJECTIVES, NOUNS } from "@/constants/nicknameData";
 
 // preGame -> Game
@@ -170,6 +203,22 @@ const currentRoomCode = ref("ABC123");
 const showRoomCode = ref(false);
 const roomCode = ref("");
 const nickname = ref("");
+const role = ref("guest"); // host | guest
+const localVideo = ref(null);
+
+// WebRTC hooks
+const {
+  isConnected,
+  isConnecting,
+  participants,
+  error,
+  connect,
+  disconnect,
+  setVideoRef,
+  setLocalVideoRef,
+} = useWebRTC();
+
+const setRemoteVideoRef = (identity, el) => setVideoRef(identity, el);
 
 const generateRandomNickname = () => {
   const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
@@ -187,8 +236,20 @@ const handleSubmit = () => {
 };
 
 // 디자인 확인용: 즉시 게임 화면으로 전환하는 헬퍼
-const goToGame = () => {
-  stage.value = "Game";
+import { nextTick } from "vue";
+const enterRoom = async () => {
+  if (!roomCode.value || !nickname.value) return;
+  try {
+    // 먼저 게임 화면을 렌더링하여 비디오 ref가 생성되도록 함
+    stage.value = "Game";
+    await nextTick();
+    // 로컬 비디오 ref 연결 후 WebRTC 연결
+    setLocalVideoRef(localVideo.value);
+    await connect(roomCode.value, nickname.value, role.value);
+    currentRoomCode.value = roomCode.value;
+  } catch (e) {
+    console.error(e);
+  }
 };
 
 // 방 코드 표시/숨기기 토글 함수

@@ -253,23 +253,23 @@
 
 /* 메인 호스트 화면 영역 */
 .main-screen-area {
-  flex: 3;
+  height: 45vh;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 20px;
+  flex-shrink: 0;
 }
 
 .host-screen {
   height: 100%;
   aspect-ratio: 16/9;
-  max-width: 100%;
-  min-height: 200px;
   background-color: #1a1a1f;
   border-radius: 12px;
   border: 2px solid #3f3f46;
   position: relative;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .host-video {
@@ -302,7 +302,7 @@
 /* 참여자 화면 영역 */
 .participants-area {
   flex: 1;
-  min-height: 180px;
+  min-height: 150px;
   margin-bottom: 0;
 }
 

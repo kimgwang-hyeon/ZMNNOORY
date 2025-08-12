@@ -6,15 +6,13 @@ import {
   Track,
   TrackPublication,
   RemoteTrack,
-  LocalTrack,
 } from "livekit-client";
-import { JwtPayload } from "./types";
+import { SignJWT } from "jose";
 
 export class WebRTCManager {
   private room: Room | null = null;
-  private localParticipantName: string = "";
-  private roomCode: string = "";
   private videoRefs: Map<string, HTMLVideoElement> = new Map();
+  private localVideoRef: HTMLVideoElement | null = null;
   private state: any = {
     isConnected: false,
     isConnecting: false,
@@ -28,14 +26,20 @@ export class WebRTCManager {
     this.setupDefaultEventHandlers();
   }
 
-  async connect(roomCode: string, participantName: string): Promise<void> {
+  async connect(
+    roomCode: string,
+    participantName: string,
+    role: "host" | "guest" = "guest"
+  ): Promise<void> {
     try {
-      this.roomCode = roomCode;
-      this.localParticipantName = participantName;
       this.updateState({ isConnecting: true, error: null });
 
-      // JWT 토큰 생성
-      const token = this.generateJWTToken(roomCode, participantName);
+      // JWT 토큰 생성 (개발용: 클라이언트 서명)
+      const token = await this.generateJWTToken(
+        roomCode,
+        participantName,
+        role
+      );
 
       // LiveKit 방 생성 및 연결
       this.room = new Room({
@@ -49,10 +53,14 @@ export class WebRTCManager {
       // 방 이벤트 설정
       this.setupRoomEvents();
 
-      // 방에 연결
-      await this.room.connect("wss://your-livekit-server.com", token, {
+      // 방에 연결 (개발용 LiveKit 엔드포인트)
+      await this.room.connect("wss://zmnnoory.r-e.kr/", token, {
         autoSubscribe: true,
       });
+
+      // 기존 참가자/비디오 초기화 (후입장 대비)
+      this.initializeExistingParticipants();
+      this.attachExistingVideo();
 
       // 로컬 미디어 시작
       await this.startLocalMedia();
@@ -64,13 +72,14 @@ export class WebRTCManager {
       });
 
       this.addLog("연결 성공", "success");
-    } catch (error) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
       this.updateState({
         isConnected: false,
         isConnecting: false,
-        error: error.message,
+        error: message,
       });
-      this.addLog(`연결 실패: ${error.message}`, "error");
+      this.addLog(`연결 실패: ${message}`, "error");
       throw error;
     }
   }
@@ -105,8 +114,9 @@ export class WebRTCManager {
         await this.room.localParticipant.setMicrophoneEnabled(true);
         this.addLog("마이크 활성화", "info");
       }
-    } catch (error) {
-      this.addLog(`마이크 토글 실패: ${error.message}`, "error");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.addLog(`마이크 토글 실패: ${message}`, "error");
     }
   }
 
@@ -121,8 +131,9 @@ export class WebRTCManager {
         await this.room.localParticipant.setCameraEnabled(true);
         this.addLog("카메라 활성화", "info");
       }
-    } catch (error) {
-      this.addLog(`카메라 토글 실패: ${error.message}`, "error");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.addLog(`카메라 토글 실패: ${message}`, "error");
     }
   }
 
@@ -132,10 +143,17 @@ export class WebRTCManager {
   ): void {
     if (videoElement) {
       this.videoRefs.set(participantId, videoElement);
-      this.attachVideoElement(participantId, videoElement);
+      // 원격 참가자의 경우 기존 발행된 트랙이 있는지 확인
+      this.tryAttachExistingRemoteVideo(participantId);
     } else {
       this.videoRefs.delete(participantId);
     }
+  }
+
+  setLocalVideoRef(videoElement: HTMLVideoElement | null): void {
+    this.localVideoRef = videoElement;
+    // 로컬 비디오가 늦게 바인딩되는 경우를 대비해 즉시 attach 시도
+    this.tryAttachLocalVideo();
   }
 
   getState(): any {
@@ -146,18 +164,37 @@ export class WebRTCManager {
     this.updateState({ logs: [] });
   }
 
-  private generateJWTToken(roomCode: string, participantName: string): string {
-    // 실제 구현에서는 서버에서 JWT 토큰을 생성해야 합니다
-    // 여기서는 임시로 더미 토큰을 반환합니다
-    const payload: JwtPayload = {
+  private async generateJWTToken(
+    roomCode: string,
+    participantName: string,
+    role: "host" | "guest" = "guest"
+  ): Promise<string> {
+    // 개발용 더미 키 (보안상 위험, 운영 전 서버 발급으로 교체 필요)
+    const apiKey = "devkey";
+    const apiSecret = "webrtc-dev-secret";
+    const key = new TextEncoder().encode(apiSecret);
+    const now = Math.floor(Date.now() / 1000);
+
+    const payload: any = {
       room: roomCode,
-      participant: participantName,
-      exp: Math.floor(Date.now() / 1000) + 3600, // 1시간 후 만료
-      iat: Math.floor(Date.now() / 1000),
+      video: {
+        room: roomCode,
+        roomJoin: true,
+        canPublish: true,
+        canSubscribe: true,
+        canPublishData: true,
+      },
     };
 
-    // 실제 JWT 생성 로직은 서버에서 처리해야 합니다
-    return btoa(JSON.stringify(payload)); // 임시 인코딩
+    const jwt = await new SignJWT(payload)
+      .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+      .setIssuer(apiKey)
+      .setSubject(participantName)
+      .setIssuedAt(now)
+      .setExpirationTime(now + 3600)
+      .sign(key);
+
+    return jwt;
   }
 
   private setupRoomEvents(): void {
@@ -182,17 +219,16 @@ export class WebRTCManager {
       RoomEvent.TrackSubscribed,
       (
         track: RemoteTrack,
-        publication: TrackPublication,
+        _publication: TrackPublication,
         participant: Participant
       ) => {
         this.addLog(
           `${participant.identity}의 ${track.kind} 트랙 구독됨`,
           "info"
         );
-        this.attachVideoElement(
-          participant.identity,
-          this.videoRefs.get(participant.identity)
-        );
+        if (track.kind === Track.Kind.Video) {
+          this.attachRemoteVideoElement(participant.identity, track);
+        }
       }
     );
 
@@ -200,7 +236,7 @@ export class WebRTCManager {
       RoomEvent.TrackUnsubscribed,
       (
         track: RemoteTrack,
-        publication: TrackPublication,
+        _publication: TrackPublication,
         participant: Participant
       ) => {
         this.addLog(
@@ -297,8 +333,9 @@ export class WebRTCManager {
 
   private initializeExistingParticipants(): void {
     if (!this.room) return;
-
-    this.room.participants.forEach((participant) => {
+    const participantsMap: Map<string, Participant> =
+      (this.room as any).participants ?? new Map();
+    participantsMap.forEach((participant: Participant) => {
       this.ensureParticipantEntry(participant);
       this.setupParticipantEvents(participant);
     });
@@ -306,13 +343,57 @@ export class WebRTCManager {
 
   private attachExistingVideo(): void {
     if (!this.room) return;
-
-    this.room.participants.forEach((participant) => {
-      const videoElement = this.videoRefs.get(participant.identity);
-      if (videoElement) {
-        this.attachVideoElement(participant.identity, videoElement);
-      }
+    const participantsMap: Map<string, Participant> =
+      (this.room as any).participants ?? new Map();
+    participantsMap.forEach((participant: Participant) => {
+      this.tryAttachExistingRemoteVideo(participant.identity);
     });
+  }
+
+  private tryAttachExistingRemoteVideo(participantId: string): void {
+    if (!this.room) return;
+
+    const participant = (this.room as any).participants?.get?.(participantId);
+    if (!participant) return;
+
+    const videoElement = this.videoRefs.get(participantId);
+    if (!videoElement) return;
+
+    // 이미 발행된 비디오 트랙이 있는지 확인하고 구독 요청
+    const videoTracks = participant.videoTracks;
+    if (videoTracks && videoTracks.size > 0) {
+      const firstVideoTrack = videoTracks.values().next().value;
+      if (firstVideoTrack && !firstVideoTrack.isSubscribed) {
+        // 구독이 안 되어 있으면 구독 요청
+        firstVideoTrack
+          .setSubscribed(true)
+          .then(() => {
+            this.addLog(
+              `${participantId} 기존 비디오 트랙 구독 요청됨`,
+              "info"
+            );
+          })
+          .catch((error: unknown) => {
+            const message =
+              error instanceof Error ? error.message : String(error);
+            this.addLog(`기존 비디오 트랙 구독 실패: ${message}`, "error");
+          });
+      } else if (firstVideoTrack && firstVideoTrack.track) {
+        // 이미 구독되어 있으면 바로 attach
+        try {
+          videoElement.playsInline = true;
+          videoElement.autoplay = true;
+          videoElement.muted = true;
+          firstVideoTrack.track.attach(videoElement);
+          this.updateParticipantVideoStatus(participantId, true);
+          this.addLog(`${participantId} 기존 원격 비디오 연결됨`, "success");
+        } catch (error: unknown) {
+          const message =
+            error instanceof Error ? error.message : String(error);
+          this.addLog(`기존 원격 비디오 attach 실패: ${message}`, "error");
+        }
+      }
+    }
   }
 
   private attachVideoElement(
@@ -321,7 +402,7 @@ export class WebRTCManager {
   ): void {
     if (!videoElement || !this.room) return;
 
-    const participant = this.room.participants.get(participantId);
+    const participant = (this.room as any).participants?.get?.(participantId);
     if (!participant) return;
 
     const videoTrack = participant.getTrack(Track.Source.Camera);
@@ -330,6 +411,28 @@ export class WebRTCManager {
 
       // 참가자 상태 업데이트
       this.updateParticipantVideoStatus(participantId, true);
+    }
+  }
+
+  private attachRemoteVideoElement(
+    participantId: string,
+    track: RemoteTrack
+  ): void {
+    const videoElement = this.videoRefs.get(participantId);
+    if (!videoElement) return;
+
+    try {
+      videoElement.playsInline = true;
+      videoElement.autoplay = true;
+      videoElement.muted = true;
+      track.attach(videoElement);
+
+      // 참가자 상태 업데이트
+      this.updateParticipantVideoStatus(participantId, true);
+      this.addLog(`${participantId} 원격 비디오 연결됨`, "success");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.addLog(`원격 비디오 attach 실패: ${message}`, "error");
     }
   }
 
@@ -352,9 +455,40 @@ export class WebRTCManager {
     try {
       await this.room.localParticipant.setCameraEnabled(true);
       await this.room.localParticipant.setMicrophoneEnabled(true);
+      // 로컬 비디오 attach 시도 및 발행 이벤트 대응
+      this.tryAttachLocalVideo();
+      this.room.on(RoomEvent.LocalTrackPublished, () => {
+        this.tryAttachLocalVideo();
+      });
       this.addLog("로컬 미디어 시작됨", "success");
-    } catch (error) {
-      this.addLog(`로컬 미디어 시작 실패: ${error.message}`, "error");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.addLog(`로컬 미디어 시작 실패: ${message}`, "error");
+    }
+  }
+
+  private tryAttachLocalVideo(): void {
+    if (!this.room || !this.localVideoRef) return;
+    const pub = (this.room as any)?.localParticipant?.getTrackPublication?.(
+      Track.Source.Camera
+    );
+    const track = pub?.track;
+    if (!track) {
+      // 발행이 아직 안 된 경우 짧게 재시도
+      setTimeout(() => this.tryAttachLocalVideo(), 150);
+      return;
+    }
+    try {
+      this.localVideoRef.playsInline = true;
+      this.localVideoRef.autoplay = true;
+      this.localVideoRef.muted = true;
+      track.attach(this.localVideoRef);
+    } catch (attachError: unknown) {
+      const msg =
+        attachError instanceof Error
+          ? attachError.message
+          : String(attachError);
+      this.addLog(`로컬 비디오 attach 실패: ${msg}`);
     }
   }
 

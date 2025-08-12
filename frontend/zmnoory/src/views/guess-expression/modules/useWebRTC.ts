@@ -1,6 +1,6 @@
-import { ref, reactive, onMounted, onUnmounted } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import { WebRTCManager } from "./WebRTCManager";
-import { WebRTCParticipant, WebRTCLog } from "./types";
+import type { WebRTCParticipant, WebRTCLog } from "./types";
 
 export function useWebRTC() {
   // 반응형 상태
@@ -36,10 +36,11 @@ export function useWebRTC() {
   // 연결 함수
   const connect = async (
     roomCode: string,
-    participantName: string
+    participantName: string,
+    role: "host" | "guest" = "guest"
   ): Promise<void> => {
     try {
-      await webrtcManager.connect(roomCode, participantName);
+      await webrtcManager.connect(roomCode, participantName, role);
     } catch (err) {
       error.value = err instanceof Error ? err.message : "연결 실패";
       throw err;
@@ -81,13 +82,17 @@ export function useWebRTC() {
     webrtcManager.setVideoRef(participantId, videoElement);
   };
 
+  const setLocalVideoRef = (videoElement: HTMLVideoElement | null): void => {
+    webrtcManager.setLocalVideoRef(videoElement);
+  };
+
   // 방 코드 설정 함수
-  const setRoomCode = (code: string): void => {
+  const setRoomCode = (_code: string): void => {
     // WebRTC 매니저에 방 코드 설정 로직이 있다면 여기서 호출
   };
 
   // 참가자 이름 설정 함수
-  const setParticipantName = (name: string): void => {
+  const setParticipantName = (_name: string): void => {
     // WebRTC 매니저에 참가자 이름 설정 로직이 있다면 여기서 호출
   };
 
@@ -128,6 +133,7 @@ export function useWebRTC() {
     toggleAudio,
     toggleVideo,
     setVideoRef,
+    setLocalVideoRef,
     setRoomCode,
     setParticipantName,
     clearLogs,
