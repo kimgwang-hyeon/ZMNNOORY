@@ -97,7 +97,7 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
   const accountStore = useAccountStore()
   // 비동기 컴포넌트 로딩
   const WEBRTCVideo3D = defineAsyncComponent(() =>
-    import('@/modules/emojigame/components/WEBRTCVideo3D.vue')
+    import('@/modules/games/emoji/components/EmojiGameComponent.vue')
   )
 
   const route = useRoute()
