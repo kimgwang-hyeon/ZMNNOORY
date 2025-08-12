@@ -1,8 +1,14 @@
 <!-- [FILEPATH] src/common/modals/GameModal.vue -->
 <template>
   <div class="modal">
+    <button class="close-btn" @click="emit('close')" aria-label="닫기">×</button>
+
     <BaseInput class="modal-input" v-model="title" :type="'text'" :placeholder="'상품명'"></BaseInput>
-    <BaseInput class="modal-input" v-model="category" :type="'text'" :placeholder="'카테고리'"></BaseInput>
+    <VerticalPicker
+      class="modal-input"
+      v-model="category"
+      :options="['CAFE', 'FOOD', 'GIFT']"
+    />
     <BaseInput class="modal-input" v-model="price" :type="'text'" :placeholder="'가격'"></BaseInput>
     <div class="file-input-wrapper">
       <span class="file-name">{{ fileName || '썸네일 이미지' }}</span>
@@ -12,7 +18,7 @@
       </label>
     </div>
 
-    <button class="base-button" @click="submitGame">상품 추가</button>
+    <button class="base-button" @click="submitProduct">상품 추가</button>
   </div>
 </template>
 
@@ -21,6 +27,12 @@
   import { ref } from 'vue'
   import type { CreateProductPayload } from '@/services/info'
   import { useProductStore } from '@/store/Products'
+  import VerticalPicker from '../components/shared/VerticalPicker.vue';
+
+  const emit = defineEmits<{
+    (e: 'close'): void
+    (e: 'success'): void
+  }>()
 
   const productStore = useProductStore()
 
@@ -31,8 +43,6 @@
   const price = ref('')
   const thumbnail = ref<File | null>(null)
 
-  const emit = defineEmits(['close', 'refresh'])
-
   const handleFileChange = (e: Event) => {
     const target = e.target as HTMLInputElement
     const file = target.files?.[0]
@@ -42,7 +52,7 @@
     }
   }
 
-  const submitGame = async () => {
+  const submitProduct = async () => {
     if (!thumbnail.value) {
       alert('썸네일 이미지를 업로드해주세요')
       return
@@ -59,10 +69,14 @@
         thumbnail: base64Thumbnail,
       }
 
-      await productStore.createProduct(payload)
-
-      emit('refresh')
-      emit('close')
+      try {
+        await productStore.createProduct(payload)
+        emit('success')   // ✅ 부모에 성공 알림
+        emit('close')     // ✅ 모달 닫기
+      } catch (err) {
+        console.error(err)
+        alert('등록 중 오류가 발생했습니다.')
+      }
     }
 
     reader.readAsDataURL(thumbnail.value)  // File → base64 문자열로 변환
@@ -71,12 +85,11 @@
 
 <style scoped>
   .modal {
-    width: 33.5625rem;
-    height: 29.6875rem;
+    position: relative;
     flex-shrink: 0;
     background: #FFF;
     border: 1px solid black;
-    padding: 24px 48px;
+    padding: 40px
   }
 
   .modal-input {
@@ -175,4 +188,15 @@
     display: none;
   }
 
+  .close-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    border: none;
+    background: none;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #2E2E2E;
+  }
 </style>

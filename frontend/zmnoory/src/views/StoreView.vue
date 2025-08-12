@@ -22,7 +22,7 @@
 					:first_options="['음식', '음료', '문화', '디저트', '기타']"
 					:second_options="['최소 가격', '최대 가격']"
 					:is-range="true"
-					@search="loadProducts"
+					@search="onSearch"
 				></SearchView>
 			</div>
 
@@ -31,8 +31,8 @@
 			</section>
 
 			<button v-if="isAdmin" class="product-create" @click="showModal = true">상품 추가하기</button>
-			<div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
-				<ProductModal @close="showModal = false" @refresh="handleProductAdded" />
+			<div v-if="showModal" class="modal-overlay">
+				<ProductModal @close="showModal = false" @success="handleProductAdded" />
 			</div>
 
 			<!-- 상품 목록이 끝났을 때 표시할 섹션 -->
@@ -55,8 +55,8 @@
 <script setup lang="ts">
 	import AppHeader from '@common/components/shared/AppHeader.vue'
 	import ProductCard from '@/common/components/shared/ProductCard.vue'
-	import { ref, computed, onMounted } from 'vue'
-	import type { MyMember } from '@/services/info'
+	import { ref, onMounted } from 'vue'
+	import { type Product, type MyMember } from '@/services/info'
 	import SearchView from '@/common/components/shared/SearchView.vue'
 	import ProductModal from '@/common/modals/ProductModal.vue'
 	import { useAccountStore } from '@/store/Accounts'
@@ -70,67 +70,50 @@
 	const productStore = useProductStore()
 
 	const user = ref<MyMember | null>(null)
-	const products = computed(() => productStore.product_list)
-
-	const filters = ref({
-		keyword: '',
-		category: null as string | null,
-		minPrice: 0,
-		maxPrice: 10000,
-	})
-
-	async function loadProducts(payload: {
-		keyword: string
-		first: string
-		second: string
-		min: number
-		max: number
-	}) {
-		filters.value.keyword = payload.keyword
-		filters.value.category = payload.first || null
-		filters.value.minPrice = payload.min
-		filters.value.maxPrice = payload.max
-	}
-
-
-	const filteredProducts = computed(() => {
-		if (!products.value) return []
-
-		const keyword = filters.value.keyword.toLowerCase()
-		const category = filters.value.category
-		const min = filters.value.minPrice
-		const max = filters.value.maxPrice
-
-		return products.value.filter(p => {
-			const matchKeyword =
-				!keyword ||
-				p.title.toLowerCase().includes(keyword) ||
-				p.category.toLowerCase().includes(keyword)
-
-			const matchCategory = !category || p.category === category
-			const matchPrice = p.price >= min && p.price <= max
-
-			return matchKeyword && matchCategory && matchPrice
-		})
-	})
+	const filteredProducts = ref<Product[] | null>(null)
 	
-	const handleProductAdded = async () => {
+	const reloadProduct = async () => {
 		await productStore.getProductList()
-		showModal.value = false
+		filteredProducts.value = productStore.product_list ?? []
 	}
 
 	onMounted(async() => {
+		reloadProduct()
+
 		await accountStore.getMyDetail()
-		await productStore.getProductList()
 
 		user.value = accountStore.member_me
 
 		if (accountStore.member_me?.role === 'ADMIN') {
       isAdmin.value = true
     }
-
-		loadProducts
 	})
+
+	const handleProductAdded = async () => {
+		await reloadProduct()
+		showModal.value = false
+	}
+
+	type SearchParams = {
+    keyword: string
+    first: string
+    second: string
+    min: number
+    max: number
+  }
+
+	const onSearch = (params: SearchParams) => {
+    const { keyword, first, min, max } = params
+
+    const base = productStore.product_list ?? []
+    filteredProducts.value = base.filter(product => {
+      const matchKeyword = keyword === '' || product.title.includes(keyword)
+      const matchCategory = first === '' || product.category === first
+      const matchPrice = product.price >= min && product.price <= max
+
+      return matchKeyword && matchCategory && matchPrice
+    })
+  }
 </script>
 
 <style scoped>

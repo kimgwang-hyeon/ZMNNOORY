@@ -24,10 +24,11 @@
 
 <style scoped>
   .base-input {
+    display: block;
     width: 441px;
     height: 65px;
     border: 1px solid #A0A0A0;
-    color: #A0A0A0;
+    color: #2E2E2E;
     font-family: Inter;
     font-size: 20px;
     font-style: normal;

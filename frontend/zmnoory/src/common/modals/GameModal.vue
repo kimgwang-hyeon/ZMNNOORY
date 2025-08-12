@@ -1,67 +1,25 @@
 <!-- [FILEPATH] src/common/modals/GameModal.vue -->
 <template>
   <div class="modal">
-    <BaseInput
-      class="modal-input"
-      v-model="title"
-      :type="'text'"
-      :placeholder="'게임 제목'"
-    ></BaseInput>
+    <button class="close-btn" @click="emit('close')" aria-label="닫기">×</button>
 
+    <BaseInput class="modal-input" v-model="title" :type="'text'" :placeholder="'게임 제목'"></BaseInput>
     <div class="drop-input-box">
-      <!-- 난이도 드롭다운 -->
-      <select
-        class="drop-input"
-        :class="{ placeholder: !difficulty }"
+      <VerticalPicker
+        style="width: 215px;"
         v-model="difficulty"
-        aria-label="난이도 선택"
-      >
-        <option disabled value="">난이도 선택</option>
-        <option :value="Difficulty.EASY">쉬움</option>
-        <option :value="Difficulty.MEDIUM">보통</option>
-        <option :value="Difficulty.HARD">어려움</option>
-        <option :value="Difficulty.VERY_HARD">매우 어려움</option>
-      </select>
-
-      <!-- 데이터 타입 입력 -->
-      <input
-        class="drop-input"
-        v-model="requireDataType"
-        type="text"
-        placeholder="데이터"
+        :options="['EASY', 'MEDIUM', 'HARD', 'VERY_HARD']"
       />
+      <input class="drop-input" v-model="requireDataType" type="text" placeholder="데이터"></input>
     </div>
-
-    <BaseInput
-      class="modal-input"
-      v-model="point"
-      :type="'text'"
-      :placeholder="'획득 포인트'"
-    ></BaseInput>
-    <BaseInput
-      class="modal-input"
-      v-model="desc"
-      :type="'text'"
-      :placeholder="'게임 설명'"
-    ></BaseInput>
-    <BaseInput
-      class="modal-input"
-      v-model="explain"
-      :type="'text'"
-      :placeholder="'플레이 방법'"
-    ></BaseInput>
-
-    <!-- 파일 업로드 -->
+    <BaseInput class="modal-input" v-model="point" :type="'text'" :placeholder="'획득 포인트'"></BaseInput>
+    <BaseInput class="modal-input" v-model="desc" :type="'text'" :placeholder="'게임 설명'" maxlength="50"></BaseInput>
+    <BaseInput class="modal-input" v-model="explain" :type="'text'" :placeholder="'플레이 방법'" maxlength="50"></BaseInput>
     <div class="file-input-wrapper">
       <span class="file-name">{{ fileName || '썸네일 이미지' }}</span>
       <label class="upload-button">
         업로드
-        <input
-          type="file"
-          accept=".png, .jpg"
-          class="file-input-hidden"
-          @change="handleFileChange"
-        />
+        <input type="file" accept=".png, .jpg" class="file-input-hidden" @change="handleFileChange" />
       </label>
     </div>
 
@@ -71,6 +29,7 @@
 
 <script setup lang="ts">
   import BaseInput from '../components/shared/BaseInput.vue'
+  import VerticalPicker from '../components/shared/VerticalPicker.vue'
   import { ref } from 'vue'
   import type { GameRegisterPayload } from '@/services/info'
   import { useGameStore } from '@/store/Games'
@@ -84,18 +43,10 @@
 
   const fileName = ref<string>('')
 
-  const Difficulty = {
-    EASY: 'EASY',
-    MEDIUM: 'MEDIUM',
-    HARD: 'HARD',
-    VERY_HARD: 'VERY_HARD',
-  } as const
-  type DifficultyValue = typeof Difficulty[keyof typeof Difficulty]
-
   const title = ref('')
   const desc = ref('')
   const explain = ref('')
-  const difficulty = ref<DifficultyValue | ''>('')
+  const difficulty = ref('')
   const point = ref('')
   const thumbnail = ref<File | null>(null)
   const requireDataType = ref('')
@@ -122,7 +73,7 @@
       const payload: GameRegisterPayload = {
         title: title.value,
         description: desc.value,
-        explanation: explain.value, // 오탈자 수정
+        explanation: explain.value,
         difficulty: difficulty.value,
         point: Number(point.value) ?? 0,
         thumbnail: base64Thumbnail,
@@ -139,95 +90,39 @@
       }
     }
 
-    reader.readAsDataURL(thumbnail.value)
+    reader.readAsDataURL(thumbnail.value)  // File → base64 문자열로 변환
   }
 </script>
 
 <style scoped>
   .modal {
-    width: 31.25rem;
-    height: 39.4375rem;
+    position: relative;
     flex-shrink: 0;
     background: #FFF;
     border: 1px solid black;
-    display: flex;               /* flex 컨테이너 활성화 */
-    flex-direction: column;      /* 세로로 요소 배치 */
-    justify-content: center;     /* 세로 중앙 정렬 */
-    align-items: center;         /* 가로 중앙 정렬 */
-
-    /* padding을 auto로 쓰지 말고 필요 시 고정값 사용 */
-    padding: 24px;
-    box-sizing: border-box;
+    padding: 40px;
   }
 
   .modal-input {
     margin-bottom: 20px;
-    color: #2E2E2E;
   }
 
-  /* 공통 인풋 스타일 (BaseInput, select, 일반 input 모두 적용) */
-  .modal-input input,
   .drop-input {
-    width: 100%;
+    width: 215px;
     height: 65px;
     border: 1px solid #A0A0A0;
+    color: #2E2E2E;
     font-family: Inter;
     font-size: 20px;
+    font-style: normal;
     font-weight: 400;
     line-height: normal;
-    padding: 0 18px;
+    padding-left: 18px;
     margin-bottom: 20px;
-    color: #2E2E2E;
-    background-color: #FFF;
-    box-sizing: border-box;
-  }
-
-  /* placeholder 색상 통일 */
-  .modal-input input::placeholder,
-  .drop-input::placeholder {
-    color: #A0A0A0;
-  }
-
-  /* select 전용 스타일 */
-  select.drop-input {
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-    padding: 0 40px 0 18px; /* 우측 화살표 공간 */
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9' fill='none'><path d='M1 1.5L7 7.5L13 1.5' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
-    background-repeat: no-repeat;
-    background-position: right 14px center;
-    cursor: pointer;
-  }
-
-  /* IE 구버전 화살표 제거 */
-  select.drop-input::-ms-expand {
-    display: none;
-  }
-
-  /* 옵션 색상 */
-  select.drop-input option {
-    color: #2E2E2E;
-  }
-  select.drop-input option[disabled] {
-    color: #A0A0A0;
-  }
-
-  /* 선택 전(placeholder 상태) */
-  select.drop-input.placeholder {
-    color: #A0A0A0;
-  }
-
-  /* 포커스 스타일 */
-  .modal-input input:focus,
-  .drop-input:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.06);
   }
 
   .drop-input-box {
     display: flex;
-    width: 441px;
     gap: 11px;
   }
 
@@ -238,7 +133,9 @@
     color: #A0A0A0;
     font-family: Inter;
     font-size: 20px;
+    font-style: normal;
     font-weight: 400;
+    line-height: normal;
     padding-left: 18px;
     margin-bottom: 20px;
   }
@@ -252,7 +149,9 @@
     text-align: center;
     font-family: Inter;
     font-size: 20px;
+    font-style: normal;
     font-weight: 700;
+    line-height: normal;
     cursor: pointer;
   }
 
@@ -277,6 +176,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     color: #A0A0A0;
+    font-family: Inter;
+    font-size: 20px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
   }
 
   .upload-button {
@@ -293,5 +197,17 @@
 
   .file-input-hidden {
     display: none;
+  }
+
+  .close-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    border: none;
+    background: none;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #2E2E2E;
   }
 </style>
