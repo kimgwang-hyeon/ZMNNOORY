@@ -179,17 +179,6 @@
     isUpload.value = false;
   }
 
-  function handleVideoUploaded(data: { videoUrl: string; thumbnailUrl: string; title: string }) {
-    console.log('Video uploaded successfully:', data);
-    isUpload.value = false;
-    gameResult.value = null; // Reset game state
-    // Optionally show success message or redirect
-  }
-
-  function handleVideoError(error: string) {
-    console.error('Video upload error:', error);
-    alert('비디오 업로드에 실패했습니다: ' + error);
-  }
 
   function onResultModalExit(){
     gameResult.value = "fail"
