@@ -60,7 +60,10 @@ export class WebRTCManager {
 
       // 기존 참가자/비디오 초기화 (후입장 대비)
       this.initializeExistingParticipants();
-      this.attachExistingVideo();
+      // attachExistingVideo는 약간 지연시켜서 참가자가 등록된 후에 호출
+      setTimeout(() => {
+        this.attachExistingVideo();
+      }, 500);
 
       // 로컬 미디어 시작
       await this.startLocalMedia();
@@ -141,12 +144,107 @@ export class WebRTCManager {
     participantId: string,
     videoElement: HTMLVideoElement | null
   ): void {
+    console.log(
+      `[DEBUG] setVideoRef 호출: ${participantId}, videoElement: ${!!videoElement}`
+    );
+
     if (videoElement) {
+      // 이미 설정된 경우 중복 호출 방지
+      const existingElement = this.videoRefs.get(participantId);
+      if (existingElement === videoElement) {
+        console.log(
+          `[DEBUG] 이미 동일한 videoElement가 설정됨: ${participantId}`
+        );
+        return;
+      }
+
       this.videoRefs.set(participantId, videoElement);
+      console.log(`[DEBUG] videoRefs에 추가됨: ${participantId}`);
+
       // 원격 참가자의 경우 기존 발행된 트랙이 있는지 확인
-      this.tryAttachExistingRemoteVideo(participantId);
+      // LiveKit의 올바른 participants 접근 방법
+      let participant: any = null;
+
+      // 방법 1: room.participants.values() 사용
+      if ((this.room as any)?.participants?.values) {
+        const participants = Array.from(
+          (this.room as any).participants.values()
+        );
+        console.log(
+          `[DEBUG] room.participants.values() 결과:`,
+          participants.map((p: any) => p.identity)
+        );
+
+        participant = participants.find(
+          (p: any) => p.identity === participantId
+        );
+        if (participant) {
+          console.log(
+            `[DEBUG] room.participants.values()로 찾음: ${participantId}`
+          );
+        }
+      }
+
+      // 방법 2: room.participants 직접 접근 (Map 형태)
+      if (!participant && (this.room as any)?.participants) {
+        const participantsMap = (this.room as any).participants;
+        console.log(`[DEBUG] participantsMap 존재: ${!!participantsMap}`);
+        console.log(`[DEBUG] participantsMap 타입: ${typeof participantsMap}`);
+        console.log(
+          `[DEBUG] participantsMap 크기: ${participantsMap?.size || "N/A"}`
+        );
+
+        if (participantsMap) {
+          console.log(
+            `[DEBUG] participants 맵 키들:`,
+            Array.from(participantsMap.keys())
+          );
+          console.log(
+            `[DEBUG] participants 맵 값들:`,
+            Array.from(participantsMap.values()).map((p: any) => p.identity)
+          );
+
+          // 직접 키로 찾기
+          participant = participantsMap.get(participantId);
+
+          // identity로 찾기
+          if (!participant) {
+            for (const [key, p] of participantsMap.entries()) {
+              if ((p as any).identity === participantId) {
+                participant = p;
+                console.log(
+                  `[DEBUG] identity로 찾음: ${key} -> ${participantId}`
+                );
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // 방법 3: room.getParticipant() 사용
+      if (!participant && (this.room as any)?.getParticipant) {
+        participant = (this.room as any).getParticipant(participantId);
+        if (participant) {
+          console.log(`[DEBUG] room.getParticipant()로 찾음: ${participantId}`);
+        }
+      }
+
+      console.log(
+        `[DEBUG] participant 찾음: ${!!participant}, identity: ${participant?.identity}`
+      );
+
+      if (participant) {
+        console.log(
+          `[DEBUG] attachExistingVideoForParticipant 호출 예정: ${participant.identity}`
+        );
+        this.attachExistingVideoForParticipant(participant);
+      } else {
+        console.log(`[DEBUG] participant를 찾을 수 없음: ${participantId}`);
+      }
     } else {
       this.videoRefs.delete(participantId);
+      console.log(`[DEBUG] videoRefs에서 제거됨: ${participantId}`);
     }
   }
 
@@ -214,6 +312,22 @@ export class WebRTCManager {
         this.disconnectParticipantVideo(participant.identity);
       }
     );
+
+    // 룸 레벨 트랙 이벤트(후입장 이벤트 누락 방지) - WebRTCTestView에서 가져온 핵심 로직
+    this.room.on(RoomEvent.TrackPublished, async (pub, participant) => {
+      try {
+        if (
+          pub?.isSubscribed === false &&
+          typeof pub.setSubscribed === "function"
+        ) {
+          await pub.setSubscribed(true);
+          this.addLog(
+            `${participant.identity}의 ${pub.kind} 트랙 구독 요청`,
+            "info"
+          );
+        }
+      } catch (_) {}
+    });
 
     this.room.on(
       RoomEvent.TrackSubscribed,
@@ -342,12 +456,133 @@ export class WebRTCManager {
   }
 
   private attachExistingVideo(): void {
-    if (!this.room) return;
-    const participantsMap: Map<string, Participant> =
-      (this.room as any).participants ?? new Map();
-    participantsMap.forEach((participant: Participant) => {
-      this.tryAttachExistingRemoteVideo(participant.identity);
+    console.log(`[DEBUG] attachExistingVideo 시작`);
+
+    if (!this.room) {
+      console.log(`[DEBUG] room이 없음`);
+      return;
+    }
+
+    // LiveKit의 올바른 participants 접근 방법
+    let participants: any[] = [];
+
+    // 방법 1: room.participants.values() 사용
+    if ((this.room as any)?.participants?.values) {
+      participants = Array.from((this.room as any).participants.values());
+      console.log(
+        `[DEBUG] room.participants.values()로 ${participants.length}개 참가자 찾음`
+      );
+    }
+
+    // 방법 2: room.participants 직접 접근
+    if (participants.length === 0 && (this.room as any)?.participants) {
+      const participantsMap = (this.room as any).participants;
+      participants = Array.from(participantsMap.values());
+      console.log(
+        `[DEBUG] participantsMap으로 ${participants.length}개 참가자 찾음`
+      );
+    }
+
+    console.log(`[DEBUG] 기존 참가자 수: ${participants.length}`);
+    console.log(
+      `[DEBUG] 참가자 목록:`,
+      participants.map((p: any) => p.identity)
+    );
+
+    participants.forEach((participant: any) => {
+      console.log(`[DEBUG] 기존 참가자 처리: ${participant.identity}`);
+      // WebRTCTestView처럼 직접 participant 객체를 전달
+      this.attachExistingVideoForParticipant(participant);
     });
+  }
+
+  private attachExistingVideoForParticipant(participant: Participant): void {
+    console.log(
+      `[DEBUG] attachExistingVideoForParticipant 시작: ${participant.identity}`
+    );
+
+    const videoElement = this.videoRefs.get(participant.identity);
+    if (!videoElement) {
+      console.log(
+        `[DEBUG] videoElement 없음, 재시도 예정: ${participant.identity}`
+      );
+      // videoRefs가 아직 설정되지 않았으면 나중에 다시 시도
+      setTimeout(() => {
+        this.attachExistingVideoForParticipant(participant);
+      }, 100);
+      return;
+    }
+
+    console.log(`[DEBUG] videoElement 찾음: ${participant.identity}`);
+
+    // WebRTCTestView의 강력한 attachExistingVideo 로직 적용
+    let pubs: any[] = [];
+    if ((participant as any)?.videoTracks?.values) {
+      pubs = pubs.concat(Array.from((participant as any).videoTracks.values()));
+      console.log(`[DEBUG] videoTracks에서 ${pubs.length}개 트랙 찾음`);
+    }
+    if (!pubs.length && (participant as any)?.tracks?.values) {
+      pubs = pubs.concat(Array.from((participant as any).tracks.values()));
+      console.log(`[DEBUG] tracks에서 ${pubs.length}개 트랙 찾음`);
+    }
+
+    // 카메라 소스 우선 조회
+    const camPub = (participant as any)?.getTrackPublication?.(
+      Track.Source.Camera
+    );
+    if (camPub) {
+      pubs = [camPub, ...pubs];
+      console.log(`[DEBUG] 카메라 소스 트랙 추가됨`);
+    }
+
+    console.log(`[DEBUG] 총 ${pubs.length}개 트랙 발견`);
+
+    for (const pub of pubs) {
+      const track = pub?.track;
+      console.log(
+        `[DEBUG] 트랙 검사: kind=${track?.kind}, isSubscribed=${pub?.isSubscribed}`
+      );
+
+      // 구독 보장
+      if (!pub?.isSubscribed && typeof pub?.setSubscribed === "function") {
+        try {
+          console.log(`[DEBUG] 구독 요청: ${participant.identity}`);
+          pub.setSubscribed(true);
+        } catch (error: unknown) {
+          const message =
+            error instanceof Error ? error.message : String(error);
+          console.error(`[DEBUG] 구독 실패: ${message}`);
+        }
+      }
+
+      if (!track || track.kind !== Track.Kind.Video) {
+        console.log(`[DEBUG] 비디오 트랙 아님, 건너뜀`);
+        continue;
+      }
+
+      try {
+        console.log(`[DEBUG] 비디오 attach 시도: ${participant.identity}`);
+        videoElement.playsInline = true;
+        videoElement.autoplay = true;
+        videoElement.muted = true;
+        track.attach(videoElement);
+        this.updateParticipantVideoStatus(participant.identity, true);
+        this.addLog(
+          `${participant.identity} 기존 원격 비디오 연결됨`,
+          "success"
+        );
+        console.log(`[DEBUG] 비디오 attach 성공: ${participant.identity}`);
+        break; // 첫 번째 비디오 트랙만 attach
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`[DEBUG] 비디오 attach 실패: ${message}`);
+        this.addLog(`기존 원격 비디오 attach 실패: ${message}`, "error");
+      }
+    }
+
+    if (pubs.length === 0) {
+      console.log(`[DEBUG] 발견된 트랙이 없음: ${participant.identity}`);
+    }
   }
 
   private tryAttachExistingRemoteVideo(participantId: string): void {
@@ -359,39 +594,40 @@ export class WebRTCManager {
     const videoElement = this.videoRefs.get(participantId);
     if (!videoElement) return;
 
-    // 이미 발행된 비디오 트랙이 있는지 확인하고 구독 요청
-    const videoTracks = participant.videoTracks;
-    if (videoTracks && videoTracks.size > 0) {
-      const firstVideoTrack = videoTracks.values().next().value;
-      if (firstVideoTrack && !firstVideoTrack.isSubscribed) {
-        // 구독이 안 되어 있으면 구독 요청
-        firstVideoTrack
-          .setSubscribed(true)
-          .then(() => {
-            this.addLog(
-              `${participantId} 기존 비디오 트랙 구독 요청됨`,
-              "info"
-            );
-          })
-          .catch((error: unknown) => {
-            const message =
-              error instanceof Error ? error.message : String(error);
-            this.addLog(`기존 비디오 트랙 구독 실패: ${message}`, "error");
-          });
-      } else if (firstVideoTrack && firstVideoTrack.track) {
-        // 이미 구독되어 있으면 바로 attach
+    // WebRTCTestView의 강력한 attachExistingVideo 로직 적용
+    let pubs: any[] = [];
+    if (participant?.videoTracks?.values) {
+      pubs = pubs.concat(Array.from(participant.videoTracks.values()));
+    }
+    if (!pubs.length && participant?.tracks?.values) {
+      pubs = pubs.concat(Array.from(participant.tracks.values()));
+    }
+
+    // 카메라 소스 우선 조회
+    const camPub = participant?.getTrackPublication?.(Track.Source.Camera);
+    if (camPub) pubs = [camPub, ...pubs];
+
+    for (const pub of pubs) {
+      const track = pub?.track;
+      // 구독 보장
+      if (!pub?.isSubscribed && typeof pub?.setSubscribed === "function") {
         try {
-          videoElement.playsInline = true;
-          videoElement.autoplay = true;
-          videoElement.muted = true;
-          firstVideoTrack.track.attach(videoElement);
-          this.updateParticipantVideoStatus(participantId, true);
-          this.addLog(`${participantId} 기존 원격 비디오 연결됨`, "success");
-        } catch (error: unknown) {
-          const message =
-            error instanceof Error ? error.message : String(error);
-          this.addLog(`기존 원격 비디오 attach 실패: ${message}`, "error");
-        }
+          pub.setSubscribed(true);
+        } catch (_) {}
+      }
+      if (!track || track.kind !== Track.Kind.Video) continue;
+
+      try {
+        videoElement.playsInline = true;
+        videoElement.autoplay = true;
+        videoElement.muted = true;
+        track.attach(videoElement);
+        this.updateParticipantVideoStatus(participantId, true);
+        this.addLog(`${participantId} 기존 원격 비디오 연결됨`, "success");
+        break; // 첫 번째 비디오 트랙만 attach
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.addLog(`기존 원격 비디오 attach 실패: ${message}`, "error");
       }
     }
   }
