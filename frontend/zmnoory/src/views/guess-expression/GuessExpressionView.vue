@@ -2,28 +2,48 @@
   <div class="background">
     <div v-if="stage === 'preGame'">
       <div class="center-card">
-        <div class="card card-center-content">
-          <h2>방 참가</h2>
+        <div class="card card-center-content pregame-card">
+          <div class="card-header">
+            <h2>방 참가</h2>
+            <p class="subtitle">방 코드를 입력하고 닉네임을 정해 입장하세요</p>
+          </div>
           <form @submit.prevent="handleSubmit" class="room-form">
-            <div class="form-group">
+            <div class="input-row">
               <label for="roomCode">방 코드</label>
-              <input
-                id="roomCode"
-                type="text"
-                v-model="roomCode"
-                placeholder="방 코드를 입력하세요"
-              />
+              <div class="input-group">
+                <span class="input-icon">#</span>
+                <input
+                  id="roomCode"
+                  type="text"
+                  v-model="roomCode"
+                  maxlength="10"
+                  placeholder="예) ABC123"
+                  autocomplete="off"
+                />
+              </div>
             </div>
-            <div class="form-group">
+            <div class="input-row">
               <label for="nickname">닉네임</label>
-              <input
-                id="nickname"
-                type="text"
-                v-model="nickname"
-                placeholder="닉네임을 입력하세요"
-              />
+              <div class="input-group">
+                <input
+                  id="nickname"
+                  type="text"
+                  v-model="nickname"
+                  placeholder="표시할 이름"
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  class="random-button"
+                  @click="generateRandomNickname"
+                >
+                  랜덤
+                </button>
+              </div>
             </div>
-            <button type="submit" class="enter-button">입장하기</button>
+            <button type="button" class="enter-button" @click="goToGame">
+              입장하기
+            </button>
           </form>
         </div>
       </div>
@@ -115,10 +135,7 @@
         </div>
 
         <!-- 정답 보기 카드 -->
-        <div
-          class="answer-choices-container"
-          v-if="gameStage === 'answer_submit'"
-        >
+        <div class="answer-choices-container">
           <div class="answer-choices-card">
             <div class="choices-grid">
               <button
@@ -140,16 +157,39 @@
 
 <script setup>
 import { ref } from "vue";
+import { ADJECTIVES, NOUNS } from "@/constants/nicknameData";
 
 // preGame -> Game
 // preGame: 게임 전. 아이디와 방 코드를 입력
 // Game: 게임 중 화면.
-// const stage = ref("preGame");
-const stage = ref("Game");
+const stage = ref("preGame");
+// const stage = ref("Game");
 
 // 방 코드 관련 상태
 const currentRoomCode = ref("ABC123");
 const showRoomCode = ref(false);
+const roomCode = ref("");
+const nickname = ref("");
+
+const generateRandomNickname = () => {
+  const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
+  const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
+  nickname.value = `${adj} ${noun}`;
+};
+
+const handleSubmit = () => {
+  if (!roomCode.value || !nickname.value) return;
+  currentRoomCode.value = roomCode.value;
+  try {
+    localStorage.setItem("ge.nickname", nickname.value);
+  } catch (_) {}
+  stage.value = "Game";
+};
+
+// 디자인 확인용: 즉시 게임 화면으로 전환하는 헬퍼
+const goToGame = () => {
+  stage.value = "Game";
+};
 
 // 방 코드 표시/숨기기 토글 함수
 const toggleRoomCodeVisibility = () => {
@@ -377,6 +417,21 @@ const playerList = ref([
   box-shadow: 0 0 16px 0 rgba(0, 0, 0, 0.4);
   color: #f4f4f5;
 }
+.pregame-card {
+  width: 520px;
+  height: auto;
+  padding: 24px;
+}
+.card-header {
+  width: 100%;
+  text-align: center;
+  margin-bottom: 8px;
+}
+.subtitle {
+  margin: 4px 0 12px 0;
+  color: #a1a1aa;
+  font-size: 0.9rem;
+}
 .card-center-content {
   display: flex;
   flex-direction: column;
@@ -387,31 +442,62 @@ const playerList = ref([
 .room-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   width: 100%;
   align-items: center;
 }
-.form-group {
+.form-inner {
+  width: 100%;
+  max-width: 420px;
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.input-row {
+  width: 100%;
+  display: flex;
+  gap: 10px;
   align-items: center;
   justify-content: center;
-  width: 100%;
 }
-.form-group label {
+.input-row label {
+  width: 70px;
   color: #d4d4d8;
+  text-align: right;
 }
-.form-group input {
+.input-group {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.input-icon {
+  display: none;
+}
+.input-group input {
+  flex: 1;
   background-color: #18181b;
   color: #f4f4f5;
   border: 1px solid #3f3f46;
-  border-radius: 4px;
-  padding: 8px 12px;
-  margin-left: 8px;
+  border-radius: 6px;
+  padding: 10px 12px;
   outline: none;
   transition: border 0.2s;
 }
-.form-group input:focus {
+.input-group input:focus {
   border: 1.5px solid #6366f1;
+}
+.random-button {
+  background: #30303a;
+  color: #e4e4e7;
+  border: 1px solid #3f3f46;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.random-button:hover {
+  background: #3a3a45;
 }
 .enter-button {
   width: 100%;
@@ -426,6 +512,10 @@ const playerList = ref([
 }
 .enter-button:hover {
   background-color: #3b3b41;
+}
+.enter-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .game-container {
   background-color: #23232a;
