@@ -20,7 +20,7 @@
     </div>
 
     <button v-if="isAdmin" class="game-create" @click="showModal = true">게임 추가하기</button>
-    <div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
+    <div v-if="showModal" class="modal-overlay">
       <GameModal @close="showModal = false" @success="handleGameCreated"/>
     </div>
 
