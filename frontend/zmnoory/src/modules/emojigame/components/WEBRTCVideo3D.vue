@@ -21,7 +21,7 @@
       <h1>🎉 게임 종료 🎉</h1>
       <p>도착을 축하합니다!</p>
       <div  v-show ="ref_isSuccess">
-        <BaseButton @click="restart">다시 시작</BaseButton>
+        <!-- <BaseButton @click="restart">다시 시작</BaseButton> -->
         <BaseButton @click="exit">나가기</BaseButton>
       </div>
     </div>

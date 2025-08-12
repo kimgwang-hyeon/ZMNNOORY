@@ -63,7 +63,6 @@
           @emit_crop-images="handleCropImage"
           @emit_video="handleVideoURL"
           v-if="showGame"/>
-
     </div>
     <div v-if="ref_showResultModal" class="overlay">
       <div class="result-modal">
