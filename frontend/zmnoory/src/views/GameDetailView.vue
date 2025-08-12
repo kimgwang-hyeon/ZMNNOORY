@@ -27,18 +27,23 @@
         <button v-if="gameResult === 'success'" @click = "upload" class="start-button game-title">업로드</button>
       </div>
 
-      <div class= "overlay" v-if ="isUpload">
-         <VideoModal
-           v-if="accountStore.member_me?.email && s3Url"
-          :email="accountStore.member_me?.email"
-          :gameTitle="game.title"
-          :videoUrl="s3Url"
-          :image-crops="imageCrops!"
-
-          @emit_uploadfinish="handleUploadFinish"
-          @refresh="handleUploadFinish"
-          @close="handleUploadFinish"
-         ></VideoModal>
+      <div class="overlay" v-if="isUpload">
+        <div class="upload-modal">
+          <button class="close-btn" @click="handleUploadFinish">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <h2>비디오 업로드</h2>
+          <VideoUpload
+            v-if="accountStore.member_me?.email"
+            :email="accountStore.member_me.email"
+            :gameTitle="game.title"
+            :isTest="false"
+            @uploaded="handleVideoUploaded"
+            @error="handleVideoError"
+          />
+        </div>
       </div>
 
     </div>
@@ -87,6 +92,7 @@
   import VideoModal from '@/common/modals/VideoModal.vue';
   import type { ImagePayload } from '@/services/info';
 import BaseButton from '@/common/components/shared/BaseButton.vue';
+import VideoUpload from '@/common/components/shared/VideoUpload.vue';
 
   const gamestore = useGameStore()
   const accountStore = useAccountStore()
@@ -156,6 +162,17 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
     isUpload.value = false;
   }
 
+  function handleVideoUploaded(data: { videoUrl: string; thumbnailUrl: string; title: string }) {
+    console.log('Video uploaded successfully:', data);
+    isUpload.value = false;
+    gameResult.value = null; // Reset game state
+    // Optionally show success message or redirect
+  }
+
+  function handleVideoError(error: string) {
+    console.error('Video upload error:', error);
+    alert('비디오 업로드에 실패했습니다: ' + error);
+  }
 
   function onResultModalExit(){
     gameResult.value = "fail"
@@ -416,7 +433,48 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
 }
 
 .cancel-btn {
-
   flex: 1;
+}
+
+.upload-modal {
+  background: white;
+  border-radius: 16px;
+  padding: 32px;
+  width: 90%;
+  max-width: 700px;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.upload-modal h2 {
+  margin: 0 0 24px 0;
+  text-align: center;
+  color: #2E2E2E;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #f8f9fa;
+  color: #6c757d;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.close-btn:hover {
+  background: #e9ecef;
+  color: #495057;
 }
 </style>
