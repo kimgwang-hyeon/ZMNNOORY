@@ -77,14 +77,25 @@
           <!-- 이모지 미션 카드 -->
           <div class="emoji-mission-card">
             <div class="emoji-mission-content">
-              <div class="mission-text">따라해야할 이모지:</div>
-              <div class="mission-emoji">{{ currentEmoji }}</div>
+              <div class="mission-text">{{ stageText }}</div>
+              <div class="mission-emoji" v-if="gameStage !== 'waiting'">
+                {{ currentEmoji }}
+              </div>
+              <div class="correct-answer" v-if="gameStage === 'answer_reveal'">
+                정답: {{ emotionMap[currentEmoji]?.label }}
+              </div>
+              <div class="waiting-message" v-if="gameStage === 'waiting'">
+                다음 문제를 준비 중...
+              </div>
               <div class="timer-container">
-                <div class="timer-display">{{ remainingTime }}초</div>
+                <div class="timer-display" :class="getTimerClass()">
+                  {{ remainingTime }}초
+                </div>
                 <div class="timer-progress">
                   <div
                     class="timer-bar"
-                    :style="{ width: (remainingTime / 10) * 100 + '%' }"
+                    :style="{ width: (remainingTime / maxTime) * 100 + '%' }"
+                    :class="getProgressBarClass()"
                   ></div>
                 </div>
               </div>
@@ -104,7 +115,10 @@
         </div>
 
         <!-- 정답 보기 카드 -->
-        <div class="answer-choices-container">
+        <div
+          class="answer-choices-container"
+          v-if="gameStage === 'answer_submit'"
+        >
           <div class="answer-choices-card">
             <div class="choices-grid">
               <button
@@ -142,22 +156,56 @@ const toggleRoomCodeVisibility = () => {
   showRoomCode.value = !showRoomCode.value;
 };
 
-// 이모지 미션 관련 상태
+// 게임 스테이지 관련 상태
+const gameStage = ref("show_emoji"); // show_emoji, answer_submit, answer_reveal, waiting
 const currentEmoji = ref("😐");
 const remainingTime = ref(10);
+const maxTime = ref(10);
+const stageText = ref("따라해야할 이모지:");
 
-// 타이머 시작 함수
-const startTimer = () => {
-  const timer = setInterval(() => {
-    remainingTime.value--;
-    if (remainingTime.value <= 0) {
-      clearInterval(timer);
-      // 타이머 종료 시 새로운 이모지로 변경하고 다시 시작
+// 스테이지별 텍스트와 시간 설정
+const stageConfig = {
+  show_emoji: { text: "따라해야할 이모지:", time: 10 },
+  answer_submit: { text: "정답을 선택하세요:", time: 5 },
+  answer_reveal: { text: "정답 공개:", time: 5 },
+  waiting: { text: "다음 문제 준비:", time: 5 },
+};
+
+// 타이머 및 스테이지 관리 함수
+let gameTimer = null;
+
+const startGameCycle = () => {
+  const stages = ["show_emoji", "answer_submit", "answer_reveal", "waiting"];
+  let currentStageIndex = 0;
+
+  const nextStage = () => {
+    if (gameTimer) clearInterval(gameTimer);
+
+    const stage = stages[currentStageIndex];
+    gameStage.value = stage;
+
+    const config = stageConfig[stage];
+    stageText.value = config.text;
+    remainingTime.value = config.time;
+    maxTime.value = config.time;
+
+    // 새로운 문제 시작 시 이모지 변경 및 선택 초기화
+    if (stage === "show_emoji") {
       nextEmoji();
-      remainingTime.value = 10;
-      startTimer();
+      selectedAnswer.value = null;
+      generateAnswerChoices();
     }
-  }, 1000);
+
+    gameTimer = setInterval(() => {
+      remainingTime.value--;
+      if (remainingTime.value <= 0) {
+        currentStageIndex = (currentStageIndex + 1) % stages.length;
+        nextStage();
+      }
+    }, 1000);
+  };
+
+  nextStage();
 };
 
 // 다음 이모지로 변경
@@ -209,35 +257,64 @@ const generateAnswerChoices = () => {
   }));
 };
 
-// 정답 선택 시 자동 제출
+// 정답 선택 함수 (정답 제출 단계에서만 동작)
 const selectAnswer = (emotion) => {
+  if (gameStage.value !== "answer_submit") return;
+
   selectedAnswer.value = emotion;
 
-  // 자동으로 정답 제출
   const correctEmotion = emotionMap[currentEmoji.value].emotion;
   const isCorrect = emotion === correctEmotion;
 
   console.log(`제출된 답: ${emotion}`);
   console.log(`정답: ${correctEmotion}`);
   console.log(`결과: ${isCorrect ? "정답" : "오답"}`);
-
-  // 잠시 후 선택 초기화
-  setTimeout(() => {
-    selectedAnswer.value = null;
-  }, 1000);
 };
 
-// 컴포넌트 마운트 시 타이머 시작
-import { onMounted, watch } from "vue";
+// 타이머 색상 클래스 반환
+const getTimerClass = () => {
+  switch (gameStage.value) {
+    case "show_emoji":
+      return "timer-blue";
+    case "answer_submit":
+      return "timer-orange";
+    case "answer_reveal":
+      return "timer-green";
+    case "waiting":
+      return "timer-purple";
+    default:
+      return "";
+  }
+};
+
+// 진행바 색상 클래스 반환
+const getProgressBarClass = () => {
+  switch (gameStage.value) {
+    case "show_emoji":
+      return "progress-blue";
+    case "answer_submit":
+      return "progress-orange";
+    case "answer_reveal":
+      return "progress-green";
+    case "waiting":
+      return "progress-purple";
+    default:
+      return "";
+  }
+};
+
+// 컴포넌트 마운트 시 게임 사이클 시작
+import { onMounted, onUnmounted } from "vue";
 onMounted(() => {
-  startTimer();
+  startGameCycle();
   generateAnswerChoices();
 });
 
-// 현재 이모지가 변경될 때마다 새로운 보기 생성
-watch(currentEmoji, () => {
-  generateAnswerChoices();
-  selectedAnswer.value = null; // 선택 초기화
+// 컴포넌트 언마운트 시 타이머 정리
+onUnmounted(() => {
+  if (gameTimer) {
+    clearInterval(gameTimer);
+  }
 });
 
 const playerList = ref([
@@ -741,5 +818,49 @@ const playerList = ref([
 .choice-emoji {
   font-size: 1.875rem;
   line-height: 1;
+}
+
+/* 스테이지별 타이머 색상 */
+.timer-blue {
+  color: #3b82f6;
+}
+.timer-orange {
+  color: #f59e0b;
+}
+.timer-green {
+  color: #10b981;
+}
+.timer-purple {
+  color: #8b5cf6;
+}
+
+/* 스테이지별 진행바 색상 */
+.progress-blue .timer-bar {
+  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+}
+.progress-orange .timer-bar {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+.progress-green .timer-bar {
+  background: linear-gradient(90deg, #10b981, #34d399);
+}
+.progress-purple .timer-bar {
+  background: linear-gradient(90deg, #8b5cf6, #a78bfa);
+}
+
+/* 정답 공개 및 대기 메시지 스타일 */
+.correct-answer {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #10b981;
+  text-align: center;
+  margin: 8px 0;
+}
+
+.waiting-message {
+  font-size: 1.1rem;
+  color: #8b5cf6;
+  text-align: center;
+  margin: 8px 0;
 }
 </style>
