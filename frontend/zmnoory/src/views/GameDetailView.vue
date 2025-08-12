@@ -57,13 +57,7 @@
                   <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 </svg>
           </BaseButton>
-          <!-- <EmojiGameComponent
-          @emit_game-result="handleGameResult"  
-          @emit_s3url="handleS3Result"
-          @emit_crop-images="handleCropImage"
-          @emit_video="handleVideoURL"
-          v-if="showGame"/> -->
-          <AsyncComp
+          <GameComponent
           @emit_game-result="handleGameResult"  
           @emit_s3url="handleS3Result"
           @emit_crop-images="handleCropImage"
@@ -76,7 +70,7 @@
         <h1>게임 플레이 영상을 커뮤니티에 업로드 할까요?</h1>
         <div class="button-group">
           <BaseButton class="upload-btn" @click-event="upload">업로드 하기</BaseButton>
-          <BaseButton class="download-btn" ><a :href="ref_videoURL" download>다운로드 하기</a></BaseButton>
+          <BaseButton class="download-btn" @click-event="onDownloadVideo">다운로드 하기</BaseButton>
           <BaseButton class="cancel-btn"  @click-event="onResultModalExit">안하기</BaseButton>
         </div>
       </div>
@@ -95,9 +89,10 @@
   import { useAccountStore } from '@/store/Accounts';
   import { onMounted } from 'vue';
   import VideoModal from '@/common/modals/VideoModal.vue';
-  import type { ImagePayload } from '@/services/info';
+  import type { ImagePayload, MyMember } from '@/services/info';
   import BaseButton from '@/common/components/shared/BaseButton.vue';
   import { loadGameById } from '@/modules/games/registry';
+import { useParticipationStore } from '@/store/Participations';
 
   const gamestore = useGameStore()
   const accountStore = useAccountStore()
@@ -107,7 +102,7 @@
     return Number(props.id)
   })
 
-  const AsyncComp = computed(() => {
+  const GameComponent = computed(() => {
     const loader = loadGameById(gameId.value)
     console.log("loader : ",loader)
     return loader ? defineAsyncComponent({loader}) : null
@@ -123,13 +118,14 @@
 
   const ref_videoURL = ref<string>("");
   const ref_showResultModal = ref<boolean>(false);
+  let member : MyMember |null;
 
  onMounted(async () => {
     console.log("game id ",gameId)
     await gamestore.getGameDetail(gameId.value)
     console.log("game ",game.value)
 
-    await accountStore.getMyDetail()
+    member = await accountStore.getMyDetail()
   })
 
 
@@ -168,10 +164,20 @@
     showGame.value = true;
   }
 
-  function upload(){
+
+  const participationStore = useParticipationStore();
+
+  async function upload(){
     console.log("upload!!");
     isUpload.value = true;
     ref_showResultModal.value = false;
+    
+    await participationStore.createPublicUrl({
+      email: member?.email!,
+      gameTitle: game.value?.title!
+    })
+
+    console.log("public url! ", participationStore.public_presigned_url);
   }
 
 
@@ -183,6 +189,15 @@
   function onResultModalExit(){
     gameResult.value = "fail"
     ref_showResultModal.value = false;
+  }
+
+  function onDownloadVideo(){
+      const a = document.createElement('a')
+      a.href = ref_videoURL.value
+      a.download = 'gameplay.webm' // 원하는 파일명
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
   }
 
   function onGameExit(){

@@ -495,8 +495,8 @@ async function uploadS3() : Promise<boolean>{
         contentType:"video/webm"
       })
     const s3_url = participationStore.presigned_url?.uploadUrl
-    const blob = new Blob(mediaManager.canvasRecordedChunks, {type:'video/webm'});
-    // const blob2 = new Blob(mediaManager.normalRecordedChunks, {type:'video/webm'});
+    // const blob = new Blob(mediaManager.canvasRecordedChunks, {type:'video/webm'});
+    const blob = new Blob(mediaManager.normalRecordedChunks, {type:'video/webm'});
 
 
     // await S3UploadStore.uploadVideoToS3(blob, s3_url!);
