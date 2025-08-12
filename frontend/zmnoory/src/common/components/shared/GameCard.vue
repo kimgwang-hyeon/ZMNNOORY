@@ -2,7 +2,9 @@
 <template>
   <RouterLink :to="{name: 'GameDetail', params: { id: game.id }}" style="text-decoration: none;">
     <div class="game-info">
+      <div class="thumb">
       <img :src="game.thumbnail" alt="thumbnail">
+      </div>
       <span class="game-title">{{ game.title }} {{ game.difficulty ? ` (${game.difficulty})` : '' }}</span>
       <span class="game-datatype">{{ game.requireDataType }} 데이터</span>
       <div class="participate" :class="{ done: participationStatus === 'COMPLETED', undone: participationStatus === 'NOT_PARTICIPATED' }">
@@ -34,7 +36,33 @@
     position: relative;
     border-radius: 15px;
     overflow: hidden;
+    /* 부드러운 애니메이션 */
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
+
+  .game-info:hover {
+  transform: translateY(-4px) scale(1.03);
+  box-shadow: 0 8px 15px rgba(0, 0, 0, 0.25);
+}
+
+/* 썸네일 박스: 고정 비율(원하면 16/9나 1/1로 변경 가능) */
+.thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;          /* ← 모든 카드가 동일한 높이 확보 */
+  background: #eee;              /* 투명 PNG 대비 배경 */
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* 이미지 채우기 방식 선택 1: 꽉 채우고 잘라내기(비주얼 좋음) */
+.thumb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;             /* contain 으로 바꾸면 레터박스 */
+  object-position: center;
+}
 
   .game-info img {
     width: 100%;
