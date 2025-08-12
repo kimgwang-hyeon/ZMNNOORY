@@ -202,6 +202,16 @@
         </template>
       </div>
 
+      <!-- 추천인 -->
+      <div class="form-group">
+        <input
+          type="text"
+          id="recommenderNickname"
+          placeholder="추천인 (선택)"
+          v-model.trim="form.recommenderNickname"
+        />
+      </div>
+
       <button
         type="submit"
         class="submit-button"
@@ -241,6 +251,7 @@ const form = reactive({
   birthYear: '',
   birthMonth: '',
   birthDay: '',
+  recommenderNickname: '',
 });
 
 const errors = reactive({
