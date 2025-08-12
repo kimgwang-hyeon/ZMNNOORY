@@ -21,7 +21,7 @@
             <img src="@/assets/currency_symbol.png" alt="point">
           </div>
         </div>
-        <button v-if="gameResult === null" class="start-button game-title" @click="showGame = true">게임 시작</button>
+        <button v-if="gameResult === null" class="start-button game-title" @click="gameStart">게임 시작</button>
         <div v-if="gameResult === 'none'" class="status-button game-title">게임 중</div>
         <div v-if="gameResult === 'update'" class="status-button game-title">저장 중</div>
         <button v-if="gameResult === 'success'" @click = "upload" class="start-button game-title">업로드</button>
@@ -57,7 +57,13 @@
                   <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 </svg>
           </BaseButton>
-          <WEBRTCVideo3D 
+          <!-- <EmojiGameComponent
+          @emit_game-result="handleGameResult"  
+          @emit_s3url="handleS3Result"
+          @emit_crop-images="handleCropImage"
+          @emit_video="handleVideoURL"
+          v-if="showGame"/> -->
+          <AsyncComp
           @emit_game-result="handleGameResult"  
           @emit_s3url="handleS3Result"
           @emit_crop-images="handleCropImage"
@@ -85,23 +91,30 @@
   import AppHeader from '@/common/components/shared/AppHeader.vue';
   import SiteFooter from '@/common/components/shared/SiteFooter.vue';
   import { ref, defineAsyncComponent, computed } from 'vue'
-  import { useRoute } from 'vue-router'
   import { useGameStore } from '@/store/Games';
   import { useAccountStore } from '@/store/Accounts';
   import { onMounted } from 'vue';
   import VideoModal from '@/common/modals/VideoModal.vue';
   import type { ImagePayload } from '@/services/info';
-import BaseButton from '@/common/components/shared/BaseButton.vue';
+  import BaseButton from '@/common/components/shared/BaseButton.vue';
+import { loadGameById } from '@/modules/games/registry';
 
   const gamestore = useGameStore()
   const accountStore = useAccountStore()
-  // 비동기 컴포넌트 로딩
-  const WEBRTCVideo3D = defineAsyncComponent(() =>
-    import('@/modules/games/emoji/components/EmojiGameComponent.vue')
-  )
 
-  const route = useRoute()
-  const gameId = Number(route.params.id)
+  const props  = defineProps<{id:number}>();
+
+const gameId = computed(() => {
+  console.log("id : ",props.id);
+  return Number(props.id)
+}
+)
+const AsyncComp = computed(() => {
+  const loader = loadGameById(gameId.value)
+  console.log("loader : ",loader)
+  return loader ? defineAsyncComponent({loader}) : null
+})
+
   const showGame = ref<boolean>(false)
   const s3Url = ref<string | null>(null)
   const imageCrops = ref<ImagePayload[]|null>(null)
@@ -114,7 +127,7 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
 
  onMounted(async () => {
     console.log("game id ",gameId)
-    await gamestore.getGameDetail(gameId)
+    await gamestore.getGameDetail(gameId.value)
     console.log("game ",game.value)
 
     await accountStore.getMyDetail()
@@ -151,6 +164,11 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
 
 
   const isUpload = ref<boolean|null>(false);
+
+  function gameStart(){
+    showGame.value = true;
+  }
+
   function upload(){
     console.log("upload!!");
     isUpload.value = true;
@@ -165,6 +183,7 @@ import BaseButton from '@/common/components/shared/BaseButton.vue';
 
   function onResultModalExit(){
     gameResult.value = "fail"
+    ref_showResultModal.value = false;
   }
 
   function onGameExit(){
