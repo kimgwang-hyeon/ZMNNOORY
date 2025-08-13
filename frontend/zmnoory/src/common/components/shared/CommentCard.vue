@@ -1,6 +1,6 @@
 <template>
   <div class="comment-container">
-    <img class="comment-user-thumbnail" src="@/assets/base_user.png" alt="user">
+    <img class="comment-user-thumbnail" :src="comment.memberProfileImageUrl" alt="user">
     <div class="comment-info">
       <div>
         <span class="comment-nickname">{{ comment.memberNickname }}</span>
@@ -62,7 +62,8 @@
   }
 
   .comment-user-thumbnail {
-    width: 40px;
-    height: 40px;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
   }
 </style>
