@@ -39,14 +39,14 @@
 
           <LoginHeader v-if="!com_loggedIn" />
           <LogoutHeader v-else />
-          <!-- <div v-else class="logged-in-menu">
+          <div v-else class="logged-in-menu">
             <router-link :to="{name: 'main'}" style="text-decoration: none;">
               <button class="login-button" type="button" @click="handleLogout">로그아웃</button>
             </router-link>
             <router-link to="/mypage" aria-label="마이페이지">
               <img :src="userProfileImage" alt="마이페이지" class="profile-picture" />
             </router-link>
-          </div> -->
+          </div>
 
           <div v-if="showSearch" class="search-dropdown">
             <input
