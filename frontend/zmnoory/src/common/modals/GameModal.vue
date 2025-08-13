@@ -46,7 +46,7 @@
   const title = ref('')
   const desc = ref('')
   const explain = ref('')
-  const difficulty = ref('')
+  const difficulty = ref('EASY')
   const point = ref('')
   const thumbnail = ref<File | null>(null)
   const requireDataType = ref('')

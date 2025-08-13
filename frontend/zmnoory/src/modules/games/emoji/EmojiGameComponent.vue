@@ -29,8 +29,8 @@
           <!-- 종료 UI 오버레이 -->
     <div v-if="ref_timeOver" class="game-over-overlay">
       <h1> 실패 ㅠㅠ </h1>
-      <p>시간초과 되셨습니다!</p>
-        <div  v-show ="ref_isSuccess">
+      <p>시간초과 되셨습니다! </p>
+        <div v-show ="ref_isSuccess">
           <BaseButton @click="restart">다시 시작</BaseButton>
           <BaseButton @click="exit">나가기</BaseButton>
        </div>
@@ -41,15 +41,6 @@
         <img :src="ref_capturedImage" alt="Captured face" />
       </div>
   </div>
-
-    <!-- <div v-if="ref_recordedVideoURL" class="captured-preview video">
-    <h3>녹화된 영상1:</h3>
-    <video :src="ref_recordedVideoURL" controls autoplay loop></video>
-   <div v-if="ref_normalRecordedVideoURL" class="captured-preview video">
-    <h3>녹화된 영상2:</h3>
-    <video :src="ref_normalRecordedVideoURL" controls autoplay loop></video>
-   </div>
-   </div> -->
 
 </template>
 
@@ -109,11 +100,15 @@ const ref_isSuccess = ref(false);
 //fail
 const emit_Result = defineEmits<{
   (e:'emit_gameResult' , value : string) : void
-  (e:'emit_s3url', value:string) : void
   (e:'emit_cropImages', value:ImagePayload[]):void
   (e:'emit_video', value:string):void
+  (e: 'emit_videoBlob', value:Blob) : void
 }>()
 
+
+const props = defineProps<{
+  isTest : boolean
+}>()
 
 // 🎮 Three.js 기본 구성
 let canvas: HTMLCanvasElement
@@ -204,6 +199,8 @@ onMounted(async () => {
     await importFaceModel();
     await loginCheck();
     await awake();
+
+    console.log("isTest ",props.isTest);
 
     window.addEventListener('resize', resizeRendererToDisplaySize);
     //window.addEventListener('resize', resizeCanvasToDisplaySize);
@@ -495,9 +492,10 @@ async function uploadS3() : Promise<boolean>{
         contentType:"video/webm"
       })
     const s3_url = participationStore.presigned_url?.uploadUrl
-    const blob = new Blob(mediaManager.canvasRecordedChunks, {type:'video/webm'});
-    // const blob2 = new Blob(mediaManager.normalRecordedChunks, {type:'video/webm'});
 
+    //원본 영상 업로드
+    const blob = new Blob(mediaManager.normalRecordedChunks, {type:'video/webm'});
+    const blob2 = new Blob(mediaManager.canvasRecordedChunks, {type:'video/webm'});
 
     // await S3UploadStore.uploadVideoToS3(blob, s3_url!);
     // let flag = S3UploadStore.uploadVideoResult;
@@ -507,9 +505,9 @@ async function uploadS3() : Promise<boolean>{
 
       console.log("record  : ",ref_recordedVideoURL.value);
     if(flag == true){
-      emit_Result("emit_s3url", s3_url!);
       emit_Result("emit_cropImages", ref_capturedImages.value);
       emit_Result("emit_video", ref_recordedVideoURL.value!);
+      emit_Result("emit_videoBlob", blob2);
       ref_isSuccess.value = true;
     }    
     else{

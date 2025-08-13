@@ -170,6 +170,7 @@ export interface ParticipateReward {
   thumbnailUrl: string
   title: string
   description: string
+  isPublic : true
 }
 
 export interface UrlPayload {
@@ -179,10 +180,24 @@ export interface UrlPayload {
   contentType: string
 }
 
+export interface PublicUrlPayload{
+  email : string,
+  gameTitle : string
+}
+
 export interface UrlResponse {
   participationId: number
   uploadUrl: string
   objectKey: string
+  message: string
+}
+
+export interface PublicUrlResponse {
+  participationId: number
+  videoUploadUrl: string
+  videoObjectKey: string
+  thumbnailUploadUrl: string
+  thumbnailObjectKey: string
   message: string
 }
 
