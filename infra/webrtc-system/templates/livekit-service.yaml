@@ -23,6 +23,13 @@ spec:
       {{- if eq .Values.livekit.service.type "NodePort" }}
       nodePort: {{ .Values.livekit.service.nodePortRtmp }}
       {{- end }}
+    - port: 3478
+      targetPort: turn-udp
+      protocol: UDP
+      name: turn-udp
+      {{- if eq .Values.livekit.service.type "NodePort" }}
+      nodePort: {{ .Values.livekit.service.nodePortTurnUdp }}
+      {{- end }}
   selector:
     {{- include "webrtc-system.selectorLabels" . | nindent 4 }}
     app.kubernetes.io/component: livekit

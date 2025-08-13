@@ -269,6 +269,8 @@ const enterRoom = async () => {
     }
     // 2) LiveKit 연결
     await connect(roomCode.value, nickname.value, role.value);
+    // 연결 직후 약간의 대기(네고시에이션 안정화)
+    await new Promise((r)=>setTimeout(r, 300));
     currentRoomCode.value = roomCode.value;
     
     // 연결 성공 시 게임 시작 이벤트 전송

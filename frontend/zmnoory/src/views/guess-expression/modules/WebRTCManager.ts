@@ -68,14 +68,8 @@ export class WebRTCManager {
 
       // LiveKit 서버에 연결
       await this.room.connect(serverUrl, token, {
-        autoSubscribe: true,
-        rtcConfig: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' },
-          ]
-        }
+        autoSubscribe: true
+        // 중요: LiveKit이 제공하는 ICE 서버(턴 포함)를 사용하도록 rtcConfig를 지정하지 않습니다.
       });
 
       // 로컬 미디어 시작
