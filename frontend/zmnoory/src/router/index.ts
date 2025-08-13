@@ -4,6 +4,7 @@ import LoginView from "../views/LoginView.vue";
 import TermsAgreementView from "../views/TermsAgreementView.vue";
 import SignupView from "../views/SignupView.vue";
 import MainView from "../views/MainView.vue";
+import OnboardingView from "../views/OnboardingView.vue";
 import VideoRoomView from "../views/catchface/VideoRoomView.vue";
 
 export const router = createRouter({
@@ -11,6 +12,11 @@ export const router = createRouter({
   routes: [
     {
       path: "/",
+      name: "onboarding", 
+      component: OnboardingView,
+    },
+    {
+      path: "/main",
       name: "main",
       component: MainView,
     },
