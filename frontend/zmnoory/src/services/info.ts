@@ -106,6 +106,7 @@ export interface MyMember{
   birthday: string;
   gender: string;
   recommenderEmail: string;
+  optionalConsent : boolean;
   point: number;
   role: string;
 }

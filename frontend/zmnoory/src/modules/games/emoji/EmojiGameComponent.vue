@@ -215,6 +215,8 @@ onMounted(async () => {
       detect()
     }
   }
+
+  console.log("test ver? : ",props.isTest);
   }
 )
 
@@ -242,7 +244,7 @@ async function importFaceModel(){
 
 
 async function loginCheck(){
-    await accounStore.getMyDetail();
+  // await accounStore.getMyDetail();
   if(accounStore.member_me == null){
     console.warn("계정 로그인 실패")
     temp_myInfo = null;

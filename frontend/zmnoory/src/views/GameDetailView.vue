@@ -49,7 +49,6 @@
 
     </div>
 
-  
     <div class="divider"></div>
 
     <div v-if="showGame" class="overlay">
@@ -59,7 +58,7 @@
                 </svg>
           </BaseButton>
           <GameComponent
-           :is-test="true"
+           :is-test="ref_isTest"
           @emit_game-result="handleGameResult"  
           @emit_crop-images="handleCropImage"
           @emit_video="handleVideoURL"
@@ -68,7 +67,7 @@
     </div>
     <div v-if="ref_showResultModal" class="overlay">
       <div class="result-modal">
-        <video :src="ref_videoURL!" controls autoplay></video>
+        <video :src="ref_videoURL!" autoplay loop></video>
         <h1>게임 플레이 영상을 커뮤니티에 업로드 할까요?</h1>
         <div class="button-group">
           <BaseButton class="upload-btn" @click-event="upload">업로드 하기</BaseButton>
@@ -94,7 +93,7 @@
   import type { ImagePayload, MyMember } from '@/services/info';
   import BaseButton from '@/common/components/shared/BaseButton.vue';
   import { loadGameById } from '@/modules/games/registry';
-import { useParticipationStore } from '@/store/Participations';
+  import { useParticipationStore } from '@/store/Participations';
 
 
   const gamestore = useGameStore()
@@ -122,14 +121,21 @@ import { useParticipationStore } from '@/store/Participations';
   const ref_videoURL = ref<string>("");
   const ref_showResultModal = ref<boolean>(false);
   const ref_videoBlob = ref<Blob>();
+  const ref_isTest = ref<boolean>(true);
   let member : MyMember |null;
 
  onMounted(async () => {
     console.log("game id ",gameId)
     await gamestore.getGameDetail(gameId.value)
     console.log("game ",game.value)
+    
+    if(accountStore.member_me==null)
+      member = await accountStore.getMyDetail()
+    else
+      member = accountStore.member_me;
 
-    member = await accountStore.getMyDetail()
+      ref_isTest.value = member?.optionalConsent!;
+      console.log("istTEST ",ref_isTest.value);
   })
 
 
