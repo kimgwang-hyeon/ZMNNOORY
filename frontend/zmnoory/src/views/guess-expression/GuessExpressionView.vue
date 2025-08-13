@@ -232,9 +232,9 @@ const currentRoomCode = ref("ABC123");
 const showRoomCode = ref(false);
 const roomCode = ref("");
 const nickname = ref("");
-const role = ref("guest"); // host | guest
-const localVideo = ref(null);
-const hostVideo = ref(null);
+const role = ref<'host' | 'guest'>('guest');
+const localVideo = ref<HTMLVideoElement | null>(null);
+const hostVideo = ref<HTMLVideoElement | null>(null);
 
 // 내 닉네임(표시용) 유지
 const myNickname = computed(() => nickname.value);
@@ -271,7 +271,7 @@ const {
   sendEmojiChange,
 } = useWebRTC();
 
-const setRemoteVideoRef = (identity, el) => setVideoRef(identity, el);
+const setRemoteVideoRef = (identity: string, el: HTMLVideoElement | null) => setVideoRef(identity, el);
 
 // 게임서버 상태에서 호스트 닉네임을 가져와 메인 화면에 사용 (아래에서 currentRoom 정의 후 재계산)
 
@@ -365,14 +365,16 @@ const toggleRoomCodeVisibility = () => {
 };
 
 // 게임 스테이지 관련 상태
-const gameStage = ref("show_emoji"); // show_emoji, answer_submit, answer_reveal, waiting
-const currentEmoji = ref("😐");
+type StageKey = 'show_emoji' | 'answer_submit' | 'answer_reveal' | 'waiting';
+const gameStage = ref<StageKey>('show_emoji');
+type Emoji = '😐' | '😢' | '😊' | '😡' | '🤢' | '😲' | '😨';
+const currentEmoji = ref<Emoji>('😐');
 const remainingTime = ref(10);
 const maxTime = ref(10);
 const stageText = ref("따라해야할 이모지:");
 
 // 스테이지별 텍스트와 시간 설정
-const stageConfig = {
+const stageConfig: Record<StageKey, { text: string; time: number }> = {
   show_emoji: { text: "따라해야할 이모지:", time: 10 },
   answer_submit: { text: "정답을 선택하세요:", time: 5 },
   answer_reveal: { text: "정답 공개:", time: 5 },
@@ -380,7 +382,7 @@ const stageConfig = {
 };
 
 // 타이머 및 스테이지 관리 함수
-let gameTimer = null;
+let gameTimer: ReturnType<typeof setInterval> | null = null;
 
 const startGameCycle = () => {
   const stages = ["show_emoji", "answer_submit", "answer_reveal", "waiting"];
@@ -423,7 +425,7 @@ const startGameCycle = () => {
 
 // 다음 이모지로 변경
 const nextEmoji = () => {
-  const emojis = ["😐", "😢", "😊", "😡", "🤢", "😲", "😨"];
+  const emojis: Emoji[] = ["😐", "😢", "😊", "😡", "🤢", "😲", "😨"];
   // neutral, sad, happy, angry, disgusted, surprised, fearful
   const currentIndex = emojis.indexOf(currentEmoji.value);
   const nextIndex = (currentIndex + 1) % emojis.length;
@@ -432,10 +434,10 @@ const nextEmoji = () => {
 
 // 정답 보기 관련 상태
 const selectedAnswer = ref(null);
-const answerChoices = ref([]);
+const answerChoices = ref<Array<{ emoji: Emoji; emotion: string; label: string }>>([]);
 
 // 감정 매핑 객체
-const emotionMap = {
+const emotionMap: Record<Emoji, { emotion: string; label: string }> = {
   "😐": { emotion: "neutral", label: "중립" },
   "😢": { emotion: "sad", label: "슬픔" },
   "😊": { emotion: "happy", label: "행복" },
@@ -447,8 +449,8 @@ const emotionMap = {
 
 // 4가지 랜덤 보기 생성 (정답 포함)
 const generateAnswerChoices = () => {
-  const allEmojis = ["😐", "😢", "😊", "😡", "🤢", "😲", "😨"];
-  const correctEmoji = currentEmoji.value;
+  const allEmojis: Emoji[] = ["😐", "😢", "😊", "😡", "🤢", "😲", "😨"];
+  const correctEmoji: Emoji = currentEmoji.value;
 
   // 정답을 제외한 나머지 이모지들
   const wrongEmojis = allEmojis.filter((emoji) => emoji !== correctEmoji);
@@ -460,18 +462,18 @@ const generateAnswerChoices = () => {
   // 정답과 오답을 합쳐서 섞기
   const choices = [correctEmoji, ...selectedWrong].sort(
     () => Math.random() - 0.5
-  );
+  ) as Emoji[];
 
   // 선택지 배열 생성
-  answerChoices.value = choices.map((emoji) => ({
-    emoji: emoji,
+  answerChoices.value = choices.map((emoji: Emoji) => ({
+    emoji,
     emotion: emotionMap[emoji].emotion,
     label: emotionMap[emoji].label,
   }));
 };
 
 // 정답 선택 함수 (정답 제출 단계에서만 동작)
-const selectAnswer = async (emotion) => {
+const selectAnswer = async (emotion: string) => {
   if (gameStage.value !== "answer_submit") return;
 
   selectedAnswer.value = emotion;
@@ -583,7 +585,7 @@ watch(() => currentRoom.value?.host, (newHost) => {
 });
 
 // 게스트 화면에서 호스트 비디오를 3초 뒤 일시정지하여 혼동 방지
-let hostPauseTimer = null;
+let hostPauseTimer: ReturnType<typeof setTimeout> | null = null;
 const scheduleHostPause = () => {
   if (role.value === 'host') return;
   if (hostPauseTimer) {
