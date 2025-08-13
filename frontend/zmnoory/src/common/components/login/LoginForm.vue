@@ -2,7 +2,15 @@
 <template>
   <form class="login-form" @submit.prevent="handleLogin">
     <input v-model="email" type="text" class="form-input" placeholder="아이디(이메일)" />
-    <input v-model="password" type="password" class="form-input" placeholder="비밀번호" />
+    <div class="password-wrapper">
+      <input v-model="password" :type="isPasswordVisible ? 'text' : 'password'" class="form-input password-input" placeholder="비밀번호" />
+      <img
+        :src="isPasswordVisible ? visibleIcon : invisibleIcon"
+        alt="비밀번호 토글"
+        class="password-toggle"
+        @click="togglePasswordVisibility">
+    </div>
+    <span class="password-info">영문, 숫자, 특수문자를 포함한 8자 이상입니다</span>
     <button type="submit" class="login-button">로그인</button>
     <button type="button" @click="goToSignup" class="signup-link">회원가입</button>
   </form>
@@ -14,12 +22,21 @@ import { useRouter } from 'vue-router';
 // 1. Pinia 스토어 가져오기
 import { useAccountStore } from '@/store/Accounts';
 
+import visibleIcon from '@/assets/password_visible.png'
+import invisibleIcon from '@/assets/password_invisible.png'
+
 const router = useRouter();
 const accountStore = useAccountStore(); // 스토어 인스턴스 생성
 
 // 2. 아이디, 비밀번호를 위한 ref 생성
 const email = ref('');
 const password = ref('');
+const isPasswordVisible = ref(false);
+
+// 비밀번호 보기 함수
+function togglePasswordVisibility() {
+  isPasswordVisible.value = !isPasswordVisible.value;
+}
 
 // 3. 로그인 처리 함수
 async function handleLogin() {
@@ -58,6 +75,25 @@ function goToSignup() {
   color: #A0A0A0;
 }
 
+.password-wrapper {
+  position: relative;
+}
+
+.password-input {
+  width: 100%;
+  padding-right: 50px; /* 아이콘 공간 확보 */
+}
+
+.password-toggle {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  width: 24px;
+  height: 24px;
+}
+
 .login-button {
   height: 73px;
   background-color: #F5E7DA;
@@ -83,5 +119,15 @@ function goToSignup() {
   padding: 0;
   cursor: pointer;
   text-decoration: underline; /* 링크처럼 보이게 */
+}
+
+.password-info {
+  margin: -15px 0 0 5px;
+  color: #A0A0A0;
+  font-family: Inter;
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
 }
 </style>
