@@ -272,19 +272,15 @@ const uploadVideo = async () => {
     )
     thumbnailUploadProgress.value = 100
 
-    // Step 4: Complete the upload
+    // Step 4: Complete the upload (send only objectKeys)
     currentStep.value = 'complete'
     completeProgress.value = 50
-    
-    // Generate public URLs (assuming the key maps to public URL)
-    const videoPublicUrl = `https://your-bucket.s3.amazonaws.com/${presignedResponse.videoObjectKey}`
-    const thumbnailPublicUrl = `https://your-bucket.s3.amazonaws.com/${presignedResponse.thumbnailObjectKey}`
     
     await participationVideoService.completeUpload({
       email: props.email,
       gameTitle: props.gameTitle,
-      videoUrl: videoPublicUrl,
-      thumbnailUrl: thumbnailPublicUrl,
+      videoObjectKey: presignedResponse.videoObjectKey,
+      thumbnailObjectKey: presignedResponse.thumbnailObjectKey,
       title: videoTitle.value,
       description: videoDescription.value,
       isPublic: isPublic.value
@@ -295,8 +291,8 @@ const uploadVideo = async () => {
     
     successMessage.value = '비디오가 성공적으로 업로드되었습니다!'
     emit('uploaded', {
-      videoUrl: videoPublicUrl,
-      thumbnailUrl: thumbnailPublicUrl,
+      videoUrl: presignedResponse.videoObjectKey,
+      thumbnailUrl: presignedResponse.thumbnailObjectKey,
       title: videoTitle.value
     })
     
