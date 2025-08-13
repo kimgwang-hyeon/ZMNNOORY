@@ -11,10 +11,9 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-connect-timeout: "300"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
-    # WebSocket support for LiveKit
-    nginx.ingress.kubernetes.io/proxy-set-headers: |
-      Upgrade $http_upgrade
-      Connection "upgrade"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+    # WebSocket: upgrade handled automatically by ingress-nginx
 spec:
   ingressClassName: {{ .Values.ingress.className }}
   {{- if .Values.ingress.tls }}
@@ -34,7 +33,7 @@ spec:
         paths:
         # LiveKit API 경로
         - path: /webrtc/livekit(/|$)(.*)
-          pathType: Prefix
+          pathType: ImplementationSpecific
           backend:
             service:
               name: {{ include "webrtc-system.fullname" $ }}-livekit
