@@ -104,7 +104,16 @@ function goToSignup() {
   border-radius: 4px;
   cursor: pointer;
   margin-top: 40px;
+      transition: all 0.2s ease; /* 부드러운 변화 */
+  
 }
+
+.login-button:hover {
+  background-color: #E9DACB; /* 살짝 진하게 */
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
 
 /* 4. button을 a 태그처럼 보이도록 스타일을 추가/수정합니다 */
 .signup-link {

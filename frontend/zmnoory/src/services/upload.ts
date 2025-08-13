@@ -30,8 +30,8 @@ export interface ParticipationPresignedResponse {
 export interface ParticipationCompletePayload {
   email: string
   gameTitle: string
-  videoUrl: string
-  thumbnailUrl: string
+  videoObjectKey: string
+  thumbnailObjectKey: string
   title: string
   description: string
   isPublic: boolean

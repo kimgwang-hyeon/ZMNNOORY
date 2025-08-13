@@ -31,12 +31,14 @@
           <video :src="ref_videoURL!" controls autoplay class="preview-video"></video>
           <div class="form-pane">
           <VideoModal
-            v-if="accountStore.member_me?.email && videoS3Url"
+            v-if="accountStore.member_me?.email && videoS3Url && videoObjectKey"
             :email="accountStore.member_me?.email"
             :gameTitle="game.title"
             :videoUrl="videoS3Url!"
-            :image-crops="imageCrops!"
             :thumbnail-url="thumbnailS3Url!"
+            :video-object-key="videoObjectKey!"
+            :thumbnail-object-key="thumbnailObjectKey!"
+            :image-crops="imageCrops!"
             :video-blob="ref_videoBlob!"
 
             @emit_uploadfinish="handleUploadFinish"
@@ -113,6 +115,8 @@
   const showGame = ref<boolean>(false)
   const videoS3Url = ref<string | null>(null)
   const thumbnailS3Url = ref<string| null>(null)
+  const videoObjectKey = ref<string | null>(null)
+  const thumbnailObjectKey = ref<string | null>(null)
   const imageCrops = ref<ImagePayload[]|null>(null)
   const game  = computed(() => {
     return gamestore.game_detail
@@ -187,8 +191,13 @@
     console.log("public url! ", participationStore.public_presigned_url);
     const publicurl = participationStore.public_presigned_url;
 
+    // S3 업로드용 Presigned URL
     videoS3Url.value = publicurl?.videoUploadUrl!
     thumbnailS3Url.value = publicurl?.thumbnailUploadUrl!
+    
+    // DB 저장용 Object Key
+    videoObjectKey.value = publicurl?.videoObjectKey!
+    thumbnailObjectKey.value = publicurl?.thumbnailObjectKey!
   }
 
 
