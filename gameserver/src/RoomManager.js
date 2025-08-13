@@ -42,19 +42,14 @@ export class RoomManager {
     this.rooms.set(roomCode, room);
     this.roomWebSockets.set(roomCode, new Map());
 
-    // LiveKit 방 생성 (중앙집중식 제어)
+    // LiveKit 토큰 생성 (클라이언트에서 방 생성)
     if (this.livekitManager) {
       try {
-        await this.livekitManager.createRoom(roomCode, maxPlayers);
-        console.log(`LiveKit 방 생성 완료: ${roomCode}`);
-        
-        // 호스트용 토큰 생성
         const token = await this.livekitManager.generateToken(roomCode, hostNickname, 'host');
         hostPlayer.livekitToken = token;
         console.log(`호스트 LiveKit 토큰 생성됨: ${roomCode} - ${hostNickname}`);
       } catch (error) {
-        console.error(`LiveKit 방 생성 실패: ${roomCode}`, error.message);
-        // LiveKit 방 생성 실패해도 게임 방은 생성
+        console.error(`호스트 LiveKit 토큰 생성 실패: ${roomCode}`, error.message);
       }
     }
 
@@ -136,14 +131,10 @@ export class RoomManager {
       });
     }
 
-    // LiveKit 방 삭제 (중앙집중식 제어)
+    // LiveKit 토큰 정리
     if (this.livekitManager) {
-      try {
-        await this.livekitManager.deleteRoom(roomCode);
-        console.log(`LiveKit 방 삭제 완료: ${roomCode}`);
-      } catch (error) {
-        console.error(`LiveKit 방 삭제 실패: ${roomCode}`, error.message);
-      }
+      this.livekitManager.cleanupTokens(roomCode);
+      console.log(`LiveKit 토큰 정리 완료: ${roomCode}`);
     }
 
     this.rooms.delete(roomCode);
@@ -167,15 +158,8 @@ export class RoomManager {
     // WebSocket 연결 제거
     this.removeWebSocketFromRoom(roomCode, playerId);
 
-    // LiveKit 참가자 퇴장 처리 (중앙집중식 제어)
-    if (this.livekitManager) {
-      try {
-        await this.livekitManager.removeParticipant(roomCode, removedPlayer.nickname);
-        console.log(`LiveKit 참가자 퇴장 완료: ${roomCode} - ${removedPlayer.nickname}`);
-      } catch (error) {
-        console.error(`LiveKit 참가자 퇴장 실패: ${roomCode} - ${removedPlayer.nickname}`, error.message);
-      }
-    }
+    // LiveKit 토큰 정리 (클라이언트에서 자동 처리)
+    console.log(`LiveKit 참가자 퇴장 처리: ${roomCode} - ${removedPlayer.nickname}`);
 
     // 호스트가 나간 경우 새로운 호스트 지정
     if (removedPlayer.role === 'host' && room.players.length > 0) {
