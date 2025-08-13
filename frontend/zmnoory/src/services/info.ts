@@ -80,6 +80,7 @@ export interface Member {
   updated_at: string
   point: number
   recommender_id?: number
+  profileImageUrl?: string
 }
 
 export interface ImagePayload {

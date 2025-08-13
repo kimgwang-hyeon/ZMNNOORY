@@ -26,7 +26,6 @@
         <div v-if="gameResult === 'update'" class="status-button game-title">저장 중</div>
         <button v-if="gameResult === 'success'" @click = "upload" class="start-button game-title">업로드</button>
       </div>
-
       <div class= "overlay" v-if ="isUpload">
           <div class="overlay-content">
           <video :src="ref_videoURL!" controls autoplay class="preview-video"></video>
@@ -98,6 +97,7 @@
   import type { ImagePayload } from '@/services/info';
   import BaseButton from '@/common/components/shared/BaseButton.vue';
   import { loadGameById } from '@/modules/games/registry';
+
 
   const gamestore = useGameStore()
   const accountStore = useAccountStore()
