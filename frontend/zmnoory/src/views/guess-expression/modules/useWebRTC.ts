@@ -74,6 +74,45 @@ export function useWebRTC() {
     }
   };
 
+  // 데이터 패킷 전송 함수
+  const sendDataPacket = async (data: any): Promise<void> => {
+    try {
+      await webrtcManager.sendDataPacket(data);
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : "데이터 전송 실패";
+    }
+  };
+
+  // 게임 이벤트 전송 함수들
+  const sendGameStart = async (): Promise<void> => {
+    await sendDataPacket({ type: 'game_start', timestamp: Date.now() });
+  };
+
+  const sendAnswerSubmit = async (answer: string, emotion: string): Promise<void> => {
+    await sendDataPacket({ 
+      type: 'answer_submit', 
+      answer, 
+      emotion, 
+      timestamp: Date.now() 
+    });
+  };
+
+  const sendGameEnd = async (results: any): Promise<void> => {
+    await sendDataPacket({ 
+      type: 'game_end', 
+      results, 
+      timestamp: Date.now() 
+    });
+  };
+
+  const sendEmojiChange = async (emoji: string): Promise<void> => {
+    await sendDataPacket({ 
+      type: 'emoji_change', 
+      emoji, 
+      timestamp: Date.now() 
+    });
+  };
+
   // 비디오 참조 설정 함수
   const setVideoRef = (
     participantId: string,
@@ -138,5 +177,12 @@ export function useWebRTC() {
     setParticipantName,
     clearLogs,
     getCurrentState,
+
+    // 데이터 패킷 관련
+    sendDataPacket,
+    sendGameStart,
+    sendAnswerSubmit,
+    sendGameEnd,
+    sendEmojiChange,
   };
 }

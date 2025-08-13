@@ -50,8 +50,8 @@
                 </button>
               </div>
             </div>
-            <button type="button" class="enter-button" @click="enterRoom">
-              입장하기
+            <button type="button" class="enter-button" @click="enterRoom" :disabled="isConnecting">
+              {{ isConnecting ? '연결 중...' : '입장하기' }}
             </button>
           </form>
         </div>
@@ -181,6 +181,7 @@
                 class="choice-button"
                 :class="{ selected: selectedAnswer === choice.emotion }"
                 @click="selectAnswer(choice.emotion)"
+                :disabled="gameStage !== 'answer_submit'"
               >
                 <div class="choice-emoji">{{ choice.emoji }}</div>
               </button>
@@ -193,7 +194,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import { useWebRTC } from "./modules/useWebRTC";
 import { ADJECTIVES, NOUNS } from "@/constants/nicknameData";
 
@@ -201,7 +202,6 @@ import { ADJECTIVES, NOUNS } from "@/constants/nicknameData";
 // preGame: 게임 전. 아이디와 방 코드를 입력
 // Game: 게임 중 화면.
 const stage = ref("preGame");
-// const stage = ref("Game");
 
 // 방 코드 관련 상태
 const currentRoomCode = ref("ABC123");
@@ -221,6 +221,10 @@ const {
   disconnect,
   setVideoRef,
   setLocalVideoRef,
+  sendGameStart,
+  sendAnswerSubmit,
+  sendGameEnd,
+  sendEmojiChange,
 } = useWebRTC();
 
 const setRemoteVideoRef = (identity, el) => setVideoRef(identity, el);
@@ -252,8 +256,15 @@ const enterRoom = async () => {
     setLocalVideoRef(localVideo.value);
     await connect(roomCode.value, nickname.value, role.value);
     currentRoomCode.value = roomCode.value;
+    
+    // 연결 성공 시 게임 시작 이벤트 전송
+    if (role.value === 'host') {
+      await sendGameStart();
+    }
   } catch (e) {
     console.error(e);
+    // 연결 실패 시 다시 preGame으로 돌아가기
+    stage.value = "preGame";
   }
 };
 
@@ -300,6 +311,11 @@ const startGameCycle = () => {
       nextEmoji();
       selectedAnswer.value = null;
       generateAnswerChoices();
+      
+      // 호스트인 경우 이모지 변경 이벤트 전송
+      if (role.value === 'host') {
+        sendEmojiChange(currentEmoji.value);
+      }
     }
 
     gameTimer = setInterval(() => {
@@ -364,7 +380,7 @@ const generateAnswerChoices = () => {
 };
 
 // 정답 선택 함수 (정답 제출 단계에서만 동작)
-const selectAnswer = (emotion) => {
+const selectAnswer = async (emotion) => {
   if (gameStage.value !== "answer_submit") return;
 
   selectedAnswer.value = emotion;
@@ -375,6 +391,13 @@ const selectAnswer = (emotion) => {
   console.log(`제출된 답: ${emotion}`);
   console.log(`정답: ${correctEmotion}`);
   console.log(`결과: ${isCorrect ? "정답" : "오답"}`);
+
+  // 답변 제출 이벤트 전송
+  try {
+    await sendAnswerSubmit(emotion, correctEmotion);
+  } catch (error) {
+    console.error("답변 전송 실패:", error);
+  }
 };
 
 // 타이머 색상 클래스 반환
@@ -421,6 +444,10 @@ onUnmounted(() => {
   if (gameTimer) {
     clearInterval(gameTimer);
   }
+  // 연결 해제
+  if (isConnected.value) {
+    disconnect();
+  }
 });
 
 // 실제 플레이어 리스트 (호스트 + 참여자들)
@@ -446,6 +473,20 @@ const playerList = computed(() => {
   });
   
   return players;
+});
+
+// 연결 상태 모니터링
+watch(isConnected, (connected) => {
+  if (!connected && stage.value === 'Game') {
+    console.log('연결이 끊어졌습니다.');
+  }
+});
+
+// 에러 상태 모니터링
+watch(error, (newError) => {
+  if (newError) {
+    console.error('WebRTC 에러:', newError);
+  }
 });
 </script>
 
