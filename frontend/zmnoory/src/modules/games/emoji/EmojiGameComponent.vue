@@ -164,6 +164,7 @@ function showCropImage(info_image: EmojiImageInfo){
 
 //화면 크기 바뀔 때 마다 게임 화면 크기 조정함
 function resizeRendererToDisplaySize (){
+  console.log("resize");
   const container = ref_threeCanvas.value?.parentElement
   if (!container || !ref_threeCanvas.value || !sceneManager.renderer) return;
 
