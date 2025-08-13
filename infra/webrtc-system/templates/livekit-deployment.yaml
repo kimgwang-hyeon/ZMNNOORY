@@ -20,6 +20,8 @@ spec:
         {{- include "webrtc-system.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: livekit
     spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
