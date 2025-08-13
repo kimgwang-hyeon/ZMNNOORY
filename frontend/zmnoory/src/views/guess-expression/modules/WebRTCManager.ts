@@ -1,6 +1,8 @@
 import { Room, RoomEvent, Participant, Track, TrackPublication, RemoteTrack, DataPacket_Kind } from 'livekit-client';
 import * as jose from 'jose';
 
+const GAME_SERVER_URL = (import.meta as any).env?.VITE_GAME_SERVER_URL || 'http://localhost:8080';
+
 export class WebRTCManager {
   private room: Room | null = null;
   private videoRefs: Map<string, HTMLVideoElement> = new Map();
@@ -30,11 +32,30 @@ export class WebRTCManager {
       this.roomCode = roomCode;
       this.participantName = participantName;
 
-      // JWT 토큰 생성
-      const token = await this.generateJWTToken(roomCode, participantName);
+      // 서버에서 LiveKit 토큰과 URL 조회 시도
+      let token: string | null = null;
+      let serverUrl: string = 'wss://zmnnoory.r-e.kr/webrtc/livekit';
 
-      // EC2 LiveKit 서버 URL
-      const serverUrl = 'ws://zmnnoory.r-e.kr/webrtc/livekit';
+      try {
+        const resp = await fetch(`${GAME_SERVER_URL}/rooms/${encodeURIComponent(roomCode)}/token/${encodeURIComponent(participantName)}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          token = data.token;
+          if (data.livekitUrl) {
+            serverUrl = data.livekitUrl;
+          }
+          this.addLog('서버 발급 LiveKit 토큰 사용', 'info');
+        } else {
+          this.addLog('서버 토큰 조회 실패, 로컬 토큰 생성으로 대체', 'warning');
+        }
+      } catch (_err) {
+        this.addLog('서버 토큰 조회 오류, 로컬 토큰 생성으로 대체', 'warning');
+      }
+
+      // 서버 토큰이 없으면 (임시) 클라이언트에서 토큰 생성
+      if (!token) {
+        token = await this.generateJWTToken(roomCode, participantName);
+      }
 
       // Room 생성 및 연결
       this.room = new Room({

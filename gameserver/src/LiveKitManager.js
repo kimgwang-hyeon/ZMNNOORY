@@ -2,7 +2,7 @@ import { SignJWT } from 'jose';
 
 export class LiveKitManager {
   constructor() {
-    this.livekitUrl = process.env.LIVEKIT_URL || 'wss://zmnnoory.r-e.kr';
+    this.livekitUrl = process.env.LIVEKIT_URL || 'wss://zmnnoory.r-e.kr/webrtc/livekit';
     this.apiKey = process.env.LIVEKIT_API_KEY || 'devkey';
     this.apiSecret = process.env.LIVEKIT_API_SECRET || 'webrtc-dev-secret';
     

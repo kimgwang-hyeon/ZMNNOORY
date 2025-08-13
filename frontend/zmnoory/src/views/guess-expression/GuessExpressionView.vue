@@ -196,6 +196,7 @@
 <script setup>
 import { ref, computed, watch } from "vue";
 import { useWebRTC } from "./modules/useWebRTC";
+import { useGameServer } from "./modules/useGameServer";
 import { ADJECTIVES, NOUNS } from "@/constants/nicknameData";
 
 // preGame -> Game
@@ -246,6 +247,11 @@ const handleSubmit = () => {
 
 // 디자인 확인용: 즉시 게임 화면으로 전환하는 헬퍼
 import { nextTick } from "vue";
+const { connect: connectGameServer, createRoom: createGameRoom, joinRoom: joinGameRoom } = useGameServer({
+  serverUrl: import.meta.env.VITE_GAME_SERVER_URL || 'http://localhost:8080',
+  livekitUrl: 'wss://zmnnoory.r-e.kr/webrtc/livekit'
+});
+
 const enterRoom = async () => {
   if (!roomCode.value || !nickname.value) return;
   try {
@@ -254,6 +260,14 @@ const enterRoom = async () => {
     await nextTick();
     // 로컬 비디오 ref 연결 후 WebRTC 연결
     setLocalVideoRef(localVideo.value);
+    // 1) 게임 서버 연결 및 방 생성/입장으로 LiveKit 토큰 준비
+    await connectGameServer();
+    if (role.value === 'host') {
+      await createGameRoom(roomCode.value, nickname.value, 6);
+    } else {
+      await joinGameRoom(roomCode.value, nickname.value);
+    }
+    // 2) LiveKit 연결
     await connect(roomCode.value, nickname.value, role.value);
     currentRoomCode.value = roomCode.value;
     
