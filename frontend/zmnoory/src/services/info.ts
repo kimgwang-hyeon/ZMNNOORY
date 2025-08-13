@@ -166,8 +166,8 @@ export interface StartPayload {
 export interface ParticipateReward {
   email: string
   gameTitle: string
-  videoUrl: string
-  thumbnailUrl: string
+  videoObjectKey: string
+  thumbnailObjectKey: string
   title: string
   description: string
   isPublic : true

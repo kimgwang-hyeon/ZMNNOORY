@@ -32,6 +32,8 @@ import axios from 'axios'
     gameTitle: string
     videoUrl: string
     thumbnailUrl : string
+    videoObjectKey: string
+    thumbnailObjectKey: string
     videoBlob : Blob,
     imageCrops :ImagePayload[]
   }>()
@@ -85,6 +87,8 @@ async function uploadToS3(blob:Blob, presigned_url:string, contentType:string) :
       }
 
       console.log("videoUrl ",props.videoUrl, " thumbnailUrl " , props.thumbnailUrl, ' blob ',props.videoBlob);
+      console.log("videoPublicUrl:", props.videoPublicUrl);
+      console.log("thumbnailPublicUrl:", props.thumbnailPublicUrl);
       
 
       //커뮤니티용 영상 S3업로드
@@ -96,12 +100,13 @@ async function uploadToS3(blob:Blob, presigned_url:string, contentType:string) :
       const payload: ParticipateReward = {
         email: props.email,
         gameTitle: props.gameTitle,
-        videoUrl: props.videoUrl,
-        thumbnailUrl: props.thumbnailUrl,
+        videoObjectKey: props.videoObjectKey,
+        thumbnailObjectKey: props.thumbnailObjectKey,
         title: title.value,
         description: description.value,
         isPublic : true
       }
+      console.log("gameEnd payload:", payload);
       await participationStore.gameEnd(payload)
 
 
