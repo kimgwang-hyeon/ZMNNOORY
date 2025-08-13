@@ -21,7 +21,7 @@ data:
     # Redis connection (for session management)
     {{- if .Values.redis.enabled }}
     redis:
-      address: webrtc-test-redis-master:6379
+      address: {{ include "webrtc-system.fullname" . }}-redis-master:6379
     {{- end }}
     
     # WebRTC settings
