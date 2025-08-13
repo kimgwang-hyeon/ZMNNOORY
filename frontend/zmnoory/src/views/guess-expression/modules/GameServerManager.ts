@@ -1,597 +1,388 @@
 import { WebRTCManager } from "./WebRTCManager";
 
-interface GamePlayer {
+export interface GameServerConfig {
+  serverUrl: string;
+  livekitUrl: string;
+}
+
+export interface GamePlayer {
   id: string;
   nickname: string;
-  role: "host" | "guest";
+  role: 'host' | 'guest';
   score: number;
   isConnected: boolean;
 }
 
-interface GameRoom {
+export interface GameRoom {
   roomCode: string;
   host: string;
   players: GamePlayer[];
-  gameState: "waiting" | "playing" | "finished";
+  gameState: 'waiting' | 'playing' | 'finished';
   maxPlayers: number;
+  createdAt: string;
 }
 
-interface GameAction {
-  type: "submit_answer" | "change_role" | "start_game" | "end_game";
+export interface GameStage {
+  stage: 'show_emoji' | 'answer_submit' | 'answer_reveal' | 'waiting';
+  currentEmoji: string;
+  remainingTime: number;
+  maxTime: number;
+  stageText: string;
+}
+
+export interface AnswerChoice {
+  emoji: string;
+  emotion: string;
+  label: string;
+}
+
+export interface GameMessage {
+  type: string;
   data: any;
 }
 
 export class GameServerManager {
-  private gameServerUrl: string;
-  private websocket: WebSocket | null = null;
-  private webrtcManager: WebRTCManager;
+  private ws: WebSocket | null = null;
+  private config: GameServerConfig;
   private currentRoom: GameRoom | null = null;
   private currentPlayer: GamePlayer | null = null;
+  private eventHandlers: Map<string, Function[]> = new Map();
+  private reconnectAttempts = 0;
+  private maxReconnectAttempts = 5;
+  private reconnectDelay = 1000;
 
-  constructor(gameServerUrl: string = "ws://localhost:8080") {
-    this.gameServerUrl = gameServerUrl;
-    this.webrtcManager = new WebRTCManager();
+  constructor(config: GameServerConfig) {
+    this.config = config;
   }
 
-  // 1. 방 생성 (호스트만 가능)
-  async createRoom(roomCode: string, hostNickname: string): Promise<GameRoom> {
-    const response = await fetch(`${this.gameServerUrl}/rooms/create`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        roomCode,
-        hostNickname,
-        maxPlayers: 6,
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error("방 생성 실패");
+  // 이벤트 리스너 등록
+  on(event: string, handler: Function) {
+    if (!this.eventHandlers.has(event)) {
+      this.eventHandlers.set(event, []);
     }
-
-    const room = await response.json();
-    this.currentRoom = room;
-    this.currentPlayer =
-      room.players.find((p) => p.nickname === hostNickname) || null;
-
-    // LiveKit 방 연결
-    await this.webrtcManager.connect(roomCode, hostNickname, "host");
-
-    // WebSocket 연결
-    this.connectWebSocket(roomCode);
-
-    return room;
+    this.eventHandlers.get(event)!.push(handler);
   }
 
-  // 2. 방 입장 (게스트)
+  // 이벤트 리스너 제거
+  off(event: string, handler: Function) {
+    const handlers = this.eventHandlers.get(event);
+    if (handlers) {
+      const index = handlers.indexOf(handler);
+      if (index > -1) {
+        handlers.splice(index, 1);
+      }
+    }
+  }
+
+  // 이벤트 발생
+  private emit(event: string, data: any) {
+    const handlers = this.eventHandlers.get(event);
+    if (handlers) {
+      handlers.forEach(handler => {
+        try {
+          handler(data);
+        } catch (error) {
+          console.error(`이벤트 핸들러 오류 (${event}):`, error);
+        }
+      });
+    }
+  }
+
+  // WebSocket 연결
+  async connectWebSocket(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      try {
+        this.ws = new WebSocket(this.config.serverUrl.replace('http', 'ws'));
+
+        this.ws.onopen = () => {
+          console.log('게임 서버 WebSocket 연결됨');
+          this.reconnectAttempts = 0;
+          this.emit('connected', {});
+          resolve();
+        };
+
+        this.ws.onmessage = (event) => {
+          try {
+            const message: GameMessage = JSON.parse(event.data);
+            this.handleGameMessage(message);
+          } catch (error) {
+            console.error('메시지 파싱 오류:', error);
+          }
+        };
+
+        this.ws.onclose = (event) => {
+          console.log('게임 서버 WebSocket 연결 종료:', event.code, event.reason);
+          this.emit('disconnected', { code: event.code, reason: event.reason });
+          
+          // 자동 재연결 시도
+          if (this.reconnectAttempts < this.maxReconnectAttempts) {
+            setTimeout(() => {
+              this.reconnectAttempts++;
+              console.log(`재연결 시도 ${this.reconnectAttempts}/${this.maxReconnectAttempts}`);
+              this.connectWebSocket();
+            }, this.reconnectDelay * this.reconnectAttempts);
+          }
+        };
+
+        this.ws.onerror = (error) => {
+          console.error('게임 서버 WebSocket 오류:', error);
+          reject(error);
+        };
+
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+
+  // WebSocket 연결 해제
+  disconnectWebSocket() {
+    if (this.ws) {
+      this.ws.close();
+      this.ws = null;
+    }
+  }
+
+  // 메시지 전송
+  private sendMessage(type: string, data: any) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      const message: GameMessage = { type, data };
+      this.ws.send(JSON.stringify(message));
+    } else {
+      console.error('WebSocket이 연결되지 않았습니다.');
+    }
+  }
+
+  // 방 생성
+  async createRoom(roomCode: string, hostNickname: string, maxPlayers: number = 6): Promise<GameRoom> {
+    try {
+      const response = await fetch(`${this.config.serverUrl}/rooms/create`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          roomCode,
+          hostNickname,
+          maxPlayers
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || '방 생성에 실패했습니다.');
+      }
+
+      const result = await response.json();
+      return result.room;
+    } catch (error) {
+      console.error('방 생성 오류:', error);
+      throw error;
+    }
+  }
+
+  // 방 입장
   async joinRoom(roomCode: string, nickname: string): Promise<GameRoom> {
-    const response = await fetch(
-      `${this.gameServerUrl}/rooms/${roomCode}/join`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nickname }),
+    try {
+      const response = await fetch(`${this.config.serverUrl}/rooms/${roomCode}/join`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ nickname })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || '방 입장에 실패했습니다.');
       }
-    );
 
-    if (!response.ok) {
-      throw new Error("방 입장 실패");
-    }
-
-    const room = await response.json();
-    this.currentRoom = room;
-    this.currentPlayer =
-      room.players.find((p) => p.nickname === nickname) || null;
-
-    // LiveKit 방 연결
-    await this.webrtcManager.connect(roomCode, nickname, "guest");
-
-    // WebSocket 연결
-    this.connectWebSocket(roomCode);
-
-    return room;
-  }
-
-  // 3. WebSocket 연결 (실시간 게임 상태 동기화)
-  private connectWebSocket(roomCode: string): void {
-    this.websocket = new WebSocket(
-      `${this.gameServerUrl}/ws/rooms/${roomCode}`
-    );
-
-    this.websocket.onopen = () => {
-      console.log("게임 서버 WebSocket 연결됨");
-    };
-
-    this.websocket.onmessage = (event) => {
-      const message = JSON.parse(event.data);
-      this.handleGameMessage(message);
-    };
-
-    this.websocket.onclose = () => {
-      console.log("게임 서버 WebSocket 연결 해제됨");
-    };
-  }
-
-  // 4. 게임 메시지 처리
-  private handleGameMessage(message: any): void {
-    switch (message.type) {
-      case "player_joined":
-        this.handlePlayerJoined(message.player);
-        break;
-      case "player_left":
-        this.handlePlayerLeft(message.playerId);
-        break;
-      case "game_state_changed":
-        this.handleGameStateChanged(message.gameState);
-        break;
-      case "role_changed":
-        this.handleRoleChanged(message.playerId, message.newRole);
-        break;
-      case "score_updated":
-        this.handleScoreUpdated(message.playerId, message.newScore);
-        break;
+      const result = await response.json();
+      return result.room;
+    } catch (error) {
+      console.error('방 입장 오류:', error);
+      throw error;
     }
   }
 
-  // 5. 게임 액션 전송
-  async sendGameAction(action: GameAction): Promise<void> {
-    if (!this.websocket || !this.currentRoom) return;
+  // WebSocket을 통한 방 입장
+  joinRoomWebSocket(roomCode: string, nickname: string, role: 'host' | 'guest') {
+    this.sendMessage('join_room', {
+      roomCode,
+      nickname,
+      role
+    });
+  }
 
-    this.websocket.send(
-      JSON.stringify({
-        type: "game_action",
+  // 방 퇴장
+  leaveRoom() {
+    if (this.currentRoom && this.currentPlayer) {
+      this.sendMessage('leave_room', {
         roomCode: this.currentRoom.roomCode,
-        playerId: this.currentPlayer?.id,
-        action,
-      })
-    );
-  }
-
-  // 6. 정답 제출
-  async submitAnswer(emotion: string): Promise<void> {
-    await this.sendGameAction({
-      type: "submit_answer",
-      data: { emotion },
-    });
-  }
-
-  // 7. 게임 시작 (호스트만)
-  async startGame(): Promise<void> {
-    if (this.currentPlayer?.role !== "host") {
-      throw new Error("호스트만 게임을 시작할 수 있습니다");
+        playerId: this.currentPlayer.id
+      });
     }
-
-    await this.sendGameAction({
-      type: "start_game",
-      data: {},
-    });
   }
 
-  // 8. 역할 변경 (호스트만)
-  async changePlayerRole(
-    playerId: string,
-    newRole: "host" | "guest"
-  ): Promise<void> {
-    if (this.currentPlayer?.role !== "host") {
-      throw new Error("호스트만 역할을 변경할 수 있습니다");
+  // 게임 시작
+  startGame() {
+    if (this.currentRoom && this.currentPlayer) {
+      this.sendMessage('start_game', {
+        roomCode: this.currentRoom.roomCode,
+        playerId: this.currentPlayer.id
+      });
     }
-
-    await this.sendGameAction({
-      type: "change_role",
-      data: { playerId, newRole },
-    });
   }
 
-  // 9. 이벤트 핸들러들
-  private handlePlayerJoined(player: GamePlayer): void {
+  // 정답 제출
+  submitAnswer(emotion: string) {
+    if (this.currentRoom && this.currentPlayer) {
+      this.sendMessage('submit_answer', {
+        roomCode: this.currentRoom.roomCode,
+        playerId: this.currentPlayer.id,
+        emotion,
+        timestamp: Date.now()
+      });
+    }
+  }
+
+  // 게임 종료
+  endGame() {
+    if (this.currentRoom && this.currentPlayer) {
+      this.sendMessage('end_game', {
+        roomCode: this.currentRoom.roomCode,
+        playerId: this.currentPlayer.id
+      });
+    }
+  }
+
+  // 미디어 상태 변경
+  mediaStatusChanged(isConnected: boolean) {
+    if (this.currentRoom && this.currentPlayer) {
+      this.sendMessage('media_status_changed', {
+        roomCode: this.currentRoom.roomCode,
+        playerId: this.currentPlayer.id,
+        isConnected
+      });
+    }
+  }
+
+  // LiveKit 토큰 요청
+  requestLiveKitToken(playerName: string) {
     if (this.currentRoom) {
-      this.currentRoom.players.push(player);
-      // LiveKit에서 새 참가자 연결 처리
-      this.webrtcManager.ensureParticipantEntry({
-        identity: player.nickname,
-        sid: player.id,
-      } as any);
+      this.sendMessage('get_livekit_token', {
+        roomCode: this.currentRoom.roomCode,
+        playerName
+      });
     }
   }
 
-  private handlePlayerLeft(playerId: string): void {
-    if (this.currentRoom) {
-      this.currentRoom.players = this.currentRoom.players.filter(
-        (p) => p.id !== playerId
-      );
-      // LiveKit에서 참가자 연결 해제 처리
-      this.webrtcManager.removeParticipant(playerId);
+  // 게임 메시지 처리
+  private handleGameMessage(message: GameMessage) {
+    console.log('게임 메시지 수신:', message.type, message.data);
+
+    switch (message.type) {
+      case 'room_joined':
+        this.currentRoom = message.data;
+        this.currentPlayer = message.data.players.find((p: GamePlayer) => 
+          p.nickname === this.currentPlayer?.nickname
+        );
+        this.emit('room_joined', message.data);
+        break;
+
+      case 'player_joined':
+        this.emit('player_joined', message.data);
+        break;
+
+      case 'player_left':
+        this.emit('player_left', message.data);
+        break;
+
+      case 'game_started':
+        this.emit('game_started', message.data);
+        break;
+
+      case 'stage_changed':
+        this.emit('stage_changed', message.data);
+        break;
+
+      case 'time_update':
+        this.emit('time_update', message.data);
+        break;
+
+      case 'answer_result':
+        this.emit('answer_result', message.data);
+        break;
+
+      case 'game_ended':
+        this.emit('game_ended', message.data);
+        break;
+
+      case 'livekit_token':
+        this.emit('livekit_token', message.data);
+        break;
+
+      case 'error':
+        this.emit('error', message.data);
+        break;
+
+      default:
+        console.warn('알 수 없는 메시지 타입:', message.type);
     }
   }
 
-  private handleGameStateChanged(gameState: any): void {
-    if (this.currentRoom) {
-      this.currentRoom.gameState = gameState.status;
-      // 게임 상태 변경 이벤트 발생
-      this.emit("gameStateChanged", gameState);
-    }
-  }
-
-  private handleRoleChanged(playerId: string, newRole: "host" | "guest"): void {
-    if (this.currentRoom) {
-      const player = this.currentRoom.players.find((p) => p.id === playerId);
-      if (player) {
-        player.role = newRole;
-        // 역할 변경 이벤트 발생
-        this.emit("roleChanged", { playerId, newRole });
-      }
-    }
-  }
-
-  private handleScoreUpdated(playerId: string, newScore: number): void {
-    if (this.currentRoom) {
-      const player = this.currentRoom.players.find((p) => p.id === playerId);
-      if (player) {
-        player.score = newScore;
-        // 점수 변경 이벤트 발생
-        this.emit("scoreUpdated", { playerId, newScore });
-      }
-    }
-  }
-
-  // 10. 연결 해제
-  async disconnect(): Promise<void> {
-    // LiveKit 연결 해제
-    await this.webrtcManager.disconnect();
-
-    // WebSocket 연결 해제
-    if (this.websocket) {
-      this.websocket.close();
-      this.websocket = null;
-    }
-
-    this.currentRoom = null;
-    this.currentPlayer = null;
-  }
-
-  // 11. 상태 조회
+  // 현재 방 정보 조회
   getCurrentRoom(): GameRoom | null {
     return this.currentRoom;
   }
 
+  // 현재 플레이어 정보 조회
   getCurrentPlayer(): GamePlayer | null {
     return this.currentPlayer;
   }
 
-  getWebRTCManager(): WebRTCManager {
-    return this.webrtcManager;
+  // 연결 상태 확인
+  isConnected(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN;
   }
 
-  // 12. 이벤트 시스템
-  private eventListeners: Map<string, Function[]> = new Map();
-
-  on(event: string, callback: Function): void {
-    if (!this.eventListeners.has(event)) {
-      this.eventListeners.set(event, []);
-    }
-    this.eventListeners.get(event)!.push(callback);
-  }
-
-  private emit(event: string, data: any): void {
-    const listeners = this.eventListeners.get(event);
-    if (listeners) {
-      listeners.forEach((callback) => callback(data));
+  // 서버 상태 확인
+  async checkServerHealth(): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.config.serverUrl}/health`);
+      return response.ok;
+    } catch (error) {
+      console.error('서버 상태 확인 실패:', error);
+      return false;
     }
   }
 
-  // 13. 미디어 스트림 관리
-  async manageMediaStreams(): Promise<void> {
-    if (!this.currentRoom || !this.currentPlayer) return;
-
-    // 게임 서버에서 참가자별 미디어 권한 관리
-    const mediaPermissions = this.getMediaPermissions();
-
-    // LiveKit에 미디어 권한 적용
-    await this.applyMediaPermissions(mediaPermissions);
-  }
-
-  // 14. 참가자별 미디어 권한 계산
-  private getMediaPermissions(): Map<string, MediaPermissions> {
-    const permissions = new Map<string, MediaPermissions>();
-
-    this.currentRoom?.players.forEach((player) => {
-      permissions.set(player.id, {
-        canPublishVideo: this.canPublishVideo(player),
-        canPublishAudio: this.canPublishAudio(player),
-        canSubscribe: this.canSubscribe(player),
-        videoQuality: this.getVideoQuality(player),
-      });
-    });
-
-    return permissions;
-  }
-
-  // 15. 비디오 발행 권한 (게임 규칙에 따라)
-  private canPublishVideo(player: GamePlayer): boolean {
-    // 예: 게임 중에만 비디오 발행 가능
-    if (this.currentRoom?.gameState === "playing") {
-      return true;
-    }
-
-    // 예: 호스트는 항상 비디오 발행 가능
-    if (player.role === "host") {
-      return true;
-    }
-
-    return false;
-  }
-
-  // 16. 오디오 발행 권한
-  private canPublishAudio(player: GamePlayer): boolean {
-    // 예: 호스트만 오디오 발행 가능 (게임 진행용)
-    return player.role === "host";
-  }
-
-  // 17. 구독 권한
-  private canSubscribe(player: GamePlayer): boolean {
-    // 모든 참가자가 다른 참가자의 스트림을 구독 가능
-    return true;
-  }
-
-  // 18. 비디오 품질 설정
-  private getVideoQuality(player: GamePlayer): "low" | "medium" | "high" {
-    // 호스트는 고품질, 게스트는 중간 품질
-    if (player.role === "host") {
-      return "high";
-    }
-    return "medium";
-  }
-
-  // 19. LiveKit에 미디어 권한 적용
-  private async applyMediaPermissions(
-    permissions: Map<string, MediaPermissions>
-  ): Promise<void> {
-    const webrtc = this.webrtcManager;
-    const currentPlayerId = this.currentPlayer?.id;
-
-    if (!currentPlayerId) return;
-
-    const myPermissions = permissions.get(currentPlayerId);
-    if (!myPermissions) return;
-
-    // 내 미디어 권한 적용
-    if (myPermissions.canPublishVideo) {
-      await webrtc.toggleVideo();
-    } else {
-      // 비디오 비활성화
-      await webrtc.toggleVideo();
-    }
-
-    if (myPermissions.canPublishAudio) {
-      await webrtc.toggleAudio();
-    } else {
-      // 오디오 비활성화
-      await webrtc.toggleAudio();
-    }
-  }
-
-  // 20. 게임 상태에 따른 미디어 제어
-  async onGameStateChanged(
-    newState: "waiting" | "playing" | "finished"
-  ): Promise<void> {
-    if (!this.currentRoom) return;
-
-    this.currentRoom.gameState = newState;
-
-    switch (newState) {
-      case "waiting":
-        // 대기 중: 호스트만 비디오, 모든 참가자 오디오 끄기
-        await this.setWaitingMediaState();
-        break;
-      case "playing":
-        // 게임 중: 모든 참가자 비디오 켜기, 호스트만 오디오
-        await this.setPlayingMediaState();
-        break;
-      case "finished":
-        // 게임 종료: 모든 참가자 미디어 끄기
-        await this.setFinishedMediaState();
-        break;
-    }
-  }
-
-  // 21. 대기 중 미디어 상태
-  private async setWaitingMediaState(): Promise<void> {
-    if (!this.currentPlayer) return;
-
-    const webrtc = this.webrtcManager;
-
-    if (this.currentPlayer.role === "host") {
-      // 호스트: 비디오 켜기, 오디오 끄기
-      await webrtc.toggleVideo();
-      await webrtc.toggleAudio();
-    } else {
-      // 게스트: 비디오 끄기, 오디오 끄기
-      await webrtc.toggleVideo();
-      await webrtc.toggleAudio();
-    }
-  }
-
-  // 22. 게임 중 미디어 상태
-  private async setPlayingMediaState(): Promise<void> {
-    if (!this.currentPlayer) return;
-
-    const webrtc = this.webrtcManager;
-
-    // 모든 참가자: 비디오 켜기
-    await webrtc.toggleVideo();
-
-    if (this.currentPlayer.role === "host") {
-      // 호스트: 오디오 켜기 (게임 진행용)
-      await webrtc.toggleAudio();
-    } else {
-      // 게스트: 오디오 끄기 (시끄러움 방지)
-      await webrtc.toggleAudio();
-    }
-  }
-
-  // 23. 게임 종료 미디어 상태
-  private async setFinishedMediaState(): Promise<void> {
-    if (!this.currentPlayer) return;
-
-    const webrtc = this.webrtcManager;
-
-    // 모든 참가자: 미디어 끄기
-    await webrtc.toggleVideo();
-    await webrtc.toggleAudio();
-  }
-
-  // 24. 참가자 연결 상태 모니터링
-  startMediaMonitoring(): void {
-    if (!this.webrtcManager) return;
-
-    // LiveKit 이벤트 리스너 설정
-    this.webrtcManager.on("participantConnected", (participant: any) => {
-      this.handleParticipantMediaConnected(participant);
-    });
-
-    this.webrtcManager.on(
-      "participantDisconnected",
-      (participantId: string) => {
-        this.handleParticipantMediaDisconnected(participantId);
+  // LiveKit 연결 상태 확인
+  async checkLiveKitHealth(): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.config.serverUrl}/livekit/health`);
+      if (response.ok) {
+        const data = await response.json();
+        return data.connected;
       }
-    );
+      return false;
+    } catch (error) {
+      console.error('LiveKit 상태 확인 실패:', error);
+      return false;
+    }
+  }
 
-    this.webrtcManager.on("trackPublished", (track: any, participant: any) => {
-      this.handleTrackPublished(track, participant);
-    });
-
-    this.webrtcManager.on(
-      "trackUnpublished",
-      (track: any, participant: any) => {
-        this.handleTrackUnpublished(track, participant);
+  // 서버 통계 조회
+  async getServerStats(): Promise<any> {
+    try {
+      const response = await fetch(`${this.config.serverUrl}/stats`);
+      if (response.ok) {
+        return await response.json();
       }
-    );
-  }
-
-  // 25. 참가자 미디어 연결 처리
-  private handleParticipantMediaConnected(participant: any): void {
-    console.log(`미디어 연결됨: ${participant.identity}`);
-
-    // 게임 서버에 미디어 연결 상태 업데이트
-    this.updatePlayerMediaStatus(participant.identity, true);
-  }
-
-  // 26. 참가자 미디어 연결 해제 처리
-  private handleParticipantMediaDisconnected(participantId: string): void {
-    console.log(`미디어 연결 해제됨: ${participantId}`);
-
-    // 게임 서버에 미디어 연결 상태 업데이트
-    this.updatePlayerMediaStatus(participantId, false);
-  }
-
-  // 27. 트랙 발행 처리
-  private handleTrackPublished(track: any, participant: any): void {
-    console.log(`트랙 발행됨: ${participant.identity} - ${track.kind}`);
-
-    // 게임 서버에 트랙 상태 업데이트
-    this.updatePlayerTrackStatus(participant.identity, track.kind, true);
-  }
-
-  // 28. 트랙 발행 해제 처리
-  private handleTrackUnpublished(track: any, participant: any): void {
-    console.log(`트랙 발행 해제됨: ${participant.identity} - ${track.kind}`);
-
-    // 게임 서버에 트랙 상태 업데이트
-    this.updatePlayerTrackStatus(participant.identity, track.kind, false);
-  }
-
-  // 29. 게임 서버에 미디어 상태 업데이트
-  private updatePlayerMediaStatus(
-    playerId: string,
-    isConnected: boolean
-  ): void {
-    if (!this.currentRoom) return;
-
-    const player = this.currentRoom.players.find((p) => p.id === playerId);
-    if (player) {
-      player.isConnected = isConnected;
-
-      // 게임 서버에 상태 변경 알림
-      this.sendGameAction({
-        type: "media_status_changed",
-        data: { playerId, isConnected },
-      });
+      throw new Error('통계 조회 실패');
+    } catch (error) {
+      console.error('서버 통계 조회 실패:', error);
+      throw error;
     }
   }
-
-  // 30. 게임 서버에 트랙 상태 업데이트
-  private updatePlayerTrackStatus(
-    playerId: string,
-    trackKind: string,
-    isPublished: boolean
-  ): void {
-    // 게임 서버에 트랙 상태 변경 알림
-    this.sendGameAction({
-      type: "track_status_changed",
-      data: { playerId, trackKind, isPublished },
-    });
-  }
-
-  // 31. 미디어 품질 동적 조정
-  async adjustMediaQuality(quality: "low" | "medium" | "high"): Promise<void> {
-    if (!this.currentPlayer) return;
-
-    const webrtc = this.webrtcManager;
-
-    // LiveKit의 비디오 품질 설정
-    // (실제 구현은 LiveKit API에 따라 다름)
-    console.log(`미디어 품질 조정: ${quality}`);
-
-    // 게임 서버에 품질 변경 알림
-    this.sendGameAction({
-      type: "quality_changed",
-      data: { playerId: this.currentPlayer.id, quality },
-    });
-  }
-
-  // 32. 네트워크 상태 모니터링
-  startNetworkMonitoring(): void {
-    if (!this.webrtcManager) return;
-
-    // LiveKit의 네트워크 상태 이벤트 리스너
-    this.webrtcManager.on("networkQualityChanged", (quality: any) => {
-      this.handleNetworkQualityChanged(quality);
-    });
-
-    this.webrtcManager.on("connectionQualityChanged", (quality: any) => {
-      this.handleConnectionQualityChanged(quality);
-    });
-  }
-
-  // 33. 네트워크 품질 변경 처리
-  private handleNetworkQualityChanged(quality: any): void {
-    console.log(`네트워크 품질 변경: ${quality}`);
-
-    // 품질이 낮으면 자동으로 비디오 품질 조정
-    if (quality < 0.5) {
-      this.adjustMediaQuality("low");
-    }
-  }
-
-  // 34. 연결 품질 변경 처리
-  private handleConnectionQualityChanged(quality: any): void {
-    console.log(`연결 품질 변경: ${quality}`);
-
-    // 게임 서버에 연결 품질 업데이트
-    this.sendGameAction({
-      type: "connection_quality_changed",
-      data: {
-        playerId: this.currentPlayer?.id,
-        quality,
-      },
-    });
-  }
-}
-
-// 미디어 권한 인터페이스
-interface MediaPermissions {
-  canPublishVideo: boolean;
-  canPublishAudio: boolean;
-  canSubscribe: boolean;
-  videoQuality: "low" | "medium" | "high";
 }

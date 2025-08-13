@@ -242,6 +242,25 @@
   text-align: center;
 }
 
+/* 호스트 플레이어 스타일 */
+.host-player {
+  background-color: #1f2937;
+  border: 1px solid #6366f1;
+}
+
+.host-player:hover {
+  background-color: #374151;
+}
+
+.host-avatar {
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+}
+
+.host-badge {
+  font-size: 0.7rem;
+  margin-left: 4px;
+}
+
 .game-content {
   flex: 1;
   display: flex;
@@ -293,10 +312,22 @@
 }
 
 .host-label {
-  font-size: 1.5rem;
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1rem;
   font-weight: 600;
-  color: #a1a1aa;
+  color: #f4f4f5;
   text-align: center;
+  background-color: rgba(0, 0, 0, 0.8);
+  padding: 4px 12px;
+  border-radius: 6px;
+  z-index: 2;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 참여자 화면 영역 */
@@ -343,11 +374,31 @@
   border-radius: 6px;
 }
 
+.participant-video-placeholder .participant-label {
+  position: static;
+  transform: none;
+  background-color: transparent;
+  color: #71717a;
+  padding: 0;
+}
+
 .participant-label {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
   font-size: 0.75rem;
   font-weight: 500;
-  color: #71717a;
+  color: #f4f4f5;
   text-align: center;
+  background-color: rgba(0, 0, 0, 0.7);
+  padding: 2px 6px;
+  border-radius: 4px;
+  z-index: 2;
+  max-width: calc(100% - 8px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .empty-slot {

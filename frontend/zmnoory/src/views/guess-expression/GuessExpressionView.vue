@@ -66,12 +66,16 @@
               class="player-list-item"
               v-for="player in playerList"
               :key="player.id"
+              :class="{ 'host-player': player.isHost }"
             >
               <div class="player-info">
-                <div class="player-avatar">
+                <div class="player-avatar" :class="{ 'host-avatar': player.isHost }">
                   {{ player.name.charAt(0) }}
                 </div>
-                <div class="player-name">{{ player.name }}</div>
+                <div class="player-name">
+                  {{ player.name }}
+                  <span v-if="player.isHost" class="host-badge">👑</span>
+                </div>
                 <div class="player-score">{{ player.score }}</div>
               </div>
             </div>
@@ -105,6 +109,7 @@
               muted
               class="host-video"
             ></video>
+            <div class="host-label">{{ nickname || '호스트' }}</div>
           </div>
 
           <!-- 이모지 미션 카드 -->
@@ -188,7 +193,7 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { useWebRTC } from "./modules/useWebRTC";
 import { ADJECTIVES, NOUNS } from "@/constants/nicknameData";
 
@@ -418,38 +423,30 @@ onUnmounted(() => {
   }
 });
 
-const playerList = ref([
-  {
-    id: 1,
-    name: "고양이왕",
+// 실제 플레이어 리스트 (호스트 + 참여자들)
+const playerList = computed(() => {
+  const players = [];
+  
+  // 호스트 추가
+  players.push({
+    id: 'host',
+    name: nickname.value || '호스트',
     score: 0,
-  },
-  {
-    id: 2,
-    name: "수학천재",
-    score: 0,
-  },
-  {
-    id: 3,
-    name: "코딩요정",
-    score: 0,
-  },
-  {
-    id: 4,
-    name: "빙수마스터",
-    score: 0,
-  },
-  {
-    id: 5,
-    name: "책벌레",
-    score: 0,
-  },
-  {
-    id: 6,
-    name: "행운토끼",
-    score: 0,
-  },
-]);
+    isHost: true
+  });
+  
+  // 참여자들 추가
+  participants.value.forEach((participant, index) => {
+    players.push({
+      id: participant.identity,
+      name: participant.identity,
+      score: 0,
+      isHost: false
+    });
+  });
+  
+  return players;
+});
 </script>
 
 <style scoped>
