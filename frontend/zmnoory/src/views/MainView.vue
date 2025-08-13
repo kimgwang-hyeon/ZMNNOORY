@@ -39,14 +39,14 @@
       </div>
       <span class="tag"># MZ가 주목하는 챌린지 영상</span>
       <div class="video-list">
-        <VideoCard
-          v-for="(video, i) in randomVideos"
-          :key="video?.id ?? i"
-          :video="video"
-          v-reveal
-          :style="{ transitionDelay: (i * 90) + 'ms' }"
-          class="card-reveal"
-        />
+        <RouterLink
+            v-for="video in randomVideos"
+            :key="video.id"
+            :to="{ name: 'VideoDetail', params: { id: video.id } }"
+            style="text-decoration: none;"
+        >
+            <VideoCard :video="video" />
+        </RouterLink>
       </div>
     </div>
 
