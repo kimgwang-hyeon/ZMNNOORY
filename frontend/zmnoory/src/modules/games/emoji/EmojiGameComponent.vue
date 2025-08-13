@@ -392,7 +392,7 @@ const detect = async () => {
       // console.log('감지됨:', result.detection)
       const resizeResult = faceapi.resizeResults(result, dims)
        let box = resizeResult!.detection.box;
-       detectctx!.clearRect(0,0, detectcanvas.width, canvas.height)
+       detectctx!.clearRect(0,0, detectcanvas.width, detectcanvas.height)
 
       detectctx!.strokeStyle = 'red'
       detectctx!.lineWidth = 3
@@ -464,7 +464,7 @@ async function GameOver(){
   gameManager.overtick++;
   cancelAnimationFrame(updateId)
   cancelAnimationFrame(detectId);
-  
+  detectctx!.clearRect(0,0, detectcanvas.width, detectcanvas.height)
   if(gameManager.overtick > gameManager.overTickFrame){
     cancelAnimationFrame(gameManager.overId);
     mediaManager.stop();
