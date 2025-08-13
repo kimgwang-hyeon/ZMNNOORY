@@ -9,7 +9,7 @@ export interface UseGameServerOptions {
 
 export function useGameServer(options: UseGameServerOptions = {}) {
   const config: GameServerConfig = {
-    serverUrl: options.serverUrl || 'http://localhost:8080',
+    serverUrl: options.serverUrl || 'https://zmnnoory.r-e.kr/game',
     livekitUrl: options.livekitUrl || 'wss://zmnnoory.r-e.kr/webrtc/livekit'
   };
 

@@ -1,4 +1,5 @@
-namespace: game-server
+namespace: webrtc-system
+createNamespace: false
 
 image:
   repository: localhost:32000/guess-expression-gameserver
@@ -12,7 +13,7 @@ service:
 ingress:
   enabled: true
   className: "nginx"
-  host: "ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com"
+  host: "zmnnoory.r-e.kr"
   path: "/game"
 
 resources:

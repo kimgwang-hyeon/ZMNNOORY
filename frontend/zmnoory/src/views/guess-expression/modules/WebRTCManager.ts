@@ -1,6 +1,6 @@
 import { Room, RoomEvent, Participant, Track, RemoteTrack } from 'livekit-client';
 
-const GAME_SERVER_URL = 'http://localhost:8080';
+const GAME_SERVER_URL = 'https://ec2-3-38-95-2.ap-northeast-2.compute.amazonaws.com/game';
 
 export class WebRTCManager {
   private room: Room | null = null;

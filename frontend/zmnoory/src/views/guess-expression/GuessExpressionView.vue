@@ -293,7 +293,7 @@ const handleSubmit = () => {
 // 디자인 확인용: 즉시 게임 화면으로 전환하는 헬퍼
 import { nextTick } from "vue";
 const { connect: connectGameServer, createRoom: createGameRoom, joinRoom: joinGameRoom, currentRoom } = useGameServer({
-  serverUrl: import.meta.env.VITE_GAME_SERVER_URL || 'http://localhost:8080',
+  serverUrl: 'https://zmnnoory.r-e.kr/game',
   livekitUrl: 'wss://zmnnoory.r-e.kr/webrtc/livekit'
 });
 
