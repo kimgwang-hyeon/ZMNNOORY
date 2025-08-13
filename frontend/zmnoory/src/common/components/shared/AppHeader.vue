@@ -36,19 +36,17 @@
             <img src="@/assets/search-icon.png" alt="" />
           </button>
 
-          <div v-if="!loggedIn" class="auth-buttons">
-            <router-link to="/login" class="login-button">로그인</router-link>
-            <router-link to="/terms" class="signup-button">회원가입</router-link>
-          </div>
 
-          <div v-else class="logged-in-menu">
+          <LoginHeader v-if="!com_loggedIn" />
+          <LogoutHeader v-else />
+          <!-- <div v-else class="logged-in-menu">
             <router-link :to="{name: 'main'}" style="text-decoration: none;">
               <button class="login-button" type="button" @click="handleLogout">로그아웃</button>
             </router-link>
             <router-link to="/mypage" aria-label="마이페이지">
               <img :src="userProfileImage" alt="마이페이지" class="profile-picture" />
             </router-link>
-          </div>
+          </div> -->
 
           <div v-if="showSearch" class="search-dropdown">
             <input
@@ -81,6 +79,8 @@
   import { useRouter } from 'vue-router'
   import { useAccountStore } from '@/store/Accounts'
   import testProfileImage from '@/assets/test_profile.png'
+  import LoginHeader from '../login/LoginHeader.vue'
+  import LogoutHeader from '../login/LogoutHeader.vue'
 
   const showSearch = ref(false)
   const showMobileMenu = ref(false)
@@ -89,7 +89,7 @@
 
   /* 로그인 상태 */
   const accountStore = useAccountStore()
-  const loggedIn = computed(() => accountStore.isLoggedIn)
+  const com_loggedIn = computed(() => accountStore.isLoggedIn)
   const userProfileImage = computed(() => {
     return accountStore.userInfo?.profileImageUrl || testProfileImage
   })

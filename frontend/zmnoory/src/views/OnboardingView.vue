@@ -8,11 +8,12 @@
         <div class="hero-logo">
           <img src="@/assets/logo.png" alt="즈믄누리 로고" class="logo" />
         </div>
-        <div class="hero-actions">
-          <RouterLink to="/login" class="login-link">로그인</RouterLink>
-          <RouterLink to="/signup">
-            <BaseButton class="signup-button">회원가입</BaseButton>
-          </RouterLink>
+        <div v-if="!ref_isloggedIn">  
+          <LoginHeader />
+        </div>
+
+        <div v-else>
+          <LogoutHeader />
         </div>
       </div>
       
@@ -160,15 +161,38 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/common/components/shared/BaseButton.vue'
+import { onMounted, ref } from 'vue'
+import LoginHeader from '@/common/components/login/LoginHeader.vue'
+import LogoutHeader from '@/common/components/login/LogoutHeader.vue'
+import { useAccountStore } from '@/store/Accounts'
+
 
 // Reveal directive for scroll animations
 const observers = new WeakMap<Element, IntersectionObserver>()
+
+const ref_isloggedIn = ref<boolean|null>(null)
+const ref_userProfileImage = ref<string>('')
+
+onMounted(()=>{
+      
+    const token = sessionStorage.getItem('accessToken');
+    const userProfileImage = useAccountStore().userInfo?.profileImageUrl;
+
+    if(token != null) ref_isloggedIn.value =true;
+    else ref_isloggedIn.value = false;
+        console.log("호출 !", ref_isloggedIn.value);
+    if(userProfileImage != null){
+      ref_userProfileImage.value = userProfileImage;
+      console.log("ref_userProfile ",  ref_userProfileImage.value);
+    }
+})
 
 const vReveal = {
   mounted(
     el: HTMLElement,
     binding: { value?: { threshold?: number; rootMargin?: string; once?: boolean } }
   ) {
+    
     const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     const opts = binding?.value || {}
     const threshold = opts.threshold ?? 0.15
