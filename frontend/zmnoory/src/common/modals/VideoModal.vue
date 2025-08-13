@@ -87,8 +87,8 @@ async function uploadToS3(blob:Blob, presigned_url:string, contentType:string) :
       }
 
       console.log("videoUrl ",props.videoUrl, " thumbnailUrl " , props.thumbnailUrl, ' blob ',props.videoBlob);
-      console.log("videoPublicUrl:", props.videoPublicUrl);
-      console.log("thumbnailPublicUrl:", props.thumbnailPublicUrl);
+      console.log("videoObjectKey:", props.videoObjectKey);
+      console.log("thumbnailObjectKey:", props.thumbnailObjectKey);
       
 
       //커뮤니티용 영상 S3업로드
