@@ -9,5 +9,5 @@ spec:
     app: guess-expression-gameserver
   ports:
     - name: http
-    port: {{ .Values.service.port }}
+      port: {{ .Values.service.port }}
       targetPort: http
