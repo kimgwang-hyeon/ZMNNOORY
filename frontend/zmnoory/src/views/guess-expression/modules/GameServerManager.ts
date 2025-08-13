@@ -1,4 +1,3 @@
-import { WebRTCManager } from "./WebRTCManager";
 
 export interface GameServerConfig {
   serverUrl: string;

@@ -23,7 +23,7 @@ export class WebRTCManager {
   async connect(
     roomCode: string,
     participantName: string,
-    role: "host" | "guest" = "guest"
+    // role은 내부에서 사용하지 않으므로 제거
   ): Promise<void> {
     try {
       this.updateState({ isConnecting: true, error: null });

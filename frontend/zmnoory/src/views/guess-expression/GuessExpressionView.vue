@@ -174,7 +174,7 @@
               :key="p.identity"
             >
               <video
-                :ref="(el) => setRemoteVideoRef(p.identity, el)"
+                :ref="(el) => setRemoteVideoRef(p.identity, el as HTMLVideoElement | null)"
                 autoplay
                 playsinline
                 class="participant-video"
@@ -218,6 +218,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
+// (no extra type-only imports needed)
 import { useWebRTC } from "./modules/useWebRTC";
 import { useGameServer } from "./modules/useGameServer";
 import { ADJECTIVES, NOUNS } from "@/constants/nicknameData";
@@ -267,7 +268,6 @@ const {
   setLocalVideoRef,
   sendGameStart,
   sendAnswerSubmit,
-  sendGameEnd,
   sendEmojiChange,
 } = useWebRTC();
 
@@ -391,7 +391,7 @@ const startGameCycle = () => {
   const nextStage = () => {
     if (gameTimer) clearInterval(gameTimer);
 
-    const stage = stages[currentStageIndex];
+    const stage = stages[currentStageIndex] as StageKey;
     gameStage.value = stage;
 
     const config = stageConfig[stage];
@@ -433,7 +433,7 @@ const nextEmoji = () => {
 };
 
 // 정답 보기 관련 상태
-const selectedAnswer = ref(null);
+const selectedAnswer = ref<string | null>(null);
 const answerChoices = ref<Array<{ emoji: Emoji; emotion: string; label: string }>>([]);
 
 // 감정 매핑 객체
@@ -487,7 +487,7 @@ const selectAnswer = async (emotion: string) => {
 
   // 답변 제출 이벤트 전송
   try {
-    await sendAnswerSubmit(emotion, correctEmotion);
+    await sendAnswerSubmit(emotion as string, correctEmotion);
   } catch (error) {
     console.error("답변 전송 실패:", error);
   }

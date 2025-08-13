@@ -37,10 +37,10 @@ export function useWebRTC() {
   const connect = async (
     roomCode: string,
     participantName: string,
-    role: "host" | "guest" = "guest"
+    _role: "host" | "guest" = "guest"
   ): Promise<void> => {
     try {
-      await webrtcManager.connect(roomCode, participantName, role);
+      await webrtcManager.connect(roomCode, participantName);
     } catch (err) {
       error.value = err instanceof Error ? err.message : "연결 실패";
       throw err;
