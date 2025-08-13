@@ -15,7 +15,6 @@ const GameComponent = defineAsyncComponent(() =>
   import('@/modules/games/emoji/EmojiGameComponent.vue')
 )
 
-
 console.log("loaded EmojiGameView.vue")
 
 </script>
