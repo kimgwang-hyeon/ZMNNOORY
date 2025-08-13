@@ -128,14 +128,18 @@ const uploadImage = async () => {
       selectedFile.value.type,
       props.isTest
     )
+    console.log('Step 1 - Presigned URL response:', uploadUrlResponse)
     
     // Step 2: Upload to S3
     uploadProgress.value = 40
     await profileImageService.uploadToS3(uploadUrlResponse.uploadUrl, selectedFile.value)
+    console.log('Step 2 - S3 upload completed')
     
     // Step 3: Update profile
     uploadProgress.value = 80
-    const updateResponse = await profileImageService.updateProfile(uploadUrlResponse.key, props.isTest)
+    console.log('Step 3 - Calling updateProfile with objectKey:', uploadUrlResponse.objectKey)
+    const updateResponse = await profileImageService.updateProfile(uploadUrlResponse.objectKey, props.isTest)
+    console.log('Step 3 - Profile update response:', updateResponse)
     
     uploadProgress.value = 100
     successMessage.value = updateResponse.message || '프로필 사진이 업데이트되었습니다.'
