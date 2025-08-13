@@ -1,7 +1,6 @@
-import { Room, RoomEvent, Participant, Track, TrackPublication, RemoteTrack, DataPacket_Kind } from 'livekit-client';
-import * as jose from 'jose';
+import { Room, RoomEvent, Participant, Track, RemoteTrack } from 'livekit-client';
 
-const GAME_SERVER_URL = (import.meta as any).env?.VITE_GAME_SERVER_URL || 'http://localhost:8080';
+const GAME_SERVER_URL = 'http://localhost:8080';
 
 export class WebRTCManager {
   private room: Room | null = null;
@@ -15,8 +14,7 @@ export class WebRTCManager {
     error: null,
   };
   private eventHandlers: any = {};
-  private roomCode: string = "";
-  private participantName: string = "";
+  // 개발용: 서버에서 토큰 발급만 사용하며, 별도 상태 저장 불필요
 
   constructor() {
     this.setupDefaultEventHandlers();
@@ -29,8 +27,7 @@ export class WebRTCManager {
   ): Promise<void> {
     try {
       this.updateState({ isConnecting: true, error: null });
-      this.roomCode = roomCode;
-      this.participantName = participantName;
+      // 개발용: 클라이언트에 룸/참가자 상태 저장하지 않음
 
       // 서버에서 LiveKit 토큰과 URL 조회 시도
       let token: string | null = null;
@@ -52,9 +49,9 @@ export class WebRTCManager {
         this.addLog('서버 토큰 조회 오류, 로컬 토큰 생성으로 대체', 'warning');
       }
 
-      // 서버 토큰이 없으면 (임시) 클라이언트에서 토큰 생성
+      // 서버 토큰이 없으면 중단 (보안상 클라이언트 토큰 생성 금지)
       if (!token) {
-        token = await this.generateJWTToken(roomCode, participantName);
+        throw new Error('LiveKit 토큰을 가져오지 못했습니다. 게임 서버 연결 상태를 확인하세요.');
       }
 
       // Room 생성 및 연결
@@ -191,32 +188,7 @@ export class WebRTCManager {
     this.updateState({ logs: [] });
   }
 
-  private async generateJWTToken(roomName: string, participantName: string): Promise<string> {
-    const encoder = new TextEncoder();
-    const keyData = encoder.encode('devkey');
-    const key = await crypto.subtle.importKey('raw', keyData, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-
-    const payload = {
-      room: roomName,
-      video: {
-        room: roomName,
-        roomJoin: true,
-        canPublish: true,
-        canSubscribe: true,
-        canPublishData: true,
-      },
-      iss: 'devkey',
-      sub: participantName,
-      iat: Math.floor(Date.now() / 1000),
-      exp: Math.floor(Date.now() / 1000) + 3600,
-    };
-
-    const token = await new jose.SignJWT(payload)
-      .setProtectedHeader({ alg: 'HS256' })
-      .sign(key);
-
-    return token;
-  }
+  // 클라이언트에서 토큰 생성은 금지합니다. 반드시 서버에서 발급받아야 합니다.
 
   private setupRoomEvents(): void {
     if (!this.room) return;
@@ -244,11 +216,11 @@ export class WebRTCManager {
   }
 
   private setupParticipantEvents(participant: Participant): void {
-    participant.on('trackSubscribed', (track: RemoteTrack, publication: TrackPublication) => {
+    participant.on('trackSubscribed', (track: RemoteTrack) => {
       this.attachRemoteVideoElement(participant.identity, track);
     });
 
-    participant.on('trackUnsubscribed', (track: RemoteTrack) => {
+    participant.on('trackUnsubscribed', (_track: RemoteTrack) => {
       this.disconnectParticipantVideo(participant.identity);
     });
   }
@@ -280,9 +252,9 @@ export class WebRTCManager {
   private initializeExistingParticipants(): void {
     if (!this.room) return;
 
-    this.room.participants.forEach((participant) => {
-      this.ensureParticipantEntry(participant);
-      this.setupParticipantEvents(participant);
+    this.room.remoteParticipants.forEach((participant) => {
+      this.ensureParticipantEntry(participant as unknown as Participant);
+      this.setupParticipantEvents(participant as unknown as Participant);
       this.attachExistingVideoForParticipant(participant.identity);
     });
   }
@@ -290,12 +262,11 @@ export class WebRTCManager {
   private attachExistingVideoForParticipant(participantId: string): void {
     if (!this.room) return;
 
-    const participant = this.room.participants.get(participantId);
+    const participant = this.room.remoteParticipants.get(participantId);
     if (participant) {
-      const videoTrack = participant.getTrack(Track.Source.Camera);
-      if (videoTrack) {
-        videoTrack.attach();
-      }
+      const cameraPub = Array.from(participant.videoTrackPublications.values())[0];
+      const videoTrack = cameraPub?.videoTrack;
+      if (videoTrack) videoTrack.attach();
     }
   }
 
@@ -333,10 +304,10 @@ export class WebRTCManager {
     if (!this.localVideoRef || !this.room) return;
 
     const localParticipant = this.room.localParticipant;
-    const videoTrack = localParticipant.getTrack(Track.Source.Camera);
-    if (videoTrack) {
-      videoTrack.attach(this.localVideoRef);
-    }
+    const publications = Array.from(localParticipant.videoTrackPublications.values());
+    const pub = publications[0];
+    const videoTrack = pub?.videoTrack;
+    if (videoTrack) videoTrack.attach(this.localVideoRef);
   }
 
   private handleGameEvent(data: any, senderId: string): void {

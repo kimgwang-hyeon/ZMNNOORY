@@ -1,5 +1,6 @@
 import { ref, reactive, onMounted, onUnmounted } from 'vue';
-import { GameServerManager, GameServerConfig, GameRoom, GamePlayer, GameStage } from './GameServerManager';
+import { GameServerManager } from './GameServerManager';
+import type { GameServerConfig, GameRoom, GamePlayer, GameStage, AnswerChoice } from './GameServerManager';
 
 export interface UseGameServerOptions {
   serverUrl?: string;
@@ -9,7 +10,7 @@ export interface UseGameServerOptions {
 export function useGameServer(options: UseGameServerOptions = {}) {
   const config: GameServerConfig = {
     serverUrl: options.serverUrl || 'http://localhost:8080',
-    livekitUrl: options.livekitUrl || 'wss://zmnnoory.r-e.kr'
+    livekitUrl: options.livekitUrl || 'wss://zmnnoory.r-e.kr/webrtc/livekit'
   };
 
   const gameServer = new GameServerManager(config);
@@ -31,8 +32,8 @@ export function useGameServer(options: UseGameServerOptions = {}) {
     remainingTime: 0,
     maxTime: 0,
     stageText: '',
-    answerChoices: [],
-    selectedAnswer: null,
+    answerChoices: [] as AnswerChoice[],
+    selectedAnswer: null as string | null,
     showResult: false,
     isCorrect: false
   });
@@ -45,7 +46,7 @@ export function useGameServer(options: UseGameServerOptions = {}) {
       addLog('게임 서버에 연결되었습니다.', 'success');
     });
 
-    gameServer.on('disconnected', (data) => {
+    gameServer.on('disconnected', (data: { code?: number; reason?: string }) => {
       isConnected.value = false;
       addLog(`게임 서버 연결이 끊어졌습니다: ${data.reason || '알 수 없는 이유'}`, 'error');
     });
@@ -57,7 +58,7 @@ export function useGameServer(options: UseGameServerOptions = {}) {
       addLog(`방에 입장했습니다: ${room.roomCode}`, 'info');
     });
 
-    gameServer.on('player_joined', (data) => {
+    gameServer.on('player_joined', (data: { player: GamePlayer }) => {
       if (currentRoom.value) {
         const newPlayer = data.player;
         const existingIndex = currentRoom.value.players.findIndex(p => p.id === newPlayer.id);
@@ -69,7 +70,7 @@ export function useGameServer(options: UseGameServerOptions = {}) {
       }
     });
 
-    gameServer.on('player_left', (data) => {
+    gameServer.on('player_left', (data: { playerId: string }) => {
       if (currentRoom.value) {
         currentRoom.value.players = currentRoom.value.players.filter(p => p.id !== data.playerId);
         players.value = currentRoom.value.players;
@@ -77,7 +78,7 @@ export function useGameServer(options: UseGameServerOptions = {}) {
       }
     });
 
-    gameServer.on('game_started', (data) => {
+    gameServer.on('game_started', (_data: unknown) => {
       gameState.isPlaying = true;
       addLog('게임이 시작되었습니다.', 'success');
     });
@@ -94,11 +95,11 @@ export function useGameServer(options: UseGameServerOptions = {}) {
       addLog(`게임 스테이지 변경: ${stage.stage}`, 'info');
     });
 
-    gameServer.on('time_update', (data) => {
+    gameServer.on('time_update', (data: { remainingTime: number }) => {
       gameState.remainingTime = data.remainingTime;
     });
 
-    gameServer.on('answer_result', (data) => {
+    gameServer.on('answer_result', (data: { isCorrect: boolean; submittedAnswer: string; correctAnswer: string }) => {
       gameState.showResult = true;
       gameState.isCorrect = data.isCorrect;
       gameState.selectedAnswer = data.submittedAnswer;
@@ -107,18 +108,18 @@ export function useGameServer(options: UseGameServerOptions = {}) {
       addLog(`${resultText} (${data.correctAnswer})`, data.isCorrect ? 'success' : 'error');
     });
 
-    gameServer.on('game_ended', (data) => {
+    gameServer.on('game_ended', (_data: unknown) => {
       gameState.isPlaying = false;
       addLog('게임이 종료되었습니다.', 'info');
     });
 
-    gameServer.on('livekit_token', (data) => {
+    gameServer.on('livekit_token', (_data: { roomCode: string; playerName: string; token: string; livekitUrl: string }) => {
       addLog('LiveKit 토큰을 받았습니다.', 'info');
       // LiveKit 토큰을 useWebRTC 훅에 전달
       // 이 부분은 useWebRTC 훅과 연동하여 구현
     });
 
-    gameServer.on('error', (data) => {
+    gameServer.on('error', (data: { message: string }) => {
       error.value = data.message;
       addLog(`오류: ${data.message}`, 'error');
     });
@@ -127,7 +128,7 @@ export function useGameServer(options: UseGameServerOptions = {}) {
   // 로그 추가
   const addLog = (message: string, type: 'info' | 'success' | 'error' | 'warning' = 'info') => {
     const timestamp = new Date().toLocaleTimeString();
-    const logEntry = `[${timestamp}] ${message}`;
+    const logEntry = `[${timestamp}] [${type}] ${message}`;
     logs.value.push(logEntry);
     
     // 로그가 너무 많아지면 오래된 것부터 제거
