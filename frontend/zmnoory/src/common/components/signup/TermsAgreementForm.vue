@@ -3,7 +3,7 @@
   <div class="form-container">
     <h2 class="title">다음 내용에 동의해주세요</h2>
     <div class="title-separator"></div>
-    
+
 
     <!-- 모두 동의 -->
     <div class="all-agree-box">
@@ -16,50 +16,58 @@
 
     <!-- 개별 약관 -->
     <div class="terms-list">
-      <div class="term-item">
+      <!-- 필수 항목 -->
+      <div class="term-item required">
         <input type="checkbox" class="checkbox-item" v-model="terms.service" />
-        <p class="term-text">서비스 이용 약관 동의 (필수)</p>
+        <p class="term-text">서비스 이용 약관 동의 <span class="required-badge">(필수)</span></p>
         <button type="button" class="view-btn" @click="openTerms('service')">보기</button>
       </div>
       <div class="separator"></div>
 
-      <div class="term-item">
+      <div class="term-item required">
         <input type="checkbox" class="checkbox-item" v-model="terms.privacy" />
-        <p class="term-text">개인정보 수집 및 이용 동의 (필수)</p>
+        <p class="term-text">개인정보 수집 및 이용 동의 <span class="required-badge">(필수)</span></p>
         <button type="button" class="view-btn" @click="openTerms('privacy')">보기</button>
       </div>
       <div class="separator"></div>
 
-      <div class="term-item">
+      <div class="term-item required">
         <input type="checkbox" class="checkbox-item" v-model="terms.faceData" />
-        <p class="term-text">얼굴 데이터 수집 및 이용 동의 (필수)</p>
+        <p class="term-text">얼굴 데이터 수집 및 이용 동의 <span class="required-badge">(필수)</span></p>
         <button type="button" class="view-btn" @click="openTerms('faceData')">보기</button>
       </div>
+      <div class="separator"></div>
+
+      <!-- 선택 항목 -->
+      <div class="term-item optional">
+        <input type="checkbox" class="checkbox-item" v-model="terms.thirdParty" />
+        <p class="term-text">제3자 판매 및 AI 모델 학습 동의 <span class="optional-badge">(선택)</span></p>
+        <button type="button" class="view-btn" @click="openTerms('thirdParty')">보기</button>
+      </div>
+      <div class="separator"></div>
+
     </div>
 
-    <button 
-      class="submit-button" 
-      @click="goToNextStep" 
+    <button
+      class="submit-button"
+      @click="goToNextStep"
       :disabled="!isAllRequiredAgreed"
     >
       다음
     </button>
 
     <!-- 모달 -->
-    <div v-if="openedKey" class="modal-backdrop" @click.self="closeTerms">
-      <div class="modal">
-        <h3 class="modal-title">{{ titles[openedKey] }}</h3>
-        <div class="modal-content">
-          <pre>{{ contents[openedKey] }}</pre>
-        </div>
-        <button type="button" class="modal-close" @click="closeTerms">닫기</button>
-      </div>
-    </div>
+    <TermsModal
+      v-if="openedKey"
+      :termType="openedKey"
+      @close="closeTerms"
+    />
   </div>
 </template>
 
 <script setup>
 import { reactive, computed, ref } from 'vue'
+import TermsModal from './TermsModal.vue'
 
 const emit = defineEmits(['next-step'])
 
@@ -68,6 +76,7 @@ const terms = reactive({
   service: false,
   privacy: false,
   faceData: false,
+  thirdParty: false,
 })
 
 /** 모두 동의 (파생 상태) */
@@ -78,9 +87,12 @@ const allChecked = computed({
   }
 })
 
+const requiredTerms = ['service', 'privacy', 'faceData']
+const optionalTerms = ['thirdParty']
+
 /** 필수 항목 모두 동의 여부 */
 const isAllRequiredAgreed = computed(() => {
-  return terms.service && terms.privacy && terms.faceData
+  return requiredTerms.every(key => terms[key])
 })
 
 function goToNextStep() {
@@ -88,31 +100,7 @@ function goToNextStep() {
 }
 
 /* --------- 약관 보기 모달 --------- */
-const openedKey = ref(null) // 'service' | 'privacy' | 'faceData' | null
-
-const titles = {
-  service: '서비스 이용 약관',
-  privacy: '개인정보 수집 및 이용 동의',
-  faceData: '얼굴 데이터 수집 및 이용 동의'
-}
-
-const contents = {
-  service: 
-  `서비스 이용약관 전문
-  1. 목적 : 당신의 얼굴을 돈 주고 사겠어요.
-  2. 이용자의 의무 : 한번 판 얼굴은 무르기 없기.
-  `,
-  privacy: 
-  `개인정보 수집 및 이용 동의 전문
-  1. 수집 항목 : 사용자의 사진 및 동영상
-  2. 보유/이용 기간 : 2099.12.31
-  `,
-  faceData: 
-  `얼굴 데이터 수집 및 이용 동의
-  1. 수집 목적 : 동양인을 위해서
-  2. 처리 방법 : 빅테크 기업에 팔겠어요.
-  `
-}
+const openedKey = ref(null)
 
 function openTerms(key) {
   openedKey.value = key
@@ -159,6 +147,7 @@ function closeTerms() {
   height: 23px;
   border: 1px solid #A0A0A0;
   margin-right: 22px;
+  cursor: pointer;
 }
 .agree-text-group {
   display: flex;
@@ -224,53 +213,22 @@ function closeTerms() {
   color: #A0A0A0;
 }
 
-/* ---------- 모달 스타일 ---------- */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.45);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 999;
+.required-badge {
+  color: #757575;
+  font-weight: 500;
 }
-.modal {
-  width: 680px;
-  max-width: calc(100% - 40px);
-  max-height: calc(100% - 80px);
-  background: #fff;
-  border-radius: 6px;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.25);
-  padding: 32px 28px 24px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
+
+.optional-badge {
+  color: #757575;
+  font-weight: 500;
 }
-.modal-title {
-  font-size: 22px;
-  font-weight: 700;
-  color: #2E2E2E;
-  margin-bottom: 16px;
+
+.term-item.required {
+  padding-left: 22px;
 }
-.modal-content {
-  flex: 1;
-  overflow-y: auto;
-  padding-right: 6px;
-  margin-bottom: 20px;
+
+.term-item.optional {
+  padding-left: 22px;
 }
-.modal-content pre {
-  white-space: pre-wrap;
-  line-height: 1.5;
-  font-size: 15px;
-  color: #333;
-}
-.modal-close {
-  align-self: flex-end;
-  border: 1px solid #A0A0A0;
-  background: #F5E7DA;
-  border-radius: 4px;
-  padding: 8px 16px;
-  font-size: 15px;
-  cursor: pointer;
-}
+
 </style>

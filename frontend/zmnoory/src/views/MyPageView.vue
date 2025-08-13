@@ -6,7 +6,7 @@
       <aside class="decorative-sidebar">
         
         <div class="profile-image-wrapper">
-          <img src="@/assets/test_profile.png" alt="프로필 이미지" class="profile-picture" />
+          <img :src="previewUrl || userInfo?.profileImageUrl || testProfileImage" alt="프로필 이미지" class="profile-picture" />
 
           <!-- 숨김 파일 입력 -->
           <input
@@ -14,10 +14,12 @@
             type="file"
             accept="image/*"
             class="photo-input"
+            @change="onFileSelected"
           />
 
           <!-- 프로필 사진 변경 pill 버튼 -->
           <button
+            v-if="isEditing"
             type="button"
             class="change-photo-btn"
             @click="photoInput?.click()"
@@ -32,37 +34,43 @@
             <span>프로필 사진 변경</span>
           </button>
 
-
-
-
         </div>
-        <img src="@/assets/profile_background.jpg" alt="장식 이미지" class="sidebar-image" />
+        <img :src="profileBackgroundImage" alt="장식 이미지" class="sidebar-image" />
       </aside>
 
       <main class="main-content">
-        <UserProfile :user="userInfo" :video-count="videoCount" />
+        <UserProfile 
+          :user="userInfo" 
+          :video-count="videoCount" 
+          :selected-photo="selectedPhoto"
+          @update:isEditing="isEditing = $event" 
+          @photo-uploaded="clearPhotoSelection"
+          @photo-cancelled="clearPhotoSelection"
+        />
 
-        <section class="accordion-section">
-          <div class="accordion-header" @click="isVideosExpanded = !isVideosExpanded">
-            <span class="arrow" :class="{ 'expanded': isVideosExpanded }">▶</span>
-            <h3 class="accordion-title">영상</h3>
-          </div>
-          <div class="divider"></div>
-          <div v-if="isVideosExpanded" class="accordion-content">
-            <UserVideoList :videos="myVideos" />
-          </div>
-        </section>
+        <template v-if="!isEditing">
+          <section class="accordion-section">
+            <div class="accordion-header" @click="isVideosExpanded = !isVideosExpanded">
+              <span class="arrow" :class="{ 'expanded': isVideosExpanded }">▶</span>
+              <h3 class="accordion-title">영상</h3>
+            </div>
+            <div class="divider"></div>
+            <div v-if="isVideosExpanded" class="accordion-content">
+              <UserVideoList :videos="myVideos" />
+            </div>
+          </section>
 
-        <section class="accordion-section">
-          <div class="accordion-header" @click="isCouponsExpanded = !isCouponsExpanded">
-            <span class="arrow" :class="{ 'expanded': isCouponsExpanded }">▶</span>
-            <h3 class="accordion-title">쿠폰</h3>
-          </div>
-          <div class="divider"></div>
-           <div v-if="isCouponsExpanded" class="accordion-content">
-            <p>쿠폰 목록이 여기에 표시됩니다.</p>
-          </div>
-        </section>
+          <section class="accordion-section">
+            <div class="accordion-header" @click="isCouponsExpanded = !isCouponsExpanded">
+              <span class="arrow" :class="{ 'expanded': isCouponsExpanded }">▶</span>
+              <h3 class="accordion-title">쿠폰</h3>
+            </div>
+            <div class="divider"></div>
+             <div v-if="isCouponsExpanded" class="accordion-content">
+              <p>쿠폰 목록이 여기에 표시됩니다.</p>
+            </div>
+          </section>
+        </template>
       </main>
 
     </div>
@@ -77,6 +85,8 @@ import UserProfile from '@/common/components/mypage/UserProfile.vue';
 import UserVideoList from '@/common/components/mypage/UserVideoList.vue';
 import { useAccountStore } from '@/store/Accounts';
 import { useVideoStore } from '@/store/Videos';
+import testProfileImage from '@/assets/test_profile.png';
+import profileBackgroundImage from '@/assets/profile_background.jpg';
 
 const accountStore = useAccountStore();
 const videoStore = useVideoStore();
@@ -85,6 +95,9 @@ const videoStore = useVideoStore();
 const isVideosExpanded = ref(false);
 const isCouponsExpanded = ref(false);
 const photoInput = ref<HTMLInputElement | null>(null);
+const isEditing = ref(false);
+const selectedPhoto = ref<File | null>(null);
+const previewUrl = ref<string | null>(null);
 
 
 
@@ -107,6 +120,39 @@ watch([userInfo, videoCount], (values) => {
     videoCount: values[1]
   });
 }, { immediate: true });
+
+const onFileSelected = (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  
+  if (file) {
+    if (file.size > 5 * 1024 * 1024) {
+      alert('파일 크기는 5MB 이하여야 합니다.');
+      return;
+    }
+    
+    if (!file.type.startsWith('image/')) {
+      alert('이미지 파일만 업로드 가능합니다.');
+      return;
+    }
+    
+    selectedPhoto.value = file;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      previewUrl.value = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  }
+};
+
+const clearPhotoSelection = () => {
+  selectedPhoto.value = null;
+  previewUrl.value = null;
+  if (photoInput.value) {
+    photoInput.value.value = '';
+  }
+};
 
 </script>
 
@@ -157,6 +203,8 @@ watch([userInfo, videoCount], (values) => {
   border-radius: 50%;
   object-fit: cover;
   display: block;
+  border: 2px solid #E8E8E8;
+  box-sizing: border-box;
 }
 
 /* 파일 입력 숨김 */
@@ -178,11 +226,12 @@ watch([userInfo, videoCount], (values) => {
   justify-content: center;
   gap: 8px;
 
-  background: #2E2E2E;
-  color: #fff;
-  border: 0;
+  background: #F5F5F5;
+  color: #5A5A5A;
+  border: 1px solid #E8E8E8;
   border-radius: 20px;
   cursor: pointer;
+  transition: all 0.2s ease;
 
   font-family: 'Inter', sans-serif;
   font-weight: 400;
@@ -193,15 +242,18 @@ watch([userInfo, videoCount], (values) => {
   white-space: nowrap;
   writing-mode: horizontal-tb;
 
-  box-shadow: 0 0 0 1px rgba(0,0,0,.06) inset;
   z-index: 2;
+}
+.change-photo-btn:hover {
+  background: #EBEBEB;
+  border-color: #D0D0D0;
 }
 .change-photo-btn span { writing-mode: horizontal-tb; }
 .change-photo-btn .icon-pencil {
   width: 16px;
   height: 16px;
   transform: rotate(-45deg);
-  color: #fff;
+  color: #5A5A5A;
   flex: 0 0 auto;
 }
 

@@ -19,7 +19,7 @@
           />
           <button
             type="button"
-            class="check-button small-btn"
+            class="check-button"
             @click="checkNickname"
             :disabled="!isNicknameFormatValid || nicknameStatus === STATUS.CHECKING"
           >
@@ -68,7 +68,7 @@
               v-model="form.birthMonth"
               :options="months"
               placeholder="MM"
-              :width="100"
+              :width="93"
               :invalid="!!errors.birthMonth"
               :max-length="2"
               :min="1"
@@ -81,7 +81,7 @@
               v-model="form.birthDay"
               :options="days"
               placeholder="DD"
-              :width="100"
+              :width="93"
               :invalid="!!errors.birthDay"
               :max-length="2"
               :min="1"
@@ -152,13 +152,11 @@
             @input="validatePassword()"
             @blur="touched.password = true; validatePassword()"
           />
-          <button
-            type="button"
-            class="check-button small-btn"
-            @click="showPassword = !showPassword"
-          >
-            {{ showPassword ? '숨기기' : '보기' }}
-          </button>
+          <img
+            :src="showPassword ? visibleIcon : invisibleIcon"
+            alt="비밀번호 토글"
+            class="password-toggle"
+            @click="showPassword = !showPassword">
         </div>
         <template v-if="errors.password">
           <p class="error-text">{{ errors.password }}</p>
@@ -173,15 +171,22 @@
 
       <!-- 비밀번호 확인 -->
       <div class="form-group">
-        <input
-          :type="showPassword ? 'text' : 'password'"
-          id="passwordConfirm"
-          placeholder="비밀번호 확인"
-          v-model="form.passwordConfirm"
-          :class="{ 'input-invalid': errors.passwordConfirm }"
-          @input="validatePasswordConfirm()"
-          @blur="touched.passwordConfirm = true; validatePasswordConfirm()"
-        />
+        <div class="input-with-button">
+          <input
+            :type="showPasswordConfirm ? 'text' : 'password'"
+            id="passwordConfirm"
+            placeholder="비밀번호 확인"
+            v-model="form.passwordConfirm"
+            :class="{ 'input-invalid': errors.passwordConfirm }"
+            @input="validatePasswordConfirm()"
+            @blur="touched.passwordConfirm = true; validatePasswordConfirm()"
+          />
+          <img
+            :src="showPasswordConfirm ? visibleIcon : invisibleIcon"
+            alt="비밀번호 토글"
+            class="password-toggle"
+            @click="showPasswordConfirm = !showPasswordConfirm">
+        </div>
         <template v-if="errors.passwordConfirm">
           <p class="error-text">{{ errors.passwordConfirm }}</p>
         </template>
@@ -191,6 +196,16 @@
         <template v-else>
           <p class="helper-text">{{ HELPERS.passwordConfirm }}</p>
         </template>
+      </div>
+
+      <!-- 추천인 -->
+      <div class="form-group">
+        <input
+          type="text"
+          id="recommenderNickname"
+          placeholder="추천인 (선택)"
+          v-model.trim="form.recommenderNickname"
+        />
       </div>
 
       <button
@@ -212,6 +227,9 @@ import { signupSchema } from '@/schemas/authSchema';
 import type { ZodIssue } from 'zod';
 import BirthField from './BirthField.vue';
 
+import visibleIcon from '@/assets/password_visible.png'
+import invisibleIcon from '@/assets/password_invisible.png'
+
 const accountStore = useAccountStore();
 const router = useRouter();
 
@@ -232,6 +250,7 @@ const form = reactive({
   birthYear: '',
   birthMonth: '',
   birthDay: '',
+  recommenderNickname: '',
 });
 
 const errors = reactive({
@@ -255,6 +274,7 @@ const touched = reactive({
 });
 
 const showPassword = ref(false);
+const showPasswordConfirm = ref(false);
 const emailStatus = ref<Status>(STATUS.IDLE);
 const nicknameStatus = ref<Status>(STATUS.IDLE);
 const isSubmitting = ref(false);
@@ -494,7 +514,7 @@ watch(() => form.birthDay,   () => { touched.birthDay   = true; validateBirthdat
 .error-text { color: #E53935; }
 .success-text { color: #2E7D32; }
 
-.input-with-button { display: flex; gap: 8px; }
+.input-with-button { display: flex; gap: 8px; position: relative;}
 .input-with-button > input { flex-grow: 1; width: 100%; }
 
 .check-button {
@@ -505,7 +525,7 @@ watch(() => form.birthDay,   () => { touched.birthDay   = true; validateBirthdat
 .check-button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .gender-button {
-  flex-shrink: 0; width: 56px; height: 60px; border: 1px solid #A0A0A0; border-radius: 0; background: #FFFFFF;
+  flex-shrink: 0; width: 51px; height: 60px; border: 1px solid #A0A0A0; border-radius: 0; background: #FFFFFF;
   font-weight: 600; font-size: 18px; color: #2E2E2E; cursor: pointer; line-height: 1;
 }
 .gender-button.active { background: #F5E7DA; }
@@ -528,4 +548,13 @@ watch(() => form.birthDay,   () => { touched.birthDay   = true; validateBirthdat
   gap: 8px;
 }
 
+.password-toggle {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  width: 24px;
+  height: 24px;
+}
 </style>

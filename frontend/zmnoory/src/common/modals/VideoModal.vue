@@ -2,7 +2,8 @@
 <template>
   <div class="modal">
     <BaseInput class="modal-input" v-model="title" :type="'text'" :placeholder="'제목'"></BaseInput>
-    <BaseInput class="modal-input" v-model="description" :type="'text'" :placeholder="'영상 설명'"></BaseInput>
+    <!-- <BaseInput class="modal-input2" v-model="description" :type="'text'" :placeholder="'영상 설명'"></BaseInput> -->
+    <BaseTextArea class="modal-input2" v-model="description" :placeholder="'영상 설명'"></BaseTextArea>
     <div class="file-input-wrapper">
       <span class="file-name">{{ fileName || '썸네일 이미지' }}</span>
       <label class="upload-button">
@@ -11,22 +12,27 @@
       </label>
     </div>
 
-    <button class="base-button" @click="submitVideo">영상 추가</button>
+    <BaseButton class="base-button" @click="submitVideo">영상 추가</BaseButton>
   </div>
 </template>
 
 <script setup lang="ts">
   import BaseInput from '../components/shared/BaseInput.vue'
   import { ref } from 'vue'
-  import type { ImagePayload, ParticipateReward } from '@/services/info'
+  import type { ImagePayload, ParticipateReward} from '@/services/info'
   import { useParticipationStore } from '@/store/Participations'
   import { useVideoStore } from '@/store/Videos'
+import BaseButton from '../components/shared/BaseButton.vue'
+import BaseTextArea from '../components/shared/BaseTextArea.vue'
+import axios from 'axios'
 
 
   const props = defineProps<{
     email: string
     gameTitle: string
     videoUrl: string
+    thumbnailUrl : string
+    videoBlob : Blob,
     imageCrops :ImagePayload[]
   }>()
 
@@ -43,7 +49,7 @@ const emit = defineEmits<{
 
   const title = ref('')
   const description = ref('')
-  const thumbnailUrl = ref<File | null>(null)
+  const thumbnailFile = ref<File | null>(null)
 
 
   const handleFileChange = (e: Event) => {
@@ -51,33 +57,56 @@ const emit = defineEmits<{
     const file = target.files?.[0]
     if (file) {
       fileName.value = file.name
-      thumbnailUrl.value = file
+      thumbnailFile.value = file
     }
   }
 
+
+async function uploadToS3(blob:Blob, presigned_url:string, contentType:string) : Promise<boolean>{
+  try{
+    const res = await axios.put(presigned_url, blob, {
+      headers:{
+        'Content-Type' : contentType,
+      }
+    })
+    console.log("s3 업로드 성공", res)
+  }catch(error)
+  {
+    console.error('S3 업로드 실패', error);
+    return false;
+  }
+  return true;
+}
+
   const submitVideo = async () => {
-    if (!thumbnailUrl.value) {
-      alert('썸네일 이미지를 업로드해주세요')
-      return
-    }
+      if (!thumbnailFile.value) {
+        alert('썸네일 이미지를 업로드해주세요')
+        return
+      }
 
-    const reader = new FileReader()
-    reader.onload = async () => {
-      const base64Thumbnail = reader.result as string
+      console.log("videoUrl ",props.videoUrl, " thumbnailUrl " , props.thumbnailUrl, ' blob ',props.videoBlob);
+      
 
+      //커뮤니티용 영상 S3업로드
+      await uploadToS3(props.videoBlob, props.videoUrl, 'video/mp4');
+      //썸네일 파일 S3업로드 (File타입은 blob을 상속받아서 동작합니다)
+      await uploadToS3(thumbnailFile.value, props.thumbnailUrl, 'image/jpeg');
+
+      // const base64Thumbnail = reader.result as string
       const payload: ParticipateReward = {
         email: props.email,
         gameTitle: props.gameTitle,
         videoUrl: props.videoUrl,
-        thumbnailUrl: base64Thumbnail,
+        thumbnailUrl: props.thumbnailUrl,
         title: title.value,
         description: description.value,
-        isPublic: true,
+        isPublic : true
       }
-
       await participationStore.gameEnd(payload)
 
-      const videoId = participationStore.rewardResponse?.videoId
+
+
+      const videoId = await participationStore.rewardResponse?.videoId
       console.log(participationStore.rewardResponse)
 
       emit('refresh')
@@ -86,12 +115,10 @@ const emit = defineEmits<{
       videoStore.uploadImages({
         videoId : videoId!,
         images : props.imageCrops
-      }
-     )
+      })
+      
       emit("emit_uploadfinish", true);
-    }
-
-    reader.readAsDataURL(thumbnailUrl.value)  // File → base64 문자열로 변환
+    
   }
 </script>
 
@@ -106,9 +133,15 @@ const emit = defineEmits<{
   }
 
   .modal-input {
-    margin-bottom: 20px;
+    margin-bottom: 15px;
   }
+  
+  .modal-input2 {
+    margin-bottom: 15px;
+    height: 160px;
 
+  }
+  
   .drop-input {
     width: 215px;
     height: 65px;

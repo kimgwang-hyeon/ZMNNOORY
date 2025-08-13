@@ -8,7 +8,7 @@
 
     <video ref="ref_video" autoplay muted playsinline></video>
     <canvas ref="ref_threeCanvas" class="three-canvas"></canvas>
-    
+    <canvas ref="ref_detectCanvas" class= "three-canvas debug-border"></canvas>
     <div v-if="!ref_isFaceDetected" class="game-over-overlay">
     <p>😃 {{ ref_recognizeText }}</p>
     </div>
@@ -20,14 +20,20 @@
     <div v-if="ref_gameOver" class="game-over-overlay">
       <h1>🎉 게임 종료 🎉</h1>
       <p>도착을 축하합니다!</p>
-      <button @click="restart">다시 시작</button>
+      <div  v-show ="ref_isSuccess">
+        <!-- <BaseButton @click="restart">다시 시작</BaseButton> -->
+        <BaseButton @click="exit">나가기</BaseButton>
+      </div>
     </div>
 
           <!-- 종료 UI 오버레이 -->
     <div v-if="ref_timeOver" class="game-over-overlay">
       <h1> 실패 ㅠㅠ </h1>
-      <p>시간초과 되셨습니다!</p>
-      <button @click="restart">다시 시작</button>
+      <p>시간초과 되셨습니다! </p>
+        <div v-show ="ref_isSuccess">
+          <BaseButton @click="restart">다시 시작</BaseButton>
+          <BaseButton @click="exit">나가기</BaseButton>
+       </div>
     </div>
 
       <div v-if="ref_capturedImage" class="captured-preview">
@@ -36,34 +42,30 @@
       </div>
   </div>
 
-    <div v-if="ref_recordedVideoURL" class="captured-preview video">
-    <h3>녹화된 영상:</h3>
-    <video :src="ref_recordedVideoURL" controls autoplay loop></video>
-   </div>
-
 </template>
 
 <script lang="ts" setup>
 import { onMounted, ref, onBeforeUnmount } from 'vue'
-// import type * as FACEAPITYPE from 'face-api.js'
 import {
   Box3,
 } from 'three'
-import type {  EmojiImageInfo, State_Current } from "../types/types";
+import type {  EmojiImageInfo, State_Current } from "./types/emojiTypes";
 import type { FaceExpressions} from 'face-api.js'
-import { CameraManager } from '../class/CameraManager'
-import { GameUtils } from '../class/GameUtils'
-import { PlayerManager } from '../class/PlayerManager'
-import { GameManager } from '../class/GameManager'
-import { SceneManager } from '../class/SceneManager'
-import { EmojiManager} from '../class/EmojiManager'
-import { MediaManager } from '../class/MediaManager'
+import { CameraManager } from './class/CameraManager'
+import { GameUtils } from './class/GameUtils'
+import { PlayerManager } from './class/PlayerManager'
+import { GameManager } from './class/GameManager'
+import { SceneManager } from './class/SceneManager'
+import { EmojiManager} from './class/EmojiManager'
+import { MediaManager } from './class/MediaManager'
 import { useAccountStore } from '@/store/Accounts';
 import { useParticipationStore } from '@/store/Participations';
 import type { ImagePayload, MyMember } from '@/services/info';
 import { nextTick } from 'process';
 import axios from 'axios';
 import { useGameStore } from '@/store/Games';
+import BaseButton from '@/common/components/shared/BaseButton.vue';
+
 
 
 let faceapi: typeof import('face-api.js')
@@ -72,6 +74,7 @@ let faceapi: typeof import('face-api.js')
 // 🎥 비디오/캔버스
 const ref_video = ref<HTMLVideoElement | null>(null)
 const ref_threeCanvas = ref<HTMLCanvasElement | null>(null)
+const ref_detectCanvas = ref<HTMLCanvasElement | null>(null)
 
 // ⏱ 시간/텍스트 관련
 const ref_formatTime = ref("00:00")
@@ -81,6 +84,7 @@ const ref_countdown = ref<number | null>(null)
 const ref_capturedImage = ref<string | null>(null)
 const ref_capturedImages = ref<ImagePayload[]>([])
 const ref_recordedVideoURL = ref<string | null>(null)
+const ref_normalRecordedVideoURL = ref<string | null>(null)
 
 // 🎮 게임 상태
 const ref_gameOver = ref(false)
@@ -89,21 +93,26 @@ const ref_isFaceDetected = ref(false)
 
 // 🧠 UX 메시지
 const ref_recognizeText = ref("얼굴을 인식 중입니다... 시작을 위해 화면에 얼굴을 보여주세요")
-
-
+const ref_isSuccess = ref(false);
 //none
 //update
 //success
 //fail
 const emit_Result = defineEmits<{
   (e:'emit_gameResult' , value : string) : void
-  (e:'emit_s3url', value:string) : void
   (e:'emit_cropImages', value:ImagePayload[]):void
+  (e:'emit_video', value:string):void
+  (e: 'emit_videoBlob', value:Blob) : void
 }>()
 
 
+const props = defineProps<{
+  isTest : boolean
+}>()
+
 // 🎮 Three.js 기본 구성
 let canvas: HTMLCanvasElement
+let detectcanvas : HTMLCanvasElement
 
 // 🎮 감정 상태 관련 변수
 let expressdelta = 0
@@ -141,6 +150,10 @@ function restart() {
   location.reload()  // 간단하게 새로고침
 }
 
+function exit(){
+  emit_Result("emit_gameResult", "success");
+}
+
 function showCropImage(info_image: EmojiImageInfo){
       ref_capturedImage.value = info_image.image
       ref_capturedImages.value.push({
@@ -149,6 +162,7 @@ function showCropImage(info_image: EmojiImageInfo){
       })
 }
 
+//화면 크기 바뀔 때 마다 게임 화면 크기 조정함
 function resizeRendererToDisplaySize (){
   const container = ref_threeCanvas.value?.parentElement
   if (!container || !ref_threeCanvas.value || !sceneManager.renderer) return;
@@ -163,6 +177,21 @@ function resizeRendererToDisplaySize (){
   cameraManager._camera.updateProjectionMatrix();
 }
 
+function resizeCanvasToDisplaySize() {
+  const dpr = window.devicePixelRatio || 1
+  const width = detectcanvas.clientWidth
+  const height = detectcanvas.clientHeight
+
+  // 💡 픽셀 해상도 보정
+  detectcanvas.width = width * dpr
+  detectcanvas.height = height * dpr
+
+  const ctx = detectcanvas.getContext('2d')
+  ctx?.scale(dpr, dpr)
+  dims.height = detectcanvas.height
+  dims.width = detectcanvas.width
+}
+
 
 /* Vue LifeCycle*/
 onMounted(async () => {
@@ -171,8 +200,14 @@ onMounted(async () => {
     await loginCheck();
     await awake();
 
+    console.log("isTest ",props.isTest);
+
     window.addEventListener('resize', resizeRendererToDisplaySize);
-    nextTick(() => resizeRendererToDisplaySize()); // 최초 1회 보정
+    //window.addEventListener('resize', resizeCanvasToDisplaySize);
+    nextTick(() =>{
+        resizeRendererToDisplaySize();
+        resizeCanvasToDisplaySize();
+    } ); // 최초 1회 보정
 
     if (ref_video.value) {
       ref_video.value.srcObject = mediaManager.stream
@@ -227,6 +262,12 @@ async function loginCheck(){
   }
 }
 
+let detectctx;
+const dims = {
+  width : 0,
+  height : 0
+}
+
 
 /*Three.js Game LifeCycle*/
 async function awake(){
@@ -234,6 +275,12 @@ async function awake(){
   GameUtils.resetClock();
   //캔버스 셋팅
   canvas = ref_threeCanvas.value!
+  detectcanvas = ref_detectCanvas.value!
+  detectctx =detectcanvas.getContext('2d');
+  dims.width = detectcanvas.width;
+  dims.height = detectcanvas.height;
+  console.log("detect +", detectctx)
+
   //각종 서비스 로직 초기화
   sceneManager = new SceneManager(canvas, 2, 600, 400);
   mediaManager = new MediaManager(600,400, sceneManager.renderer, ref_video.value!);
@@ -322,6 +369,7 @@ async function uploadVideoToS3(blob:Blob, presigned_url:string) : Promise<boolea
   return true;
 }
 
+
 const detect = async () => {
   if(expressdelta < gameManager.gameData.detectTick){
      expressdelta ++
@@ -333,8 +381,21 @@ const detect = async () => {
       new faceapi.TinyFaceDetectorOptions()
     ).withFaceExpressions()
 
+
     if (result) {
-     // console.log('감지됨:', result.expressions)
+      // console.log('감지됨:', result.detection)
+      const resizeResult = faceapi.resizeResults(result, dims)
+       let box = resizeResult!.detection.box;
+       detectctx!.clearRect(0,0, detectcanvas.width, canvas.height)
+
+      detectctx!.strokeStyle = 'red'
+      detectctx!.lineWidth = 3
+      detectctx!.strokeRect(box.x, box.y, box.width, box.height)
+    // // 예: 텍스트도 표시 가능
+      detectctx!.font = '20px'
+     detectctx!.fillStyle = 'red'
+     detectctx!.fillText('이 사람!', box.x, box.y - 10)
+
       expressions = result.expressions
       dirtycheck = true;
 
@@ -371,7 +432,7 @@ function startCountdown(count : number){
           sceneManager.group_finish.position.y = -4.5
           sceneManager.renderer.render(sceneManager.scene, cameraManager._camera)
 
-          mediaManager.startRecording(50, ref_recordedVideoURL)
+          mediaManager.startRecording(50, ref_recordedVideoURL, ref_normalRecordedVideoURL)
           update();  // ⏰ 게임 시작
           console.log("on amount ",sceneManager.renderer.info.memory);
            sceneManager.group_finish.position.z = 100
@@ -396,6 +457,7 @@ async function GameOver(){
   playerManager.stop();
   gameManager.overtick++;
   cancelAnimationFrame(updateId)
+  cancelAnimationFrame(detectId);
   
   if(gameManager.overtick > gameManager.overTickFrame){
     cancelAnimationFrame(gameManager.overId);
@@ -430,17 +492,23 @@ async function uploadS3() : Promise<boolean>{
         contentType:"video/webm"
       })
     const s3_url = participationStore.presigned_url?.uploadUrl
-    const blob = new Blob(mediaManager.recordedChunks, {type:'video/webm'});
+
+    //원본 영상 업로드
+    const blob = new Blob(mediaManager.normalRecordedChunks, {type:'video/webm'});
+    const blob2 = new Blob(mediaManager.canvasRecordedChunks, {type:'video/webm'});
+
     // await S3UploadStore.uploadVideoToS3(blob, s3_url!);
     // let flag = S3UploadStore.uploadVideoResult;
     // console.log("flag ", flag);
     console.log("S3_url",s3_url)
     let flag = await uploadVideoToS3(blob, s3_url!);
 
+      console.log("record  : ",ref_recordedVideoURL.value);
     if(flag == true){
-      emit_Result("emit_gameResult", "success")
-      emit_Result("emit_s3url", s3_url!);
       emit_Result("emit_cropImages", ref_capturedImages.value);
+      emit_Result("emit_video", ref_recordedVideoURL.value!);
+      emit_Result("emit_videoBlob", blob2);
+      ref_isSuccess.value = true;
     }    
     else{
       emit_Result("emit_gameResult", "fail")
@@ -519,19 +587,15 @@ video {
 }
 
 .game-over-overlay button {
-  background-color: #ff4081;
-  color: white;
   font-size: 1rem;
   padding: 0.8rem 1.6rem;
   border: none;
   border-radius: 6px;
   cursor: pointer;
+  margin:10px;
   transition: background-color 0.2s ease;
 }
 
-.game-over-overlay button:hover {
-  background-color: #e73370;
-}
 
 .captured-preview {
   position: absolute;
@@ -602,6 +666,12 @@ video {
   color: #ffffff;
   text-shadow: 2px 2px 8px rgba(0,0,0,0.5);
   z-index: 999;
+}
+
+canvas.debug-border {
+  border: 2px dashed limegreen; /* 또는 red, blue 등 */
+  box-sizing: border-box;
+  z-index: 9999; /* 맨 위로 올리고 싶을 때 */
 }
 
 

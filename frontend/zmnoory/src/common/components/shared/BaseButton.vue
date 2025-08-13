@@ -19,4 +19,18 @@
     font-weight: 700;
     line-height: normal;
   }
+  /* 마우스 올렸을 때 */
+  .base-button:hover {
+    background: #EED5C0; /* 살짝 진한 톤 */
+    transform: translateY(-2px); /* 살짝 떠오르는 느낌 */
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  
+/* 클릭 중일 때 */
+.base-button:active {
+  background: #E6C8AE; /* 더 진한 톤 */
+  transform: translateY(0); /* 눌린 느낌 */
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
 </style>

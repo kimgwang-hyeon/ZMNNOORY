@@ -15,6 +15,7 @@ export const signupSchema = z.object({
     .regex(/^(19|20)\d{2}$/, '정확한 연도를 입력해주세요 (YYYY)'),
   birthMonth: z.string().nonempty('월을 선택해주세요.'),
   birthDay: z.string().nonempty('일을 입력해주세요.'),
+  recommenderNickname: z.string().optional(),
 }).refine(data => data.password === data.passwordConfirm, {
   message: '비밀번호가 일치하지 않습니다.',
   path: ['passwordConfirm'],

@@ -2,13 +2,11 @@
 <template>
   <RouterLink :to="{name: 'GameDetail', params: { id: game.id }}" style="text-decoration: none;">
     <div class="game-info">
+      <div class="thumb">
       <img :src="game.thumbnail" alt="thumbnail">
-      <span class="game-title">{{ game.title }} {{ game.difficulty ? ` (${game.difficulty})` : '' }}</span>
-      <span class="game-datatype">{{ game.requireDataType }}</span>
-      <div class="game-point">
-        <span>{{ game.point }}</span>
-        <img src="@/assets/currency_symbol.png" alt="point symbol" />
       </div>
+      <span class="game-title">{{ game.title }} {{ game.difficulty ? ` (${game.difficulty})` : '' }}</span>
+      <span class="game-datatype">{{ game.requireDataType }} 데이터</span>
       <div class="participate" :class="{ done: participationStatus === 'COMPLETED', undone: participationStatus === 'NOT_PARTICIPATED' }">
         <span>{{ participationStatus === 'COMPLETED' ? '참여완료' : '미참여' }}</span>
       </div>
@@ -34,9 +32,37 @@
     display: flex;
     flex-direction: column;
     align-items: start;
-    filter: drop-shadow(0 5px 30px rgba(0, 0, 0, 0.25));
+    filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.25));
     position: relative;
+    border-radius: 15px;
+    overflow: hidden;
+    /* 부드러운 애니메이션 */
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
+
+  .game-info:hover {
+  transform: translateY(-4px) scale(1.03);
+  box-shadow: 0 8px 15px rgba(0, 0, 0, 0.25);
+}
+
+/* 썸네일 박스: 고정 비율(원하면 16/9나 1/1로 변경 가능) */
+.thumb {
+  width: 289px;
+  height: 193px;       /* ← 모든 카드가 동일한 높이 확보 */
+  background: #eee;              /* 투명 PNG 대비 배경 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* 이미지 채우기 방식 선택 1: 꽉 채우고 잘라내기(비주얼 좋음) */
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;      /* contain으로 바꾸면 잘리지 않음 */
+  object-position: center;
+}
 
   .game-info img {
     width: 100%;
@@ -50,14 +76,14 @@
     font-style: normal;
     font-weight: 600;
     line-height: normal;
-    margin: 3px 0 0 10px;
+    margin: 5px 0 0 10px;
   }
 
   .game-datatype {
     color: #2E2E2E;
     text-align: center;
     font-family: Inter;
-    font-size: 12px;
+    font-size: 15px;
     font-style: normal;
     font-weight: 400;
     line-height: normal;
@@ -75,6 +101,7 @@
     display: flex;
     align-items: center;
     flex-direction: column;
+    justify-content: center;
   }
 
   .participate.done {
@@ -93,24 +120,5 @@
     font-style: normal;
     font-weight: 400;
     line-height: normal;
-  }
-
-  .game-point {
-    display: flex;
-    align-items: center;
-    margin-left: 10px;
-    margin-top: 2px;
-    gap: 4px;
-    font-family: Inter;
-    font-size: 12px;
-    font-style: normal;
-    font-weight: 400;
-    line-height: normal;
-    color: #2E2E2E;
-  }
-
-  .game-point img {
-    width: 13px;
-    height: 13px;
   }
 </style>

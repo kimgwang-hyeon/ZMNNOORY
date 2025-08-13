@@ -1,14 +1,20 @@
 <!-- [FILEPATH] src/common/modals/GameModal.vue -->
 <template>
   <div class="modal">
+    <button class="close-btn" @click="emit('close')" aria-label="닫기">×</button>
+
     <BaseInput class="modal-input" v-model="title" :type="'text'" :placeholder="'게임 제목'"></BaseInput>
     <div class="drop-input-box">
-      <input class="drop-input" v-model="difficulty" type="text" placeholder="난이도"></input>
+      <VerticalPicker
+        style="width: 215px;"
+        v-model="difficulty"
+        :options="['EASY', 'MEDIUM', 'HARD', 'VERY_HARD']"
+      />
       <input class="drop-input" v-model="requireDataType" type="text" placeholder="데이터"></input>
     </div>
     <BaseInput class="modal-input" v-model="point" :type="'text'" :placeholder="'획득 포인트'"></BaseInput>
-    <BaseInput class="modal-input" v-model="desc" :type="'text'" :placeholder="'게임 설명'"></BaseInput>
-    <BaseInput class="modal-input" v-model="explain" style="height: 125px;" :type="'text'" :placeholder="'플레이 방법'"></BaseInput>
+    <BaseInput class="modal-input" v-model="desc" :type="'text'" :placeholder="'게임 설명'" maxlength="50"></BaseInput>
+    <BaseInput class="modal-input" v-model="explain" :type="'text'" :placeholder="'플레이 방법'" maxlength="50"></BaseInput>
     <div class="file-input-wrapper">
       <span class="file-name">{{ fileName || '썸네일 이미지' }}</span>
       <label class="upload-button">
@@ -23,9 +29,15 @@
 
 <script setup lang="ts">
   import BaseInput from '../components/shared/BaseInput.vue'
+  import VerticalPicker from '../components/shared/VerticalPicker.vue'
   import { ref } from 'vue'
   import type { GameRegisterPayload } from '@/services/info'
   import { useGameStore } from '@/store/Games'
+
+  const emit = defineEmits<{
+    (e: 'close'): void
+    (e: 'success'): void
+  }>()
 
   const gameStore = useGameStore()
 
@@ -34,7 +46,7 @@
   const title = ref('')
   const desc = ref('')
   const explain = ref('')
-  const difficulty = ref('')
+  const difficulty = ref('EASY')
   const point = ref('')
   const thumbnail = ref<File | null>(null)
   const requireDataType = ref('')
@@ -65,10 +77,17 @@
         difficulty: difficulty.value,
         point: Number(point.value) ?? 0,
         thumbnail: base64Thumbnail,
-        require_data_type: requireDataType.value,
+        requiredDataType: requireDataType.value,
       }
 
-      await gameStore.gameRegister(payload)
+      try {
+        await gameStore.gameRegister(payload)
+        emit('success')   // ✅ 부모에 성공 알림
+        emit('close')     // ✅ 모달 닫기
+      } catch (err) {
+        console.error(err)
+        alert('등록 중 오류가 발생했습니다.')
+      }
     }
 
     reader.readAsDataURL(thumbnail.value)  // File → base64 문자열로 변환
@@ -77,12 +96,11 @@
 
 <style scoped>
   .modal {
-    width: 33.5625rem;
-    height: 43.6875rem;
+    position: relative;
     flex-shrink: 0;
     background: #FFF;
     border: 1px solid black;
-    padding: 24px 48px;
+    padding: 40px;
   }
 
   .modal-input {
@@ -93,7 +111,7 @@
     width: 215px;
     height: 65px;
     border: 1px solid #A0A0A0;
-    color: #A0A0A0;
+    color: #2E2E2E;
     font-family: Inter;
     font-size: 20px;
     font-style: normal;
@@ -181,4 +199,15 @@
     display: none;
   }
 
+  .close-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    border: none;
+    background: none;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #2E2E2E;
+  }
 </style>
