@@ -6,7 +6,7 @@
       <aside class="decorative-sidebar">
         
         <div class="profile-image-wrapper">
-          <img :src="previewUrl || userInfo?.profileImageUrl || '@/assets/test_profile.png'" alt="프로필 이미지" class="profile-picture" />
+          <img :src="previewUrl || userInfo?.profileImageUrl || testProfileImage" alt="프로필 이미지" class="profile-picture" />
 
           <!-- 숨김 파일 입력 -->
           <input
@@ -35,7 +35,7 @@
           </button>
 
         </div>
-        <img src="@/assets/profile_background.jpg" alt="장식 이미지" class="sidebar-image" />
+        <img :src="profileBackgroundImage" alt="장식 이미지" class="sidebar-image" />
       </aside>
 
       <main class="main-content">
@@ -85,6 +85,8 @@ import UserProfile from '@/common/components/mypage/UserProfile.vue';
 import UserVideoList from '@/common/components/mypage/UserVideoList.vue';
 import { useAccountStore } from '@/store/Accounts';
 import { useVideoStore } from '@/store/Videos';
+import testProfileImage from '@/assets/test_profile.png';
+import profileBackgroundImage from '@/assets/profile_background.jpg';
 
 const accountStore = useAccountStore();
 const videoStore = useVideoStore();
