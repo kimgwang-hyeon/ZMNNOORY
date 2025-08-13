@@ -96,7 +96,9 @@ const isAllRequiredAgreed = computed(() => {
 })
 
 function goToNextStep() {
-  if (isAllRequiredAgreed.value) emit('next-step')
+  if (isAllRequiredAgreed.value) {
+    emit('next-step', { optionalConsent: terms.thirdParty })
+  }
 }
 
 /* --------- 약관 보기 모달 --------- */
