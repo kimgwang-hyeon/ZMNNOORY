@@ -16,7 +16,7 @@ const router = useRouter()
 const handleNextStep = (termsData: { optionalConsent: boolean }) => {
   router.push({
     path: '/signup',
-    query: { optionalConsent: termsData.optionalConsent }
+    query: { optionalConsent: termsData.optionalConsent.toString() }
   })
 }
 </script>
