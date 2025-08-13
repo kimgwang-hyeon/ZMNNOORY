@@ -2,10 +2,10 @@
   <AppHeader></AppHeader>
   <div v-if="video" class="video-wrapper">
     <div class="main-content">
-      <video :src="video.videoUrl"></video>
+      <video :src="video.videoUrl" controls playsinline></video>
       <span class="video-title">{{ video.title }}</span>
       <div class="uploader-info">
-        <img :src="video.memberProfileImageUrl" alt="작성자 프로필 이미지">
+        <img :src="video.memberProfileImageUrl ? video.memberProfileImageUrl : baseProfile" alt="작성자 프로필 이미지">
         <div style="display: flex; flex-direction: column; gap: 2px;">
           <span class="uploader-nickname">{{ video.memberNickname }}</span>
           <span class="uploader-id">{{ video.participationId }}번 업로더</span>
@@ -45,7 +45,7 @@
       <hr style="width: 800px; height: 1px; margin: 20px 0;">
       <span class="video-title" style="margin: 0 0 15px 0;">댓글</span>
       <div class="comment-plus">
-        <img :src="me?.profileImageUrl" alt="thumbnail">
+        <img :src="me?.profileImageUrl ? me.profileImageUrl : baseProfile" alt="thumbnail">
         <input type="text" v-model="newComment" placeholder="댓글 작성 ...">
         <button @click="addComment">댓글</button>
       </div>
@@ -83,7 +83,8 @@
   import CommentCard from '@/common/components/shared/CommentCard.vue';
   import VideoCard from '@/common/components/shared/VideoCard.vue';
   import likeIcon from '@/assets/like.png'
-  import nonLikeIcon from '@/assets/non_like.png' 
+  import nonLikeIcon from '@/assets/non_like.png'
+  import baseProfile from '@/assets/test_profile.png'
 
   const commentStore = useCommentStore()
   const videoStore = useVideoStore()
