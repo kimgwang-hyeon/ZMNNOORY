@@ -163,7 +163,8 @@ export class WebRTCManager {
   ): void {
     if (videoElement) {
       this.videoRefs.set(participantId, videoElement);
-      this.attachExistingVideoForParticipant(participantId);
+      // 렌더 루프 직후에 기존 트랙을 붙여 후발 입장자도 즉시 보이도록 함
+      Promise.resolve().then(() => this.attachExistingVideoForParticipant(participantId));
     } else {
       this.videoRefs.delete(participantId);
     }
@@ -191,6 +192,8 @@ export class WebRTCManager {
       this.addLog(`${participant.identity} 참가자가 연결됨`, "info");
       this.ensureParticipantEntry(participant);
       this.setupParticipantEvents(participant);
+      // 후발 입장자의 기존 트랙을 즉시 붙이기
+      this.attachExistingVideoForParticipant(participant.identity);
     });
 
     this.room.on(RoomEvent.ParticipantDisconnected, (participant: Participant) => {
@@ -217,6 +220,12 @@ export class WebRTCManager {
     participant.on('trackUnsubscribed', (_track: RemoteTrack) => {
       this.disconnectParticipantVideo(participant.identity);
     });
+
+    // 후발 입장 시 이미 publish된 트랙을 즉시 붙여주기 위한 보완
+    const tryAttach = () => this.attachExistingVideoForParticipant(participant.identity);
+    participant.on('trackPublished', tryAttach as any);
+    participant.on('trackMuted', tryAttach as any);
+    participant.on('trackUnmuted', tryAttach as any);
   }
 
   private ensureParticipantEntry(participant: Participant): void {
@@ -257,10 +266,15 @@ export class WebRTCManager {
     if (!this.room) return;
 
     const participant = this.room.remoteParticipants.get(participantId);
-    if (participant) {
+    const videoElement = this.videoRefs.get(participantId) || null;
+    if (participant && videoElement) {
       const cameraPub = Array.from(participant.videoTrackPublications.values())[0];
       const videoTrack = cameraPub?.videoTrack;
-      if (videoTrack) videoTrack.attach();
+      if (videoTrack) {
+        videoTrack.attach(videoElement);
+        this.updateParticipantVideoStatus(participantId, true);
+        this.addLog(`${participantId} 기존 원격 비디오 연결됨`, "success");
+      }
     }
   }
 
@@ -287,6 +301,8 @@ export class WebRTCManager {
     try {
       await this.room.localParticipant.enableCameraAndMicrophone();
       this.addLog("로컬 미디어 활성화됨", "success");
+      // 카메라가 활성화된 직후 로컬 비디오 엘리먼트에 트랙을 붙인다
+      this.tryAttachLocalVideo();
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       this.addLog(`로컬 미디어 활성화 실패: ${message}`, "error");
@@ -349,11 +365,15 @@ export class WebRTCManager {
   }
 
   private updateParticipantVideoStatus(participantId: string, videoReady: boolean): void {
-    this.updateState({
-      participants: this.state.participants.map((p: any) =>
-        p.identity === participantId ? { ...p, videoReady } : p
-      ),
-    });
+    const next = this.state.participants.map((p: any) =>
+      p.identity === participantId ? { ...p, videoReady } : p
+    );
+    const prev = this.state.participants;
+    // 변경이 있을 때만 상태 업데이트 (불필요한 리렌더/루프 방지)
+    const changed = next.some((p: any, idx: number) => p.videoReady !== prev[idx]?.videoReady);
+    if (changed) {
+      this.updateState({ participants: next });
+    }
   }
 
   private setupDefaultEventHandlers(): void {

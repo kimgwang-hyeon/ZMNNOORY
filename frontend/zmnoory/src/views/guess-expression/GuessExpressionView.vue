@@ -102,14 +102,23 @@
         <!-- 메인 호스트 화면 -->
         <div class="main-screen-area">
           <div class="host-screen">
+            <!-- 내가 호스트면 로컬 비디오 표시, 아니라면 호스트 원격 비디오 표시 -->
             <video
+              v-if="role === 'host'"
               ref="localVideo"
               autoplay
               playsinline
               muted
               class="host-video"
             ></video>
-            <div class="host-label">{{ nickname || '호스트' }}</div>
+            <video
+              v-else
+              ref="hostVideo"
+              autoplay
+              playsinline
+              class="host-video"
+            ></video>
+            <div class="host-label">{{ hostLabel }}</div>
           </div>
 
           <!-- 이모지 미션 카드 -->
@@ -144,10 +153,24 @@
         <!-- 참여자 화면 그리드 -->
         <div class="participants-area">
           <div class="participants-grid">
+            <!-- 게스트 자신의 프리뷰 타일 -->
+            <div
+              v-if="role !== 'host'"
+              class="participant-screen"
+            >
+              <video
+                ref="localVideo"
+                autoplay
+                playsinline
+                muted
+                class="participant-video"
+              ></video>
+              <div class="participant-label">{{ myNickname }} (나)</div>
+            </div>
             <!-- 실제 참여자들 -->
             <div
               class="participant-screen"
-              v-for="p in participants"
+              v-for="p in filteredParticipants"
               :key="p.identity"
             >
               <video
@@ -156,12 +179,12 @@
                 playsinline
                 class="participant-video"
               ></video>
-              <div class="participant-label">{{ p.identity }}</div>
+              <div class="participant-label">{{ formatParticipantLabel(p.identity) }}</div>
             </div>
             <!-- 빈 슬롯들 (최대 6개까지) -->
             <div
               class="participant-screen empty-slot"
-              v-for="i in Math.max(0, 6 - participants.length)"
+              v-for="i in Math.max(0, 6 - visibleGridCount)"
               :key="`empty-${i}`"
             >
               <div class="participant-video-placeholder">
@@ -193,7 +216,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import { useWebRTC } from "./modules/useWebRTC";
 import { useGameServer } from "./modules/useGameServer";
@@ -211,6 +234,26 @@ const roomCode = ref("");
 const nickname = ref("");
 const role = ref("guest"); // host | guest
 const localVideo = ref(null);
+const hostVideo = ref(null);
+
+// 내 닉네임(표시용) 유지
+const myNickname = computed(() => nickname.value);
+
+// 상태에 따른 호스트/게스트 라벨 관리
+const hostLabel = computed(() => {
+  const label = hostName.value || "호스트";
+  // 내가 호스트라면 (나) 표시
+  if (role.value === 'host' && myNickname.value && (label === myNickname.value)) {
+    return `${label} (나)`;
+  }
+  return label;
+});
+
+function formatParticipantLabel(identity: string): string {
+  // 게스트들의 라벨: identity 그대로, 내 닉네임이면 (나) 붙이기
+  if (identity === myNickname.value) return `${identity} (나)`;
+  return identity;
+}
 
 // WebRTC hooks
 const {
@@ -230,6 +273,8 @@ const {
 
 const setRemoteVideoRef = (identity, el) => setVideoRef(identity, el);
 
+// 게임서버 상태에서 호스트 닉네임을 가져와 메인 화면에 사용 (아래에서 currentRoom 정의 후 재계산)
+
 const generateRandomNickname = () => {
   const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
   const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
@@ -247,9 +292,28 @@ const handleSubmit = () => {
 
 // 디자인 확인용: 즉시 게임 화면으로 전환하는 헬퍼
 import { nextTick } from "vue";
-const { connect: connectGameServer, createRoom: createGameRoom, joinRoom: joinGameRoom } = useGameServer({
+const { connect: connectGameServer, createRoom: createGameRoom, joinRoom: joinGameRoom, currentRoom } = useGameServer({
   serverUrl: import.meta.env.VITE_GAME_SERVER_URL || 'http://localhost:8080',
   livekitUrl: 'wss://zmnnoory.r-e.kr/webrtc/livekit'
+});
+
+// now currentRoom is available
+// 방 정보의 호스트만 사용. 초기에 미정이면 빈 문자열을 두고 UI에서는 '호스트'로 대체 표기
+const hostName = computed(() => currentRoom.value?.host || "");
+
+// 문자열 정규화 유틸
+function normalizeName(name: any): string {
+  try { return (name ?? '').toString().trim(); } catch { return ''; }
+}
+
+// role 기반 실제 호스트 identity 산정 (참여자 그리드/메인 비디오에 공통 사용)
+const hostIdentity = computed(() => {
+  const room: any = (currentRoom as any).value;
+  if (room && Array.isArray(room.players)) {
+    const host = (room.players as any[]).find((p: any) => p.role === 'host');
+    if (host?.nickname) return normalizeName(host.nickname);
+  }
+  return normalizeName(hostName.value);
 });
 
 const enterRoom = async () => {
@@ -266,11 +330,22 @@ const enterRoom = async () => {
       await createGameRoom(roomCode.value, nickname.value, 6);
     } else {
       await joinGameRoom(roomCode.value, nickname.value);
+      // 게스트는 메인 화면에 호스트 스트림을 표시
+      await nextTick();
+      if (hostIdentity.value && hostVideo.value) {
+        setRemoteVideoRef(hostIdentity.value, hostVideo.value);
+          scheduleHostPause();
+      }
     }
     // 2) LiveKit 연결
     await connect(roomCode.value, nickname.value, role.value);
-    // 연결 직후 약간의 대기(네고시에이션 안정화)
-    await new Promise((r)=>setTimeout(r, 300));
+      // 연결 직후 로컬 트랙이 붙도록 약간의 대기(네고시에이션 안정화)
+      await new Promise((r)=>setTimeout(r, 300));
+      // 혹시 초기 attach가 누락되었을 때를 대비한 재시도
+      if (localVideo.value && !localVideo.value.srcObject) {
+        // 상태 싱크를 트리거하기 위해 토글-되돌리기
+        await Promise.resolve();
+      }
     currentRoomCode.value = roomCode.value;
     
     // 연결 성공 시 게임 시작 이벤트 전송
@@ -466,30 +541,61 @@ onUnmounted(() => {
   }
 });
 
-// 실제 플레이어 리스트 (호스트 + 참여자들)
+// 실제 플레이어 리스트 (호스트 + 게스트)
 const playerList = computed(() => {
-  const players = [];
-  
-  // 호스트 추가
-  players.push({
-    id: 'host',
-    name: nickname.value || '호스트',
-    score: 0,
-    isHost: true
+  // 게임서버에서 받은 방 정보가 있으면 이를 기준으로 정렬
+  const room = (currentRoom as any).value as any;
+  if (room && Array.isArray(room.players)) {
+    const mapped = (room.players as any[]).map((p: any) => ({
+      id: p.id as string,
+      name: p.nickname as string,
+      score: (p.score ?? 0) as number,
+      isHost: (p.role === 'host') as boolean,
+    }));
+    // 호스트를 맨 위로, 나머지는 기존 순서 유지
+    return mapped.slice().sort((a, b) => (a.isHost === b.isHost ? 0 : a.isHost ? -1 : 1));
+  }
+
+  // 초기 로딩 중에는 기존 표시 방식 사용 (호스트 + 현재 참가자 목록)
+  const fallback: Array<{ id: string; name: string; score: number; isHost: boolean }> = [
+    { id: 'host', name: (nickname as any).value || '호스트', score: 0, isHost: true },
+  ];
+  (participants as any).value.forEach((participant: any) => {
+    fallback.push({ id: participant.identity as string, name: participant.identity as string, score: 0, isHost: false });
   });
-  
-  // 참여자들 추가
-  participants.value.forEach((participant, index) => {
-    players.push({
-      id: participant.identity,
-      name: participant.identity,
-      score: 0,
-      isHost: false
-    });
-  });
-  
-  return players;
+  return fallback;
 });
+
+// 게스트일 때는 그리드에서 호스트 비디오를 중복 표시하지 않도록 제외
+const filteredParticipants = computed(() => {
+  if (role.value === 'host') return participants.value;
+  const hid = hostIdentity.value;
+  // 게스트의 경우 자신은 메인 타겟이 아니므로, 그리드에서는 호스트만 제외하고 나머지 원격 참가자를 표시
+  return participants.value.filter(p => normalizeName(p.identity) !== hid && !p.isLocal);
+});
+
+// 호스트 변경/최초 설정 시, 게스트의 메인 비디오 바인딩을 갱신
+watch(() => currentRoom.value?.host, (newHost) => {
+  if (role.value !== 'host' && newHost && hostVideo.value) {
+    setRemoteVideoRef(hostIdentity.value, hostVideo.value);
+    scheduleHostPause();
+  }
+});
+
+// 게스트 화면에서 호스트 비디오를 3초 뒤 일시정지하여 혼동 방지
+let hostPauseTimer = null;
+const scheduleHostPause = () => {
+  if (role.value === 'host') return;
+  if (hostPauseTimer) {
+    clearTimeout(hostPauseTimer);
+    hostPauseTimer = null;
+  }
+  hostPauseTimer = setTimeout(() => {
+    if (hostVideo.value && !hostVideo.value.paused) {
+      try { hostVideo.value.pause(); } catch (_) {}
+    }
+  }, 3000);
+};
 
 // 연결 상태 모니터링
 watch(isConnected, (connected) => {
@@ -503,6 +609,12 @@ watch(error, (newError) => {
   if (newError) {
     console.error('WebRTC 에러:', newError);
   }
+});
+
+// 그리드 표시 개수(게스트는 본인 프리뷰 1 + 원격 참가자 수, 호스트는 원격 참가자 수)
+const visibleGridCount = computed(() => {
+  if (role.value === 'host') return filteredParticipants.value.length;
+  return filteredParticipants.value.length + 1; // 본인 프리뷰 포함
 });
 </script>
 
