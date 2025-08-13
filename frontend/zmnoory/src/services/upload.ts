@@ -1,4 +1,5 @@
 import axios from '@/services/axios'
+import axiosClean from 'axios' // Clean axios instance for S3 uploads
 
 const LOCAL_URL = "http://localhost:8080"
 const API_URL = window.location.hostname === "localhost"
@@ -8,7 +9,7 @@ const API_URL = window.location.hostname === "localhost"
 export interface ProfileImageUploadUrlResponse {
   participationId: null
   uploadUrl: string
-  key: string
+  objectKey: string
   message: string
 }
 
@@ -36,29 +37,85 @@ export interface ParticipationCompletePayload {
   isPublic: boolean
 }
 
+// MIME type normalization function
+function normalizeContentType(contentType: string): string {
+  const normalizedType = contentType.toLowerCase()
+  
+  // Normalize common image MIME types
+  const mimeTypeMap: Record<string, string> = {
+    'image/jpg': 'image/jpeg',
+    'image/jpeg': 'image/jpeg',
+    'image/png': 'image/png',
+    'image/webp': 'image/webp',
+    'image/gif': 'image/gif'
+  }
+  
+  return mimeTypeMap[normalizedType] || normalizedType
+}
+
 export const profileImageService = {
   async getUploadUrl(fileName: string, contentType: string, isTest?: boolean): Promise<ProfileImageUploadUrlResponse> {
+    const normalizedContentType = normalizeContentType(contentType)
+    console.log('Original contentType:', contentType, '→ Normalized:', normalizedContentType)
+    
     const connect_url = isTest ? LOCAL_URL : API_URL
+    
+    // Use URLSearchParams for application/x-www-form-urlencoded format
+    const formData = new URLSearchParams()
+    formData.append('fileName', fileName)
+    formData.append('contentType', normalizedContentType)
+    
     const response = await axios.post(
-      `${connect_url}/api/members/profile-image/upload-url?fileName=${encodeURIComponent(fileName)}&contentType=${encodeURIComponent(contentType)}`
+      `${connect_url}/api/members/profile-image/upload-url`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded'
+        }
+      }
     )
+    console.log('Raw API response:', response.data)
+    console.log('response.data.body?.data:', response.data.body?.data)
+    console.log('Final returned value:', response.data.body?.data || response.data)
     return response.data.body?.data || response.data
   },
 
   async uploadToS3(uploadUrl: string, file: File): Promise<void> {
-    await axios.put(uploadUrl, file, {
+    const normalizedContentType = normalizeContentType(file.type)
+    console.log('Upload contentType:', file.type, '→ Normalized:', normalizedContentType)
+    
+    // Use clean axios instance to avoid Authorization header conflict with presigned URL
+    await axiosClean.put(uploadUrl, file, {
       headers: {
-        'Content-Type': file.type
+        'Content-Type': normalizedContentType
       }
     })
   },
 
-  async updateProfile(key: string, isTest?: boolean): Promise<ProfileImageUpdateResponse> {
+  async updateProfile(objectKey: string, isTest?: boolean): Promise<ProfileImageUpdateResponse> {
     const connect_url = isTest ? LOCAL_URL : API_URL
+    
+    // Use URLSearchParams for application/x-www-form-urlencoded format
+    const formData = new URLSearchParams()
+    formData.append('key', objectKey)
+    
     const response = await axios.patch(
-      `${connect_url}/api/members/profile-image?key=${encodeURIComponent(key)}`
+      `${connect_url}/api/members/profile-image`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded'
+        }
+      }
     )
-    return response.data.body?.data || response.data
+    console.log('updateProfile raw response:', response.data)
+    
+    // Backend returns URL string directly, wrap it in expected format
+    const urlString = response.data.body?.data || response.data
+    return {
+      data: urlString,
+      message: '프로필 이미지가 업데이트되었습니다.'
+    }
   }
 }
 
@@ -73,7 +130,8 @@ export const participationVideoService = {
   },
 
   async uploadToS3(uploadUrl: string, file: File | Blob, contentType: string): Promise<void> {
-    await axios.put(uploadUrl, file, {
+    // Use clean axios instance to avoid Authorization header conflict with presigned URL
+    await axiosClean.put(uploadUrl, file, {
       headers: {
         'Content-Type': contentType
       }

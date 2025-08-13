@@ -5,7 +5,7 @@
       <img :src="video.thumbnailUrl" alt="video thumbnail">
     </div>
     <div class="video-info">
-      <img class="profile" src="@/assets/test_profile.png" alt="profile">
+      <img class="profile" :src="video.memberProfileImageUrl || fallbackProfileImage" alt="profile">
       <div class="text-info">
         <span class="title">{{ video.title }}</span>
         <span class="nickname">{{ video.memberNickname }}</span>
@@ -15,12 +15,14 @@
 </template>
 
 <script setup lang="ts">
+  import fallbackProfileImage from '@/assets/test_profile.png'
 
   defineProps<{
     video: {
       title: string
       memberNickname: string
       thumbnailUrl: string
+      memberProfileImageUrl?: string
     }
   }>()
 </script>
