@@ -246,10 +246,10 @@ async function importFaceModel(){
 async function loginCheck(){
   // await accounStore.getMyDetail();
   if(accounStore.member_me == null){
-    console.warn("계정 로그인 실패")
+    console.warn("계정 로그인 실패, 잘못된 동작")
     temp_myInfo = null;
   }
-  else{
+  else if(props.isTest){
     temp_myInfo = accounStore.member_me!;
     temp_myEmail = temp_myInfo.email!
     gameStore.getGameDetail(1);
@@ -261,6 +261,9 @@ async function loginCheck(){
       email: temp_myEmail,
       gameTitle: game_name
     })
+  }
+  else{
+    console.log("사용자가 정보 제공 동의를 하지 않아 데이터를 수집하지 않음") 
   }
 }
 
@@ -468,6 +471,11 @@ async function GameOver(){
 
     if(temp_myInfo == null){
       console.warn("계정 정보가 없습니다. 게임 결과를 업로드할 수 없습니다.")
+      emit_Result("emit_gameResult", "fail")
+    }
+    else if(!props.isTest){
+      console.warn("사용자가 정보 제공을 동의하지 않았습니다. 게임을 바로 종요합니다.")
+      emit_Result("emit_gameResult", "fail")
     }
     else{
       await uploadS3();
