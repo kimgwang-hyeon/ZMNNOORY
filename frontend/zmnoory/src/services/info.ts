@@ -111,7 +111,6 @@ export interface MyMember{
   optionalConsent : boolean;
   point: number;
   role: string;
-  optionalConsent: boolean;
   profileImageUrl: string;
 }
 
