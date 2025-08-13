@@ -136,7 +136,7 @@ let gameManager : GameManager;
 let mediaManager : MediaManager
 /* -----------------------------------*/
 
-const accounStore = useAccountStore();
+const accountStore = useAccountStore();
 const participationStore  = useParticipationStore();
 const gameStore = useGameStore();
 
@@ -245,17 +245,17 @@ async function importFaceModel(){
 
 
 async function loginCheck(){
-  // await accounStore.getMyDetail();
-  if(accounStore.member_me == null){
+  console.log(" flag ",accountStore.member_me?.optionalConsent);
+
+  if(accountStore.member_me == null){
     console.warn("계정 로그인 실패, 잘못된 동작")
     temp_myInfo = null;
   }
-  else if(props.isTest){
-    temp_myInfo = accounStore.member_me!;
+  else if(!props.isTest){
+    temp_myInfo = accountStore.member_me!;
     temp_myEmail = temp_myInfo.email!
     gameStore.getGameDetail(1);
     console.log(".타이틀!!!!!! " ,gameStore.game_detail?.title);
-
     game_name = gameStore.game_detail?.title!;
     
     await participationStore.gameStart({
@@ -474,7 +474,7 @@ async function GameOver(){
       console.warn("계정 정보가 없습니다. 게임 결과를 업로드할 수 없습니다.")
       emit_Result("emit_gameResult", "fail")
     }
-    else if(!props.isTest){
+    else if(props.isTest){
       console.warn("사용자가 정보 제공을 동의하지 않았습니다. 게임을 바로 종요합니다.")
       emit_Result("emit_gameResult", "fail")
     }

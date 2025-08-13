@@ -161,12 +161,13 @@ let member: MyMember | null = null
 onMounted(async () => {
   await gamestore.getGameDetail(gameId.value)
 
-  if (accountStore.member_me == null) {
+  if (accountStore.member_me == null && accountStore.isLoggedIn) {
     member = await accountStore.getMyDetail()
   } else {
     member = accountStore.member_me
   }
-  ref_isTest.value = member?.optionalConsent!
+  console.log("찍히고 있다 찍히고 있어 !! ", member?.optionalConsent)
+  ref_isTest.value = !member?.optionalConsent!
 })
 
 const gameResult = ref<string | null>(null)
@@ -240,16 +241,16 @@ function onGameExit() {
 /* ===== 메인 레이아웃(개선) ===== */
 .game-detail {
   display: flex;
-  gap: 40px;
+  gap: 50px;
   padding: 60px 20px;
   max-width: 1200px;
   margin: 0 auto;
 }
 
 .thumbnail-wrapper img {
-  width: 780px;
+  width: 760px;
   height: 560px;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 12px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
 }
@@ -502,7 +503,7 @@ hr {
   gap: 24px;
 }
 .preview-video {
-  width: 100%;
+  width: 70%;
   aspect-ratio: 16 / 9;
   background: #000;
   border-radius: 12px;
@@ -510,7 +511,7 @@ hr {
 }
 .form-pane {
   background: #fff;
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 20px;
   box-shadow: 0 10px 24px rgba(0,0,0,0.12);
   max-height: 88vh;
