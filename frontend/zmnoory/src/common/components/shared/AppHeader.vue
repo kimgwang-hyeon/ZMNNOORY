@@ -262,6 +262,14 @@
     border-bottom: 1px solid #f0f0f0;
   }
 
+/* hover 효과 */
+@media (hover: hover) and (pointer: fine) {
+  .mobile-nav-item:hover {
+    background-color: #FAF4EF; /* 살짝 밝은 베이지 */
+    padding-left: 8px;         /* 왼쪽으로 약간 밀리는 느낌 */
+  }
+}
+
   .mobile-nav-item:last-child {
     border-bottom: none;
   }
