@@ -32,11 +32,13 @@
           <video :src="ref_videoURL!" controls autoplay class="preview-video"></video>
           <div class="form-pane">
           <VideoModal
-            v-if="accountStore.member_me?.email && s3Url"
+            v-if="accountStore.member_me?.email && videoS3Url"
             :email="accountStore.member_me?.email"
             :gameTitle="game.title"
-            :videoUrl="s3Url"
+            :videoUrl="videoS3Url!"
             :image-crops="imageCrops!"
+            :thumbnail-url="thumbnailS3Url!"
+            :video-blob="ref_videoBlob!"
 
             @emit_uploadfinish="handleUploadFinish"
             @refresh="handleUploadFinish"
@@ -59,9 +61,9 @@
           </BaseButton>
           <GameComponent
           @emit_game-result="handleGameResult"  
-          @emit_s3url="handleS3Result"
           @emit_crop-images="handleCropImage"
           @emit_video="handleVideoURL"
+          @emit_videoBlob = "handleVideoBlob"
           v-if="showGame"/>
     </div>
     <div v-if="ref_showResultModal" class="overlay">
@@ -101,7 +103,6 @@ import { useParticipationStore } from '@/store/Participations';
     console.log("id : ",props.id);
     return Number(props.id)
   })
-
   const GameComponent = computed(() => {
     const loader = loadGameById(gameId.value)
     console.log("loader : ",loader)
@@ -110,7 +111,8 @@ import { useParticipationStore } from '@/store/Participations';
 
    
   const showGame = ref<boolean>(false)
-  const s3Url = ref<string | null>(null)
+  const videoS3Url = ref<string | null>(null)
+  const thumbnailS3Url = ref<string| null>(null)
   const imageCrops = ref<ImagePayload[]|null>(null)
   const game  = computed(() => {
     return gamestore.game_detail
@@ -118,6 +120,7 @@ import { useParticipationStore } from '@/store/Participations';
 
   const ref_videoURL = ref<string>("");
   const ref_showResultModal = ref<boolean>(false);
+  const ref_videoBlob = ref<Blob>();
   let member : MyMember |null;
 
  onMounted(async () => {
@@ -140,13 +143,7 @@ import { useParticipationStore } from '@/store/Participations';
           showGame.value  = false;
           ref_showResultModal.value = true;
       }
-      
     // 상태 저장, 처리 가능
-  }
-
-  function handleS3Result(result:string){
-    // console.log("s3 link!!!!!!!!!!!!! ", result);
-    s3Url.value = result
   }
 
   function handleCropImage(result: ImagePayload[]){
@@ -157,6 +154,9 @@ import { useParticipationStore } from '@/store/Participations';
     ref_videoURL.value = result;
   }
 
+  function handleVideoBlob(result : Blob){
+    ref_videoBlob.value = result;
+  }
 
   const isUpload = ref<boolean|null>(false);
 
@@ -178,6 +178,10 @@ import { useParticipationStore } from '@/store/Participations';
     })
 
     console.log("public url! ", participationStore.public_presigned_url);
+    const publicurl = participationStore.public_presigned_url;
+
+    videoS3Url.value = publicurl?.videoUploadUrl!
+    thumbnailS3Url.value = publicurl?.thumbnailUploadUrl!
   }
 
 

@@ -169,6 +169,7 @@ export interface ParticipateReward {
   thumbnailUrl: string
   title: string
   description: string
+  isPublic : true
 }
 
 export interface UrlPayload {

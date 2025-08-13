@@ -29,8 +29,8 @@
           <!-- 종료 UI 오버레이 -->
     <div v-if="ref_timeOver" class="game-over-overlay">
       <h1> 실패 ㅠㅠ </h1>
-      <p>시간초과 되셨습니다!</p>
-        <div  v-show ="ref_isSuccess">
+      <p>시간초과 되셨습니다! </p>
+        <div v-show ="ref_isSuccess">
           <BaseButton @click="restart">다시 시작</BaseButton>
           <BaseButton @click="exit">나가기</BaseButton>
        </div>
@@ -109,9 +109,9 @@ const ref_isSuccess = ref(false);
 //fail
 const emit_Result = defineEmits<{
   (e:'emit_gameResult' , value : string) : void
-  (e:'emit_s3url', value:string) : void
   (e:'emit_cropImages', value:ImagePayload[]):void
   (e:'emit_video', value:string):void
+  (e: 'emit_videoBlob', value:Blob) : void
 }>()
 
 
@@ -495,9 +495,10 @@ async function uploadS3() : Promise<boolean>{
         contentType:"video/webm"
       })
     const s3_url = participationStore.presigned_url?.uploadUrl
-    // const blob = new Blob(mediaManager.canvasRecordedChunks, {type:'video/webm'});
-    const blob = new Blob(mediaManager.normalRecordedChunks, {type:'video/webm'});
 
+    //원본 영상 업로드
+    const blob = new Blob(mediaManager.normalRecordedChunks, {type:'video/webm'});
+    const blob2 = new Blob(mediaManager.canvasRecordedChunks, {type:'video/webm'});
 
     // await S3UploadStore.uploadVideoToS3(blob, s3_url!);
     // let flag = S3UploadStore.uploadVideoResult;
@@ -507,9 +508,9 @@ async function uploadS3() : Promise<boolean>{
 
       console.log("record  : ",ref_recordedVideoURL.value);
     if(flag == true){
-      emit_Result("emit_s3url", s3_url!);
       emit_Result("emit_cropImages", ref_capturedImages.value);
       emit_Result("emit_video", ref_recordedVideoURL.value!);
+      emit_Result("emit_videoBlob", blob2);
       ref_isSuccess.value = true;
     }    
     else{
