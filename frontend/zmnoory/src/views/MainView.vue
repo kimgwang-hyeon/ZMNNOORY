@@ -28,6 +28,9 @@
       </div>
     </div>
 
+
+
+    
     <!-- 영상 목록 -->
     <div class="container" v-reveal>
       <div>
@@ -235,6 +238,7 @@
     flex-direction: row;
     text-decoration: none;
   }
+
 
   .game-list {
     display: flex;

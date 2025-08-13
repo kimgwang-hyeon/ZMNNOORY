@@ -102,7 +102,7 @@ export const useAccountStore = defineStore('account', () => {
     await checkAuthStatus(isTest, true)
    
       console.log('✅ 로그인 성공')
-      router.push('/')
+      router.push('/main')
     } catch (err) {
       console.error('로그인 실패:', err)
       sessionStorage.removeItem(TOKEN_KEY)       // 🔻 추가
