@@ -13,7 +13,7 @@ import TermsAgreementForm from '@/common/components/signup/TermsAgreementForm.vu
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
-const handleNextStep = (termsData) => {
+const handleNextStep = (termsData: { optionalConsent: boolean }) => {
   router.push({
     path: '/signup',
     query: { optionalConsent: termsData.optionalConsent }
