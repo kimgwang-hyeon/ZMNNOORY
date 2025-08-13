@@ -133,10 +133,14 @@ import { RouterLink } from 'vue-router'
   border-radius: 4px;
   cursor: pointer;
   margin-top: 10px;
+    transition: all 0.2s ease; /* 부드러운 변화 */
 }
 
-.login-button:hover{
-  
+
+.login-button:hover {
+  background-color: #E9DACB; /* 살짝 진하게 */
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
 }
 
 /* 하단 도장 + 푸터 */
