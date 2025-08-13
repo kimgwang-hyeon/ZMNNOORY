@@ -174,6 +174,24 @@
     line-height: normal;
   }
 
+.login-button,
+.signup-button {
+  transition: all 0.25s ease; /* hover 전환 부드럽게 */
+}
+
+/* 로그인 버튼 hover */
+.login-button:hover {
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+/* 회원가입 버튼 hover */
+.signup-button:hover {
+  color: white;
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
   .search-button {
     border: none;
     background: none;
