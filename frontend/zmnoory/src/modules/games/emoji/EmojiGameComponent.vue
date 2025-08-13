@@ -42,15 +42,6 @@
       </div>
   </div>
 
-    <!-- <div v-if="ref_recordedVideoURL" class="captured-preview video">
-    <h3>녹화된 영상1:</h3>
-    <video :src="ref_recordedVideoURL" controls autoplay loop></video>
-   <div v-if="ref_normalRecordedVideoURL" class="captured-preview video">
-    <h3>녹화된 영상2:</h3>
-    <video :src="ref_normalRecordedVideoURL" controls autoplay loop></video>
-   </div>
-   </div> -->
-
 </template>
 
 <script lang="ts" setup>
@@ -114,6 +105,10 @@ const emit_Result = defineEmits<{
   (e: 'emit_videoBlob', value:Blob) : void
 }>()
 
+
+const props = defineProps<{
+  isTest : boolean
+}>()
 
 // 🎮 Three.js 기본 구성
 let canvas: HTMLCanvasElement
@@ -204,6 +199,8 @@ onMounted(async () => {
     await importFaceModel();
     await loginCheck();
     await awake();
+
+    console.log("isTest ",props.isTest);
 
     window.addEventListener('resize', resizeRendererToDisplaySize);
     //window.addEventListener('resize', resizeCanvasToDisplaySize);

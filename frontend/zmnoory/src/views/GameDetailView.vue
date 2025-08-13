@@ -60,6 +60,7 @@
                 </svg>
           </BaseButton>
           <GameComponent
+           :is-test="true"
           @emit_game-result="handleGameResult"  
           @emit_crop-images="handleCropImage"
           @emit_video="handleVideoURL"
