@@ -219,7 +219,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
 import { REGEX, HELPERS, STATUS, type Status } from '@/constants/form';
 import { useAccountStore } from '@/store/Accounts';
 import { ADJECTIVES, NOUNS } from '@/constants/nicknameData';
@@ -232,6 +232,14 @@ import invisibleIcon from '@/assets/password_invisible.png'
 
 const accountStore = useAccountStore();
 const router = useRouter();
+const route = useRoute();
+
+// 약관 페이지에서 전달받은 선택 약관 동의 여부
+const optionalConsent = ref(route.query.optionalConsent === 'true');
+
+// 디버깅용 로그
+console.log('[DEBUG] 쿼리 파라미터 optionalConsent:', route.query.optionalConsent);
+console.log('[DEBUG] 선택 약관 동의 여부:', optionalConsent.value);
 
 /* ---------- 날짜 옵션 ---------- */
 const currentYear = new Date().getFullYear();
@@ -454,8 +462,8 @@ const submit = async () => {
   // ✅ 서버 enum으로 매핑
   const genderMapped = form.gender === '남' ? 'MALE' : 'FEMALE';
 
-  // 서버로 보낼 최종 페이로드 (role 제거)
-  const requestPayload = { ...payload, birthday, gender: genderMapped };
+  // 서버로 보낼 최종 페이로드 (optionalConsent 포함)
+  const requestPayload = { ...payload, birthday, gender: genderMapped, optionalConsent: optionalConsent.value };
 
   console.log('[SIGNUP][REQUEST] ->', JSON.stringify(requestPayload));
 
