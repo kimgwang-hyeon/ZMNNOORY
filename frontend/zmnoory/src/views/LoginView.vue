@@ -3,7 +3,7 @@
   <div class="login-container">
     <img src="@/assets/LoginBackGround.png" alt="배경" class="bg-image-element" />
 
-    <div class="login-card">
+    <div class="login-card reveal-login">
       <RouterLink :to="{name: 'main'}">
         <img src="@/assets/home_button.png" alt="홈으로" class="to-home">
       </RouterLink>
@@ -75,4 +75,46 @@
     z-index: 2;
     width: 20px;
   }
+
+
+  /* ✨ 로그인 카드 진입 애니메이션 */
+@keyframes fadeUpLogin {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.reveal-login {
+  /* 처음 진입할 때 한 번만 자연스럽게 등장 */
+  animation: fadeUpLogin 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+/* 카드 내부 요소도 아주 미세하게 순차 등장 (감초 느낌) */
+.reveal-login .login-form > * {
+  opacity: 0;
+  animation: fadeUpLogin 420ms ease both;
+}
+
+/* 순서에 따라 40ms 정도만 지연 */
+.reveal-login .login-form > *:nth-child(1) { animation-delay: 80ms; }
+.reveal-login .login-form > *:nth-child(2) { animation-delay: 120ms; }
+.reveal-login .login-form > *:nth-child(3) { animation-delay: 160ms; }
+.reveal-login .login-form > *:nth-child(4) { animation-delay: 200ms; }
+.reveal-login .login-form > *:nth-child(5) { animation-delay: 240ms; }
+
+/* 접근성: 모션 최소화 환경에서는 즉시 표시 */
+@media (prefers-reduced-motion: reduce) {
+  .reveal-login,
+  .reveal-login .login-form > * {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
 </style>

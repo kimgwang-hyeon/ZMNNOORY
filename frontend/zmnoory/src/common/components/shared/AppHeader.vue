@@ -146,7 +146,13 @@
     color: #2E2E2E;
     font-size: 24px;
     font-weight: 600;
+    transition: color 0.2s ease;
   }
+
+/* hover 시 글자 색상 살짝 변경 */
+.nav-item:hover {
+  color: #C4A484/* 강조 색상: 필요 시 브랜드 컬러로 변경 */
+}
 
   .user-menu {
     position: relative;
@@ -173,6 +179,24 @@
     font-family: Inter, sans-serif;
     line-height: normal;
   }
+
+.login-button,
+.signup-button {
+  transition: all 0.25s ease; /* hover 전환 부드럽게 */
+}
+
+/* 로그인 버튼 hover */
+.login-button:hover {
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+/* 회원가입 버튼 hover */
+.signup-button:hover {
+  color: white;
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
 
   .search-button {
     border: none;
