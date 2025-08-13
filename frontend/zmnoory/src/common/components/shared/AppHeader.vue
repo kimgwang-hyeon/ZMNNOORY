@@ -91,9 +91,7 @@
   const accountStore = useAccountStore()
   const loggedIn = computed(() => accountStore.isLoggedIn)
   const userProfileImage = computed(() => {
-    // 추후 store의 실제 프로필 이미지 필드로 교체
-    // return accountStore.userInfo?.profileImage
-    return testProfileImage
+    return accountStore.userInfo?.profileImageUrl || testProfileImage
   })
 
   function handleLogout () {

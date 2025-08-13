@@ -25,22 +25,23 @@
             <span class="label">생년월일</span>
             <span class="value">{{ formattedBirthday }}</span>
           </div>
-          <div class="stats-container">
-            <div class="stat-box">
-              <span class="stat-label">보유 포인트</span>
-              <span class="stat-value">
-                {{ user.point }}
-                <img src="@/assets/currency_symbol.png" alt="포인트" class="currency-icon" />
-              </span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-label">쿠폰함</span>
-              <span class="stat-value">0 개</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-label">촬영 영상</span>
-              <span class="stat-value">{{ videoCount }} 개</span>
-            </div>
+        </div>
+        
+        <div class="stats-container">
+          <div class="stat-box">
+            <span class="stat-label">보유 포인트</span>
+            <span class="stat-value">
+              {{ user.point }}
+              <img src="@/assets/currency_symbol.png" alt="포인트" class="currency-icon" />
+            </span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">쿠폰함</span>
+            <span class="stat-value">0 개</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">촬영 영상</span>
+            <span class="stat-value">{{ videoCount }} 개</span>
           </div>
         </div>
       </div>
@@ -129,26 +130,6 @@
 
             </div>
 
-            <div class="stats-container">
-                <div class="stat-box">
-                    <span class="stat-label">보유 포인트</span>
-                    <span class="stat-value">
-                    {{ user.point }}
-                    <img src="@/assets/currency_symbol.png" alt="포인트" class="currency-icon" />
-                    </span>
-                </div>
-
-                <div class="stat-box">
-                    <span class="stat-label">쿠폰함</span>
-                    <span class="stat-value">0 개</span>
-                </div>
-
-                <div class="stat-box">
-                    <span class="stat-label">촬영 영상</span>
-                    <span class="stat-value">{{ videoCount }} 개</span>
-                </div>
-
-            </div>
         </div>
     </div>
 
@@ -177,10 +158,12 @@ import { ref, reactive, computed, watch, nextTick } from 'vue';
 import { useAccountStore } from '@/store/Accounts';
 import type { UpdatePayload, Member } from '@/services/info';
 import type { PropType } from 'vue';
+import { profileImageService } from '@/services/upload';
 
 const props = defineProps({
   user: { type: Object as PropType<Member | null>, default: null },
-  videoCount: { type: Number, default: 0 }
+  videoCount: { type: Number, default: 0 },
+  selectedPhoto: { type: Object as PropType<File | null>, default: null }
 });
 
 
@@ -189,7 +172,7 @@ const props = defineProps({
 const isEditing = ref(false);
 const saving = ref(false);
 const accountStore = useAccountStore();
-const emit = defineEmits(['update:isEditing']);
+const emit = defineEmits(['update:isEditing', 'photo-uploaded', 'photo-cancelled']);
 
 watch(isEditing, v => emit('update:isEditing', v));
 
@@ -220,7 +203,8 @@ const hasChanges = computed(() => {
   return (
     formData.value.nickname.trim() !== props.user.nickname ||
     formData.value.gender !== props.user.gender ||
-    formData.value.birthday !== origBirthday
+    formData.value.birthday !== origBirthday ||
+    props.selectedPhoto !== null
   );
 });
 
@@ -251,6 +235,7 @@ const onCancel = () => {
   initializeFormData();
   resetFieldEdit();
   isEditing.value = false;
+  emit('photo-cancelled');
 };
 
 const onSave = async () => {
@@ -262,24 +247,53 @@ const onSave = async () => {
   if (!['MALE','FEMALE'].includes(formData.value.gender)) return alert('성별을 선택하세요.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(formData.value.birthday)) return alert('생년월일 형식이 올바르지 않습니다.');
 
-  const payload: UpdatePayload = {
-    email: props.user.email,
-    nickname: name,
-    gender: formData.value.gender as 'MALE'|'FEMALE',
-    birthday: formData.value.birthday,
-  };
-
   try {
     saving.value = true;
+
+    // 프로필 사진 업로드 처리
+    if (props.selectedPhoto) {
+      try {
+        const uploadUrlResponse = await profileImageService.getUploadUrl(
+          props.selectedPhoto.name,
+          props.selectedPhoto.type,
+          false
+        );
+        
+        await profileImageService.uploadToS3(uploadUrlResponse.uploadUrl, props.selectedPhoto);
+        
+        const updateResponse = await profileImageService.updateProfile(uploadUrlResponse.objectKey, false);
+        
+        console.log('Profile image updated:', updateResponse.data);
+      } catch (photoError) {
+        console.error('Profile image upload failed:', photoError);
+        alert('프로필 사진 업로드에 실패했습니다.');
+        return;
+      }
+    }
+
+    // 회원정보 업데이트
+    const payload: UpdatePayload = {
+      email: props.user.email,
+      nickname: name,
+      gender: formData.value.gender as 'MALE'|'FEMALE',
+      birthday: formData.value.birthday,
+    };
+
     await accountStore.Update(props.user.email, payload);
+    
+    // 사용자 정보 새로고침
+    await accountStore.checkAuthStatus(false, true);
+    
     resetFieldEdit();
     isEditing.value = false;
+    emit('photo-uploaded');
   } catch (e) {
     alert('수정에 실패했습니다. 다시 시도해주세요.');
   } finally {
     saving.value = false;
   }
 };
+
 
 </script>
 
@@ -429,6 +443,17 @@ const onSave = async () => {
 .button-cancel,.button-save{padding:10px 20px;border:0;border-radius:8px;font-size:16px;font-weight:600;cursor:pointer}
 .button-cancel{background:#e9ecef;color:#495057}
 .button-save{background:#2E2E2E;color:#fff}
+
+.profile-section {
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
+  margin-bottom: 35px;
+}
+
+.profile-image-section {
+  flex: 0 0 auto;
+}
 
 .info-body .details-container,
 .edit-form .details-container {
