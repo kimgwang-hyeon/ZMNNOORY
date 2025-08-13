@@ -30,9 +30,6 @@ data:
       port_range_start: {{ .Values.coturn.config.minPort }}
       port_range_end: {{ .Values.coturn.config.maxPort }}
       use_external_ip: true
-      use_client_subnet: true
-      # ensure websocket signaling works behind ingress
-      use_tls: false
     
     # LiveKit 내장 TURN 서버 활성화 (UDP만 사용, TLS 인증서 없이)
     turn:
