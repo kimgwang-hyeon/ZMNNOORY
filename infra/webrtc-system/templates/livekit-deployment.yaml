@@ -40,6 +40,9 @@ spec:
             - name: rtmp
               containerPort: {{ .Values.livekit.config.port.rtmp }}
               protocol: TCP
+            - name: turn-udp
+              containerPort: 3478
+              protocol: UDP
           args:
             - --config
             - /etc/livekit.yaml
