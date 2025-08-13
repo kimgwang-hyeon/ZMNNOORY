@@ -1,0 +1,41 @@
+namespace: webrtc-system
+createNamespace: false
+
+image:
+  repository: localhost:32000/guess-expression-gameserver
+  tag: "1.0.0"
+  pullPolicy: Always
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: true
+  className: "nginx"
+  host: "zmnnoory.r-e.kr"
+  path: "/game"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 300m
+    memory: 512Mi
+
+env:
+  PORT: "8080"
+  NODE_ENV: "production"
+  LIVEKIT_URL: "wss://zmnnoory.r-e.kr/webrtc/livekit"
+  CORS_ORIGIN: "*"
+  MAX_PLAYERS_PER_ROOM: "6"
+  GAME_ROUNDS: "10"
+  SHOW_EMOJI_TIME: "10"
+  ANSWER_SUBMIT_TIME: "5"
+  ANSWER_REVEAL_TIME: "5"
+  WAITING_TIME: "5"
+
+secrets:
+  LIVEKIT_API_KEY: "devkey"
+  LIVEKIT_API_SECRET: "webrtc-dev-secret"

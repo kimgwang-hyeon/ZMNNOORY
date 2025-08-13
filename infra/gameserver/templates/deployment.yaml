@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guess-expression-gameserver
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: guess-expression-gameserver
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: guess-expression-gameserver
+  template:
+    metadata:
+      labels:
+        app: guess-expression-gameserver
+    spec:
+      containers:
+        - name: gameserver
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: gameserver-config
+            - secretRef:
+                name: gameserver-secrets
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

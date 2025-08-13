@@ -1,0 +1,37 @@
+{
+  "name": "guess-expression-game-server",
+  "version": "1.0.0",
+  "description": "GuessExpression 게임을 위한 Node.js 24 WebSocket 서버",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "node --test tests/"
+  },
+  "keywords": [
+    "websocket",
+    "game-server",
+    "guess-expression",
+    "nodejs",
+    "livekit"
+  ],
+  "author": "ZMNNOORY Team",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.16.0",
+    "uuid": "^9.0.1",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "dotenv": "^16.3.1",
+    "livekit-server-sdk": "^1.2.0",
+    "axios": "^1.6.0",
+    "jose": "^5.2.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
