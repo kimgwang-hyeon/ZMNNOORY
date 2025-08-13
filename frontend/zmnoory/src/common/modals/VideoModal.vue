@@ -90,7 +90,7 @@ async function uploadToS3(blob:Blob, presigned_url:string, contentType:string) :
       //커뮤니티용 영상 S3업로드
       await uploadToS3(props.videoBlob, props.videoUrl, 'video/mp4');
       //썸네일 파일 S3업로드 (File타입은 blob을 상속받아서 동작합니다)
-      await uploadToS3(thumbnailFile.value, props.thumbnailUrl, 'image/jpg');
+      await uploadToS3(thumbnailFile.value, props.thumbnailUrl, 'image/jpeg');
 
       // const base64Thumbnail = reader.result as string
       const payload: ParticipateReward = {
