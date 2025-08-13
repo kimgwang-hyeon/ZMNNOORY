@@ -18,7 +18,7 @@
       </label>
     </div>
 
-    <button class="base-button" @click="submitProduct">상품 추가</button>
+    <BaseButton class="base-button" @click="submitProduct">상품 추가</BaseButton>
   </div>
 </template>
 
@@ -28,6 +28,7 @@
   import type { CreateProductPayload } from '@/services/info'
   import { useProductStore } from '@/store/Products'
   import VerticalPicker from '../components/shared/VerticalPicker.vue';
+import BaseButton from '../components/shared/BaseButton.vue';
 
   const emit = defineEmits<{
     (e: 'close'): void
