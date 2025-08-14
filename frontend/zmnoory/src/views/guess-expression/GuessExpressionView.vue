@@ -313,7 +313,6 @@ const {
   joinRoom: joinGameRoom,
     startGame: startGameOnServer,
   submitAnswer: submitAnswerToServer,
-  setRound,
   currentRoom,
   gameStage: serverStage,
     gameState: serverGameState,
@@ -510,13 +509,7 @@ const emotionMap: Record<Emoji, { emotion: string; label: string }> = {
   "😨": { emotion: "fearful", label: "두려움" },
 };
 
-// 호스트: 4지선다 보기 생성 유틸
-function generateChoicesForEmoji(correctEmoji: Emoji) {
-  const all: Emoji[] = ["😐", "😢", "😊", "😡", "🤢", "😲", "😨"];
-  const wrong = all.filter((e) => e !== correctEmoji).sort(() => Math.random() - 0.5).slice(0, 3);
-  const merged = [correctEmoji, ...wrong].sort(() => Math.random() - 0.5) as Emoji[];
-  return merged.map((e) => ({ emoji: e, emotion: emotionMap[e].emotion, label: emotionMap[e].label }));
-}
+// (클라이언트에서 보기 생성하지 않음: 서버가 submit_answer 진입 시 생성/배포)
 
 // 서버가 제공하는 answerChoices를 주로 사용
 
