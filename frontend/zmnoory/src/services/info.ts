@@ -66,6 +66,18 @@ export interface CreateProductPayload {
   thumbnail: string
 }
 
+export interface GiftCard {
+  id: number
+  giftCardNumber: string
+  pinNumber: string
+  status: 'ASSIGNED' | 'USED' | 'EXPIRED'
+  productTitle: string
+  productThumbnail: string
+  expiryDate: string
+  qrCodeUrl?: string
+  purchasedAt: string
+}
+
 export type Gender = 'MALE' | 'FEMALE'
 export type Role = 'USER' | 'ADMIN' | 'BUYER'
 

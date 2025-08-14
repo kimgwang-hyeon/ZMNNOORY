@@ -31,10 +31,12 @@
             </section>
         </main>
     </div>
+    <SiteFooter></SiteFooter>
 </template>
 
 <script setup lang="ts">
     import AppHeader from '@common/components/shared/AppHeader.vue'
+    import SiteFooter from '@/common/components/shared/SiteFooter.vue'
     import VideoCard from '@/common/components/shared/VideoCard.vue'
     import { ref, computed, onMounted } from 'vue'
     import { RouterLink } from 'vue-router'

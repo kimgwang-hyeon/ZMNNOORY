@@ -49,31 +49,48 @@
         />
 
         <template v-if="!isEditing">
-          <section class="accordion-section">
-            <div class="accordion-header" @click="isVideosExpanded = !isVideosExpanded">
-              <span class="arrow" :class="{ 'expanded': isVideosExpanded }">▶</span>
-              <h3 class="accordion-title">영상</h3>
-            </div>
-            <div class="divider"></div>
-            <div v-if="isVideosExpanded" class="accordion-content">
-              <UserVideoList :videos="myVideos" />
-            </div>
-          </section>
+          <!-- 관리자인 경우 관리자 패널 표시 -->
+          <AdminPanel v-if="userInfo?.role === 'ADMIN'" />
+          
+          <!-- 일반 사용자 또는 관리자도 기본 기능 사용 가능 -->
+          <template v-else>
+            <section class="accordion-section">
+              <div class="accordion-header" @click="isVideosExpanded = !isVideosExpanded">
+                <span class="arrow" :class="{ 'expanded': isVideosExpanded }">▶</span>
+                <h3 class="accordion-title">영상</h3>
+              </div>
+              <div class="divider"></div>
+              <div v-if="isVideosExpanded" class="accordion-content">
+                <UserVideoList :videos="myVideos" />
+              </div>
+            </section>
 
-          <section class="accordion-section">
-            <div class="accordion-header" @click="isCouponsExpanded = !isCouponsExpanded">
-              <span class="arrow" :class="{ 'expanded': isCouponsExpanded }">▶</span>
-              <h3 class="accordion-title">쿠폰</h3>
-            </div>
-            <div class="divider"></div>
-             <div v-if="isCouponsExpanded" class="accordion-content">
-              <p>쿠폰 목록이 여기에 표시됩니다.</p>
-            </div>
-          </section>
+            <section class="accordion-section">
+              <div class="accordion-header" @click="isGiftCardsExpanded = !isGiftCardsExpanded">
+                <span class="arrow" :class="{ 'expanded': isGiftCardsExpanded }">▶</span>
+                <h3 class="accordion-title">내 기프티콘</h3>
+              </div>
+              <div class="divider"></div>
+              <div v-if="isGiftCardsExpanded" class="accordion-content">
+                <UserGiftCardList 
+                  :gift-cards="myGiftCards" 
+                  @open-detail="openGiftCardDetail"
+                />
+              </div>
+            </section>
+          </template>
         </template>
       </main>
 
     </div>
+    
+    <!-- 기프티콘 상세 모달 -->
+    <GiftCardModal 
+      v-if="selectedGiftCard" 
+      :giftcard="selectedGiftCard" 
+      @close="selectedGiftCard = null" 
+      @updated="handleGiftCardUpdated"
+    />
   </div>
 </template>
 
@@ -83,21 +100,28 @@ import { ref, computed, onMounted, watch } from 'vue';
 import AppHeader from '@/common/components/shared/AppHeader.vue';
 import UserProfile from '@/common/components/mypage/UserProfile.vue';
 import UserVideoList from '@/common/components/mypage/UserVideoList.vue';
+import UserGiftCardList from '@/common/components/mypage/UserGiftCardList.vue';
+import AdminPanel from '@/common/components/mypage/AdminPanel.vue';
+import GiftCardModal from '@/common/modals/GiftCardModal.vue';
 import { useAccountStore } from '@/store/Accounts';
 import { useVideoStore } from '@/store/Videos';
+import { useGiftCardStore } from '@/store/GiftCards';
+import type { GiftCard } from '@/services/info';
 import testProfileImage from '@/assets/test_profile.png';
 import profileBackgroundImage from '@/assets/profile_background.jpg';
 
 const accountStore = useAccountStore();
 const videoStore = useVideoStore();
+const giftCardStore = useGiftCardStore();
 
 // ✨ [다시 추가] 아코디언 UI를 위한 ref 변수들
 const isVideosExpanded = ref(false);
-const isCouponsExpanded = ref(false);
+const isGiftCardsExpanded = ref(false);
 const photoInput = ref<HTMLInputElement | null>(null);
 const isEditing = ref(false);
 const selectedPhoto = ref<File | null>(null);
 const previewUrl = ref<string | null>(null);
+const selectedGiftCard = ref<GiftCard | null>(null);
 
 
 
@@ -106,12 +130,14 @@ const previewUrl = ref<string | null>(null);
 onMounted(async () => {
   await accountStore.checkAuthStatus(undefined, false);
   videoStore.getMyVideos();
+  giftCardStore.getMyGiftCards();
 });
 
 // 스토어 데이터를 computed로 안전하게 가져오기
 const userInfo = computed(() => accountStore.userInfo);
 const videoCount = computed(() => videoStore.myVideos?.length ?? 0);
 const myVideos = computed(() => videoStore.myVideos);
+const myGiftCards = computed(() => giftCardStore.myGiftCards);
 
 
 watch([userInfo, videoCount], (values) => {
@@ -152,6 +178,14 @@ const clearPhotoSelection = () => {
   if (photoInput.value) {
     photoInput.value.value = '';
   }
+};
+
+const openGiftCardDetail = (giftcard: GiftCard) => {
+  selectedGiftCard.value = giftcard;
+};
+
+const handleGiftCardUpdated = async () => {
+  await giftCardStore.getMyGiftCards();
 };
 
 </script>
