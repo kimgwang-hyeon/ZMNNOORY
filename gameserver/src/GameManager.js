@@ -3,6 +3,16 @@ export class GameManager {
     this.activeGames = new Map(); // roomCode -> GameState
     this.gameTimers = new Map(); // roomCode -> Timer
     this.answerSubmissions = new Map(); // roomCode -> Map<playerId, AnswerSubmission>
+
+    // 환경 설정(기본값 포함)
+    this.config = {
+      firstStepTime: Number(process.env.FIRST_STEP_TIME || 10),
+      submitAnswerTime: Number(process.env.SUBMIT_ANSWER_TIME || 10),
+      checkAnswerTime: Number(process.env.CHECK_ANSWER_TIME || 3),
+      finalStepTime: Number(process.env.FINAL_STEP_TIME || 5),
+      correctScore: Number(process.env.CORRECT_SCORE || 10),
+      totalRounds: Number(process.env.GAME_ROUNDS || 6),
+    };
   }
 
   // 게임 시작
@@ -41,7 +51,7 @@ export class GameManager {
   // 정답 제출
   submitAnswer(roomCode, playerId, emotion, timestamp) {
     const gameState = this.activeGames.get(roomCode);
-    if (!gameState || gameState.gameStage !== 'answer_submit') {
+    if (!gameState || gameState.gameStage !== 'submit_answer') {
       console.warn(`정답 제출 실패: 게임이 answer_submit 단계가 아님 (${roomCode})`);
       return;
     }
@@ -73,14 +83,15 @@ export class GameManager {
     return {
       roomCode,
       stage: 'playing',
-      gameStage: 'show_emoji',
+      gameStage: 'first_step',
       currentEmoji: this.getRandomEmoji(),
-      remainingTime: 10,
-      maxTime: 10,
-      stageText: '따라해야할 이모지:',
-      answerChoices: [],
+      remainingTime: this.config.firstStepTime,
+      maxTime: this.config.firstStepTime,
+      stageText: '묘사할 이모지:',
+      answerChoices: [], // 선택지 유지(프론트 호환)
       roundNumber: 1,
-      totalRounds: 10
+      totalRounds: this.config.totalRounds,
+      lastCorrectPlayers: []
     };
   }
 
@@ -89,7 +100,7 @@ export class GameManager {
     const gameState = this.activeGames.get(roomCode);
     if (!gameState) return;
 
-    const stages = ['show_emoji', 'answer_submit', 'answer_reveal', 'waiting'];
+    const stages = ['first_step', 'submit_answer', 'check_answer', 'final_step'];
     let currentStageIndex = 0;
 
     const nextStage = () => {
@@ -124,14 +135,28 @@ export class GameManager {
     gameState.remainingTime = stageConfig.time;
     gameState.maxTime = stageConfig.time;
 
-    // 새로운 문제 시작 시 이모지 변경 및 선택 초기화
-    if (stage === 'show_emoji') {
+    // first_step 단계 진입 시: 새로운 라운드용 이모지 지정 및 제출 초기화
+    if (stage === 'first_step') {
       gameState.currentEmoji = this.getRandomEmoji();
-      gameState.answerChoices = this.generateAnswerChoices(gameState.currentEmoji);
-      
-      // 정답 제출 초기화
       if (this.answerSubmissions.has(roomCode)) {
         this.answerSubmissions.get(roomCode).clear();
+      }
+      gameState.lastCorrectPlayers = [];
+      // 새로운 라운드 시작 시 보기 초기화(이전 라운드 잔존 제거)
+      gameState.answerChoices = [];
+    }
+
+    // check_answer 단계 진입 시 채점 수행 및 스코어 반영
+    if (stage === 'check_answer') {
+      const correctPlayers = this.processAnswers(roomCode);
+      gameState.lastCorrectPlayers = correctPlayers;
+    }
+
+    // submit_answer 단계 진입 시, 보기가 없으면 서버에서 생성
+    if (stage === 'submit_answer') {
+      const hasFour = Array.isArray(gameState.answerChoices) && gameState.answerChoices.length === 4;
+      if (!hasFour) {
+        gameState.answerChoices = this.generateAnswerChoices(gameState.currentEmoji);
       }
     }
 
@@ -149,10 +174,10 @@ export class GameManager {
   // 스테이지별 설정 반환
   getStageConfig(stage) {
     const configs = {
-      show_emoji: { text: '따라해야할 이모지:', time: 10 },
-      answer_submit: { text: '정답을 선택하세요:', time: 5 },
-      answer_reveal: { text: '정답 공개:', time: 5 },
-      waiting: { text: '다음 문제 준비:', time: 5 }
+      first_step: { text: '묘사할 이모지:', time: this.config.firstStepTime },
+      submit_answer: { text: '정답을 제출하세요:', time: this.config.submitAnswerTime },
+      check_answer: { text: '집계중..', time: this.config.checkAnswerTime },
+      final_step: { text: '결과 확인:', time: this.config.finalStepTime }
     };
     return configs[stage] || { text: '', time: 5 };
   }
@@ -169,9 +194,6 @@ export class GameManager {
       }
 
       gameState.remainingTime--;
-
-      // 남은 시간 브로드캐스트
-      this.broadcastTimeUpdate(roomCode, gameState.remainingTime);
 
       if (gameState.remainingTime <= 0) {
         this.clearGameTimer(roomCode);
@@ -194,17 +216,16 @@ export class GameManager {
   // 스테이지 타임아웃 처리
   handleStageTimeout(roomCode, stage) {
     switch (stage) {
-      case 'show_emoji':
-        this.changeGameStage(roomCode, 'answer_submit');
+      case 'first_step':
+        this.changeGameStage(roomCode, 'submit_answer');
         break;
-      case 'answer_submit':
-        this.processAnswers(roomCode);
-        this.changeGameStage(roomCode, 'answer_reveal');
+      case 'submit_answer':
+        this.changeGameStage(roomCode, 'check_answer');
         break;
-      case 'answer_reveal':
-        this.changeGameStage(roomCode, 'waiting');
+      case 'check_answer':
+        this.changeGameStage(roomCode, 'final_step');
         break;
-      case 'waiting':
+      case 'final_step':
         this.startNextRound(roomCode);
         break;
     }
@@ -217,25 +238,22 @@ export class GameManager {
 
     const submissions = this.answerSubmissions.get(roomCode) || new Map();
     const correctEmotion = this.getEmotionFromEmoji(gameState.currentEmoji);
+    const correctPlayers = [];
 
-    // 각 플레이어의 정답 결과 전송
+    // 각 플레이어의 정답 처리 및 점수 반영
     submissions.forEach((submission, playerId) => {
       const isCorrect = submission.isCorrect;
-      const scoreChange = isCorrect ? 10 : 0;
-      
-      // 점수 업데이트 (RoomManager를 통해)
-      this.updatePlayerScore(roomCode, playerId, scoreChange);
-
-      // 개별 결과 전송
-      this.sendAnswerResult(roomCode, playerId, {
-        isCorrect,
-        correctEmotion,
-        submittedEmotion: submission.emotion,
-        scoreChange
-      });
+      const scoreChange = isCorrect ? this.config.correctScore : 0;
+      if (isCorrect) {
+        correctPlayers.push(playerId);
+      }
+      // 점수 업데이트 (RoomManager를 통해 가산)
+      this.incrementPlayerScore(roomCode, playerId, scoreChange);
     });
 
-    console.log(`정답 처리 완료: ${roomCode} - ${submissions.size}개 제출`);
+    console.log(`정답 처리 완료: ${roomCode} - ${submissions.size}개 제출, 정답자 ${correctPlayers.length}명`);
+
+    return correctPlayers;
   }
 
   // 다음 라운드 시작
@@ -323,26 +341,61 @@ export class GameManager {
 
   // 스테이지 변경 브로드캐스트
   broadcastStageChange(roomCode, gameState) {
-    // RoomManager를 통해 브로드캐스트
-    const message = {
-      type: 'stage_changed',
-      data: {
-        roomCode,
-        stage: gameState.gameStage,
-        currentEmoji: gameState.currentEmoji,
-        stageText: gameState.stageText,
-        remainingTime: gameState.remainingTime,
-        maxTime: gameState.maxTime,
-        answerChoices: gameState.answerChoices,
-        roundNumber: gameState.roundNumber,
-        totalRounds: gameState.totalRounds
-      }
+    if (!this.roomManager) return;
+
+    const room = this.roomManager.getRoom(roomCode);
+    if (!room) return;
+
+    const baseData = {
+      roomCode,
+      stage: gameState.gameStage,
+      stageText: gameState.stageText,
+      remainingTime: gameState.remainingTime,
+      maxTime: gameState.maxTime,
+      // 보기 노출은 submit_answer 단계에서만
+      answerChoices: gameState.gameStage === 'submit_answer' ? gameState.answerChoices : [],
+      roundNumber: gameState.roundNumber,
+      totalRounds: gameState.totalRounds,
     };
-    
-    // RoomManager의 broadcastToRoom 메서드 호출
-    if (this.roomManager) {
-      this.roomManager.broadcastToRoom(roomCode, message);
+
+    // final_step에서는 정답자 목록과 최신 플레이어 점수를 포함
+    const withFinalData = (data) => {
+      if (gameState.gameStage !== 'final_step') return data;
+      const players = room.players.map(p => ({ id: p.id, nickname: p.nickname, score: p.score, isHost: p.role === 'host' }));
+      const correctPlayers = Array.isArray(gameState.lastCorrectPlayers)
+        ? gameState.lastCorrectPlayers.map(pid => {
+            const player = room.players.find(p => p.id === pid);
+            return player ? { id: player.id, nickname: player.nickname } : null;
+          }).filter(Boolean)
+        : [];
+      return { ...data, players, correctPlayers };
+    };
+
+    // first_step에서는 호스트에게만 이모지 노출, 참여자는 마스킹
+    if (gameState.gameStage === 'first_step') {
+      const host = room.players.find(p => p.role === 'host');
+      const hostMsg = { type: 'stage_changed', data: withFinalData({ ...baseData, currentEmoji: gameState.currentEmoji, answerChoices: [] }) };
+      const guestMsg = { type: 'stage_changed', data: withFinalData({ ...baseData, currentEmoji: null, stageText: '문제 출제 중...', answerChoices: [] }) };
+      if (host) {
+        this.roomManager.sendToPlayer(roomCode, host.id, hostMsg);
+        this.roomManager.broadcastToRoom(roomCode, guestMsg, host.id);
+      } else {
+        // 호스트가 없을 경우 전체에 마스킹 메시지 브로드캐스트
+        this.roomManager.broadcastToRoom(roomCode, guestMsg);
+      }
+      return;
     }
+
+    // check_answer 단계에서는 이모지 마스킹(전원 null)
+    if (gameState.gameStage === 'check_answer') {
+      const masked = { type: 'stage_changed', data: withFinalData({ ...baseData, currentEmoji: null, answerChoices: [] }) };
+      this.roomManager.broadcastToRoom(roomCode, masked);
+      return;
+    }
+
+    // 그 외 스테이지는 동일 메시지를 전원에게 브로드캐스트
+    const message = { type: 'stage_changed', data: withFinalData({ ...baseData, currentEmoji: gameState.currentEmoji, answerChoices: gameState.gameStage === 'submit_answer' ? gameState.answerChoices : [] }) };
+    this.roomManager.broadcastToRoom(roomCode, message);
   }
 
   // 시간 업데이트 브로드캐스트
@@ -420,6 +473,11 @@ export class GameManager {
       }
     }
   }
+
+   // 플레이어 점수 가산(명시적 이름)
+   incrementPlayerScore(roomCode, playerId, amount) {
+     this.updatePlayerScore(roomCode, playerId, amount);
+   }
 
   // RoomManager 설정 (의존성 주입)
   setRoomManager(roomManager) {

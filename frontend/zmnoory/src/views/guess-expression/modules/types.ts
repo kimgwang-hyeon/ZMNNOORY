@@ -103,7 +103,7 @@ export interface GameState {
   stage: "preGame" | "connecting" | "Game" | "connectionFailed";
   currentEmoji: string;
   remainingTime: number;
-  gameStage: "show_emoji" | "answer_submit" | "answer_reveal" | "waiting";
+  gameStage: "first_step" | "submit_answer" | "check_answer" | "final_step";
   selectedAnswer: string | null;
   answerChoices: AnswerChoice[];
   participants: WebRTCParticipant[];

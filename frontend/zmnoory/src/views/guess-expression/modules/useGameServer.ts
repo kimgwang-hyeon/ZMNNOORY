@@ -1,5 +1,6 @@
 import { ref, reactive, onMounted, onUnmounted } from 'vue';
 import { GameServerManager } from './GameServerManager';
+import { GAME_SERVER_URL, LIVEKIT_URL } from '@/config/env';
 import type { GameServerConfig, GameRoom, GamePlayer, GameStage, AnswerChoice } from './GameServerManager';
 
 export interface UseGameServerOptions {
@@ -9,8 +10,8 @@ export interface UseGameServerOptions {
 
 export function useGameServer(options: UseGameServerOptions = {}) {
   const config: GameServerConfig = {
-    serverUrl: options.serverUrl || 'https://zmnnoory.r-e.kr/game',
-    livekitUrl: options.livekitUrl || 'wss://zmnnoory.r-e.kr/webrtc/livekit'
+    serverUrl: options.serverUrl || GAME_SERVER_URL,
+    livekitUrl: options.livekitUrl || LIVEKIT_URL,
   };
 
   const gameServer = new GameServerManager(config);
@@ -89,28 +90,69 @@ export function useGameServer(options: UseGameServerOptions = {}) {
       gameState.remainingTime = stage.remainingTime;
       gameState.maxTime = stage.maxTime;
       gameState.stageText = stage.stageText;
+      // 서버가 내려주는 선택지 동기화
+      // @ts-ignore - 런타임에서 유효한 필드
+      if ((stage as any).answerChoices) {
+        // 타입 가드 없이 서버 페이로드를 그대로 반영
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        gameState.answerChoices = (stage as any).answerChoices as AnswerChoice[];
+      }
       gameState.selectedAnswer = null;
       gameState.showResult = false;
       
       addLog(`게임 스테이지 변경: ${stage.stage}`, 'info');
+
+    // final_step: 정답자/스코어 반영
+    // 서버가 players, correctPlayers를 함께 보내는 경우 UI에도 즉시 반영
+    // @ts-ignore
+    if (stage.stage === 'final_step') {
+      const st: any = stage as any;
+      if (Array.isArray(st.players)) {
+        if (currentRoom.value) {
+          // players: [{id, nickname, score, isHost}]
+          currentRoom.value.players = st.players.map((p: any) => ({
+            id: p.id,
+            nickname: p.nickname,
+            role: p.isHost ? 'host' : 'guest',
+            score: p.score,
+            isConnected: true,
+          }));
+          players.value = currentRoom.value.players;
+        }
+      }
+      if (Array.isArray(st.correctPlayers)) {
+        // correctPlayers: [{id, nickname}]
+        const names = st.correctPlayers.map((p: any) => p.nickname).join(', ');
+        addLog(`정답자: ${names || '없음'}`, 'info');
+      }
+    }
     });
 
     gameServer.on('time_update', (data: { remainingTime: number }) => {
       gameState.remainingTime = data.remainingTime;
     });
 
-    gameServer.on('answer_result', (data: { isCorrect: boolean; submittedAnswer: string; correctAnswer: string }) => {
+    // 서버 포맷에 맞게 필드명 반영: { isCorrect, submittedEmotion, correctEmotion, scoreChange }
+    gameServer.on('answer_result', (data: { isCorrect: boolean; submittedEmotion: string; correctEmotion: string; scoreChange: number }) => {
       gameState.showResult = true;
       gameState.isCorrect = data.isCorrect;
-      gameState.selectedAnswer = data.submittedAnswer;
-      
+      gameState.selectedAnswer = data.submittedEmotion;
+
       const resultText = data.isCorrect ? '정답입니다!' : '틀렸습니다.';
-      addLog(`${resultText} (${data.correctAnswer})`, data.isCorrect ? 'success' : 'error');
+      addLog(`${resultText} (정답: ${data.correctEmotion})`, data.isCorrect ? 'success' : 'error');
     });
 
     gameServer.on('game_ended', (_data: unknown) => {
       gameState.isPlaying = false;
       addLog('게임이 종료되었습니다.', 'info');
+    });
+
+    // 방 삭제 시 처리: 클라이언트 새로고침
+    gameServer.on('room_delete', (_data: { roomCode: string; reason?: string }) => {
+      addLog('방이 삭제되었습니다. 페이지를 새로고침합니다.', 'warning');
+      try {
+        window.location.reload();
+      } catch (_) {}
     });
 
     gameServer.on('livekit_token', (_data: { roomCode: string; playerName: string; token: string; livekitUrl: string }) => {
@@ -318,6 +360,7 @@ export function useGameServer(options: UseGameServerOptions = {}) {
     leaveRoom,
     startGame,
     submitAnswer,
+    setRound: (currentEmoji: string, answerChoices: Array<{ emoji: string; emotion: string; label: string }>) => gameServer.setRound(currentEmoji, answerChoices),
     endGame,
     requestLiveKitToken,
     mediaStatusChanged,
