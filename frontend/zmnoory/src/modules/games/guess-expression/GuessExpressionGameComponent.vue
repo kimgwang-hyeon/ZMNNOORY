@@ -250,6 +250,18 @@ const hostLabel = computed(() => {
   return label;
 });
 
+
+const emit_Result = defineEmits<{
+  (e:'emit_gameResult' , value : string) : void
+  (e:'emit_cropImages', value:ImagePayload[]):void
+  (e:'emit_video', value:string):void
+  (e: 'emit_videoBlob', value:Blob) : void
+}>()
+
+const props = defineProps<{
+  isTest : boolean
+}>()
+
 function formatParticipantLabel(identity: string): string {
   // 게스트들의 라벨: identity 그대로, 내 닉네임이면 (나) 붙이기
   if (identity === myNickname.value) return `${identity} (나)`;
@@ -527,6 +539,7 @@ const getProgressBarClass = () => {
 
 // 컴포넌트 마운트 시 게임 사이클 시작
 import { onMounted, onUnmounted } from "vue";
+import type { ImagePayload } from "@/services/info";
 onMounted(() => {
   startGameCycle();
   generateAnswerChoices();

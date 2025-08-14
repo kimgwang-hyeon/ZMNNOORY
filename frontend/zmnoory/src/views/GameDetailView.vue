@@ -138,6 +138,7 @@ const gameId = computed(() => Number(props.id))
 
 const GameComponent = computed(() => {
   const loader = loadGameById(gameId.value)
+  console.log("로드 ",loader)
   return loader ? defineAsyncComponent({ loader }) : null
 })
 
