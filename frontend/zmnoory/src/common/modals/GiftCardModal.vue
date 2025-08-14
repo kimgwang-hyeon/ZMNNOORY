@@ -22,11 +22,11 @@
 <script setup lang="ts">
 import type { GiftCard } from '@/services/info'
 
-const props = defineProps<{
+defineProps<{
   giftcard: GiftCard
 }>()
 
-const emit = defineEmits<{
+defineEmits<{
   close: []
 }>()
 </script>

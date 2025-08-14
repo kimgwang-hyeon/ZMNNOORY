@@ -33,39 +33,7 @@ const openGiftCardDetail = (giftcard: GiftCard) => {
   emit('openDetail', giftcard)
 }
 
-const formatDate = (dateString: string) => {
-  const date = new Date(dateString)
-  return date.toLocaleDateString('ko-KR', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric'
-  })
-}
 
-const isExpiringSoon = (expiryDate: string) => {
-  const expiry = new Date(expiryDate)
-  const now = new Date()
-  const daysUntilExpiry = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-  return daysUntilExpiry <= 7 && daysUntilExpiry > 0
-}
-
-const getStatusClass = (status: string) => {
-  switch (status) {
-    case 'ASSIGNED': return 'status-available'
-    case 'USED': return 'status-used'
-    case 'EXPIRED': return 'status-expired'
-    default: return ''
-  }
-}
-
-const getStatusText = (status: string) => {
-  switch (status) {
-    case 'ASSIGNED': return '사용가능'
-    case 'USED': return '사용완료'
-    case 'EXPIRED': return '만료됨'
-    default: return status
-  }
-}
 </script>
 
 <style scoped>
