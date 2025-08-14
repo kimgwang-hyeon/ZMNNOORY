@@ -13,7 +13,7 @@ export class RoomManager {
   }
 
   // 방 생성
-  async createRoom(roomCode, hostNickname, maxPlayers = 6) {
+  async createRoom(roomCode, hostNickname, maxPlayers = (Number(process.env.MAX_PLAYERS_PER_ROOM || 7))) {
     if (this.rooms.has(roomCode)) {
       throw new Error('이미 존재하는 방 코드입니다.');
     }
@@ -64,6 +64,11 @@ export class RoomManager {
       throw new Error('존재하지 않는 방입니다.');
     }
 
+    // 게임이 이미 시작된 방은 입장 불가
+    if (room.gameState !== 'waiting') {
+      throw new Error('게임이 진행 중이거나 종료된 방에는 입장할 수 없습니다.');
+    }
+
     if (room.players.length >= room.maxPlayers) {
       throw new Error('방이 가득 찼습니다.');
     }
@@ -99,6 +104,14 @@ export class RoomManager {
     return room;
   }
 
+  // 방에 호스트가 존재하는 경우, 추가 호스트 입장 제한 체크용
+  canEnterAsHost(roomCode) {
+    const room = this.rooms.get(roomCode);
+    if (!room) return false;
+    const hasHost = room.players.some(p => p.role === 'host');
+    return !hasHost && room.gameState === 'waiting';
+  }
+
   // 방 조회
   getRoom(roomCode) {
     return this.rooms.get(roomCode);
@@ -120,6 +133,16 @@ export class RoomManager {
   async deleteRoom(roomCode) {
     const room = this.rooms.get(roomCode);
     if (!room) return false;
+
+    // 방 삭제 알림을 현재 방 인원들에게 먼저 전송
+    try {
+      this.broadcastToRoom(roomCode, {
+        type: 'room_delete',
+        data: { roomCode, reason: 'deleted' }
+      });
+    } catch (e) {
+      // 알림 실패는 무시하고 삭제 진행
+    }
 
     // 모든 WebSocket 연결 해제
     const webSockets = this.roomWebSockets.get(roomCode);
@@ -161,20 +184,11 @@ export class RoomManager {
     // LiveKit 토큰 정리 (클라이언트에서 자동 처리)
     console.log(`LiveKit 참가자 퇴장 처리: ${roomCode} - ${removedPlayer.nickname}`);
 
-    // 호스트가 나간 경우 새로운 호스트 지정
-    if (removedPlayer.role === 'host' && room.players.length > 0) {
-      room.players[0].role = 'host';
-      room.host = room.players[0].nickname;
-      
-      // 새로운 호스트의 LiveKit 토큰 업데이트
-      if (this.livekitManager) {
-        try {
-          const token = await this.livekitManager.generateToken(roomCode, room.players[0].nickname, 'host');
-          room.players[0].livekitToken = token;
-        } catch (error) {
-          console.error(`새 호스트 LiveKit 토큰 생성 실패: ${roomCode}`, error.message);
-        }
-      }
+    // 호스트가 나간 경우 방 삭제
+    if (removedPlayer.role === 'host') {
+      await this.deleteRoom(roomCode);
+      console.log(`호스트 퇴장으로 방 삭제: ${roomCode}`);
+      return true;
     }
 
     // 방에 플레이어가 없으면 방 삭제

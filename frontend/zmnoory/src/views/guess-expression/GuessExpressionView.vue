@@ -1,5 +1,6 @@
 <template>
   <div class="background">
+    <ToastContainer />
     <div v-if="stage === 'preGame'">
       <div class="center-card">
         <div class="card card-center-content pregame-card">
@@ -22,15 +23,7 @@
                 />
               </div>
             </div>
-            <div class="input-row">
-              <label>역할</label>
-              <div class="input-group">
-                <select v-model="role" class="role-select">
-                  <option value="host">호스트</option>
-                  <option value="guest">참여자</option>
-                </select>
-              </div>
-            </div>
+            <!-- 역할 선택 제거: 명시적 버튼 2개로 대체 -->
             <div class="input-row">
               <label for="nickname">닉네임</label>
               <div class="input-group">
@@ -50,9 +43,14 @@
                 </button>
               </div>
             </div>
-            <button type="button" class="enter-button" @click="enterRoom" :disabled="isConnecting">
-              {{ isConnecting ? '연결 중...' : '입장하기' }}
-            </button>
+            <div class="input-row" style="gap:12px; width:100%; justify-content:center;">
+              <button type="button" class="enter-button" @click="handleJoinClick" :disabled="isConnecting || !roomCode || !nickname">
+                {{ isCheckingRoom ? '확인 중...' : '방 입장' }}
+              </button>
+              <button type="button" class="enter-button" @click="handleCreateClick" :disabled="isConnecting || !roomCode || !nickname">
+                {{ isCheckingRoom ? '확인 중...' : '방 생성' }}
+              </button>
+            </div>
           </form>
         </div>
       </div>
@@ -66,7 +64,7 @@
               class="player-list-item"
               v-for="player in playerList"
               :key="player.id"
-              :class="{ 'host-player': player.isHost }"
+              :class="{ 'host-player': player.isHost, 'correct-player': (gameStage === 'final_step' && correctNameSet.has(player.name)) }"
             >
               <div class="player-info">
                 <div class="player-avatar" :class="{ 'host-avatar': player.isHost }">
@@ -121,18 +119,26 @@
             <div class="host-label">{{ hostLabel }}</div>
           </div>
 
-          <!-- 이모지 미션 카드 -->
-          <div class="emoji-mission-card">
+          <!-- 이모지 미션 카드 (게임 시작 버튼 포함) -->
+          <div class="emoji-mission-card" style="position: relative; z-index: 30; pointer-events: auto;">
             <div class="emoji-mission-content">
               <div class="mission-text">{{ stageText }}</div>
-              <div class="mission-emoji" v-if="gameStage !== 'waiting'">
+              <div v-if="role === 'host' && !hasGameStarted" style="display:flex; justify-content:center;">
+                <button class="enter-button" style="width:auto; padding:8px 16px;" @click.stop.prevent="startGameByHost">
+                  게임 시작
+                </button>
+              </div>
+              <div class="mission-emoji" v-if="(role === 'host' && gameStage === 'first_step')">
                 {{ currentEmoji }}
               </div>
-              <div class="correct-answer" v-if="gameStage === 'answer_reveal'">
-                정답: {{ emotionMap[currentEmoji]?.label }}
+              <div class="waiting-message" v-if="(role !== 'host' && gameStage === 'first_step')">
+                문제 출제 중...
               </div>
-              <div class="waiting-message" v-if="gameStage === 'waiting'">
-                다음 문제를 준비 중...
+              <div class="waiting-message" v-if="gameStage === 'check_answer'">
+                집계중..
+              </div>
+              <div class="correct-answer" v-if="gameStage === 'final_step'">
+                정답자: {{ finalCorrectNames.length ? finalCorrectNames.join(', ') : '없음' }}
               </div>
               <div class="timer-container">
                 <div class="timer-display" :class="getTimerClass()">
@@ -157,6 +163,7 @@
             <div
               v-if="role !== 'host'"
               class="participant-screen"
+              :class="{ 'correct-participant': (gameStage === 'final_step' && correctNameSet.has(myNickname)) }"
             >
               <video
                 ref="localVideo"
@@ -172,6 +179,7 @@
               class="participant-screen"
               v-for="p in filteredParticipants"
               :key="p.identity"
+              :class="{ 'correct-participant': (gameStage === 'final_step' && correctNameSet.has(p.identity)) }"
             >
               <video
                 :ref="(el) => setRemoteVideoRef(p.identity, el as HTMLVideoElement | null)"
@@ -204,7 +212,7 @@
                 class="choice-button"
                 :class="{ selected: selectedAnswer === choice.emotion }"
                 @click="selectAnswer(choice.emotion)"
-                :disabled="gameStage !== 'answer_submit'"
+                :disabled="gameStage !== 'submit_answer' || role === 'host' || !!selectedAnswer"
               >
                 <div class="choice-emoji">{{ choice.emoji }}</div>
               </button>
@@ -221,7 +229,11 @@ import { ref, computed, watch } from "vue";
 // (no extra type-only imports needed)
 import { useWebRTC } from "./modules/useWebRTC";
 import { useGameServer } from "./modules/useGameServer";
+import { GAME_SERVER_URL, LIVEKIT_URL } from '@/config/env';
 import { ADJECTIVES, NOUNS } from "@/constants/nicknameData";
+import { ToastContainer } from "./components";
+import { useToast } from "./modules/useToast";
+const { addToast } = useToast();
 
 // preGame -> Game
 // preGame: 게임 전. 아이디와 방 코드를 입력
@@ -233,9 +245,14 @@ const currentRoomCode = ref("ABC123");
 const showRoomCode = ref(false);
 const roomCode = ref("");
 const nickname = ref("");
-const role = ref<'host' | 'guest'>('guest');
+const role = ref<'host' | 'guest'>('guest'); // 내부적으로만 사용
 const localVideo = ref<HTMLVideoElement | null>(null);
 const hostVideo = ref<HTMLVideoElement | null>(null);
+
+// 방 상태 확인
+const isCheckingRoom = ref(false);
+const roomExists = ref<boolean | null>(null);
+const roomStateOnServer = ref<string | null>(null);
 
 // 내 닉네임(표시용) 유지
 const myNickname = computed(() => nickname.value);
@@ -266,9 +283,7 @@ const {
   disconnect,
   setVideoRef,
   setLocalVideoRef,
-  sendGameStart,
   sendAnswerSubmit,
-  sendEmojiChange,
 } = useWebRTC();
 
 const setRemoteVideoRef = (identity: string, el: HTMLVideoElement | null) => setVideoRef(identity, el);
@@ -292,10 +307,25 @@ const handleSubmit = () => {
 
 // 디자인 확인용: 즉시 게임 화면으로 전환하는 헬퍼
 import { nextTick } from "vue";
-const { connect: connectGameServer, createRoom: createGameRoom, joinRoom: joinGameRoom, currentRoom } = useGameServer({
-  serverUrl: 'https://zmnnoory.r-e.kr/game',
-  livekitUrl: 'wss://zmnnoory.r-e.kr/webrtc/livekit'
+const {
+  connect: connectGameServer,
+  createRoom: createGameRoom,
+  joinRoom: joinGameRoom,
+    startGame: startGameOnServer,
+  submitAnswer: submitAnswerToServer,
+  setRound,
+  currentRoom,
+  gameStage: serverStage,
+    gameState: serverGameState,
+    error: serverError,
+} = useGameServer({
+  serverUrl: GAME_SERVER_URL,
+  livekitUrl: LIVEKIT_URL,
 });
+
+// final_step 정답자 표시용 리스트
+const finalCorrectNames = ref<string[]>([]);
+const correctNameSet = computed(() => new Set(finalCorrectNames.value));
 
 // now currentRoom is available
 // 방 정보의 호스트만 사용. 초기에 미정이면 빈 문자열을 두고 UI에서는 '호스트'로 대체 표기
@@ -319,6 +349,23 @@ const hostIdentity = computed(() => {
 const enterRoom = async () => {
   if (!roomCode.value || !nickname.value) return;
   try {
+    // 서버 방 상태 확인
+    isCheckingRoom.value = true;
+    const info = await fetchRoomInfo(roomCode.value);
+    isCheckingRoom.value = false;
+    // 입장 제약 조건 확인
+    if (info.exists) {
+      if (info.gameState !== 'waiting') {
+        addToast('게임이 진행 중이거나 종료된 방에는 입장할 수 없습니다.', 'warning');
+        return;
+      }
+    } else {
+      // 방이 없는데 게스트로는 입장 불가
+      if (role.value === 'guest') {
+        addToast('존재하지 않는 방입니다. 방 코드를 확인하세요.', 'error');
+        return;
+      }
+    }
     // 먼저 게임 화면을 렌더링하여 비디오 ref가 생성되도록 함
     stage.value = "Game";
     await nextTick();
@@ -334,7 +381,6 @@ const enterRoom = async () => {
       await nextTick();
       if (hostIdentity.value && hostVideo.value) {
         setRemoteVideoRef(hostIdentity.value, hostVideo.value);
-          scheduleHostPause();
       }
     }
     // 2) LiveKit 연결
@@ -348,14 +394,67 @@ const enterRoom = async () => {
       }
     currentRoomCode.value = roomCode.value;
     
-    // 연결 성공 시 게임 시작 이벤트 전송
-    if (role.value === 'host') {
-      await sendGameStart();
-    }
-  } catch (e) {
+    // 호스트라도 자동 시작하지 않음: 버튼으로만 시작
+  } catch (e: any) {
     console.error(e);
+    const msg = (e?.message || '').toString();
+    if (role.value === 'host' && msg.includes('이미 존재')) {
+      addToast('이미 존재하는 방입니다.', 'warning');
+    } else if (msg) {
+      addToast(msg, 'error');
+    } else {
+      addToast('연결 실패: 네트워크 상태를 확인하세요.', 'error');
+    }
     // 연결 실패 시 다시 preGame으로 돌아가기
     stage.value = "preGame";
+  }
+};
+
+// 버튼 핸들러: 방 입장(게스트)
+const handleJoinClick = async () => {
+  role.value = 'guest';
+  // 사전 체크 및 에러 토스트 처리
+  try {
+    isCheckingRoom.value = true;
+    const info = await fetchRoomInfo(roomCode.value);
+    isCheckingRoom.value = false;
+    if (!info.exists) {
+      addToast('존재하지 않는 방입니다.', 'warning');
+      return;
+    }
+    // 인원 수 체크(최대 7인)
+    try {
+      const res = await fetch(`${GAME_SERVER_URL}/rooms/${encodeURIComponent(roomCode.value)}`);
+      if (res.ok) {
+        const data = await res.json();
+        const count = Array.isArray(data?.room?.players) ? data.room.players.length : 0;
+        if (count >= 7) {
+          addToast('방이 가득 찼습니다.', 'warning');
+          return;
+        }
+      }
+    } catch { /* pass */ }
+    await enterRoom();
+  } catch {
+    addToast('서버와 통신할 수 없습니다.', 'error');
+  }
+};
+
+// 버튼 핸들러: 방 생성(호스트)
+const handleCreateClick = async () => {
+  if (!roomCode.value || !nickname.value) return;
+  try {
+    isCheckingRoom.value = true;
+    const info = await fetchRoomInfo(roomCode.value);
+    isCheckingRoom.value = false;
+    if (info.exists) {
+      addToast('이미 존재하는 방입니다.', 'warning');
+      return;
+    }
+    role.value = 'host';
+    await enterRoom();
+  } catch {
+    addToast('예상치 못한 오류가 발생하였습니다.', 'error');
   }
 };
 
@@ -364,73 +463,37 @@ const toggleRoomCodeVisibility = () => {
   showRoomCode.value = !showRoomCode.value;
 };
 
+// 방 정보 조회(사전 체크)
+async function fetchRoomInfo(code: string): Promise<{ exists: boolean; gameState: string | null; host: string | null; }>{
+  try {
+    const res = await fetch(`${GAME_SERVER_URL}/rooms/${encodeURIComponent(code)}`);
+    if (!res.ok) {
+      roomExists.value = false;
+      roomStateOnServer.value = null;
+      return { exists: false, gameState: null, host: null };
+    }
+    const data = await res.json();
+    const room = data.room;
+    roomExists.value = true;
+    roomStateOnServer.value = room?.gameState || null;
+    return { exists: true, gameState: room?.gameState || null, host: room?.host || null };
+  } catch {
+    // 네트워크 오류 시, 일단 존재 미확인으로 간주
+    return { exists: false, gameState: null, host: null };
+  }
+}
+
+// 입력 중 자동 방 상태 조회 제거: 버튼 클릭 시에만 서버 조회/생성 수행
+
 // 게임 스테이지 관련 상태
-type StageKey = 'show_emoji' | 'answer_submit' | 'answer_reveal' | 'waiting';
-const gameStage = ref<StageKey>('show_emoji');
+type StageKey = 'first_step' | 'submit_answer' | 'check_answer' | 'final_step';
+const gameStage = ref<StageKey>('first_step');
 type Emoji = '😐' | '😢' | '😊' | '😡' | '🤢' | '😲' | '😨';
 const currentEmoji = ref<Emoji>('😐');
 const remainingTime = ref(10);
 const maxTime = ref(10);
-const stageText = ref("따라해야할 이모지:");
-
-// 스테이지별 텍스트와 시간 설정
-const stageConfig: Record<StageKey, { text: string; time: number }> = {
-  show_emoji: { text: "따라해야할 이모지:", time: 10 },
-  answer_submit: { text: "정답을 선택하세요:", time: 5 },
-  answer_reveal: { text: "정답 공개:", time: 5 },
-  waiting: { text: "다음 문제 준비:", time: 5 },
-};
-
-// 타이머 및 스테이지 관리 함수
-let gameTimer: ReturnType<typeof setInterval> | null = null;
-
-const startGameCycle = () => {
-  const stages = ["show_emoji", "answer_submit", "answer_reveal", "waiting"];
-  let currentStageIndex = 0;
-
-  const nextStage = () => {
-    if (gameTimer) clearInterval(gameTimer);
-
-    const stage = stages[currentStageIndex] as StageKey;
-    gameStage.value = stage;
-
-    const config = stageConfig[stage];
-    stageText.value = config.text;
-    remainingTime.value = config.time;
-    maxTime.value = config.time;
-
-    // 새로운 문제 시작 시 이모지 변경 및 선택 초기화
-    if (stage === "show_emoji") {
-      nextEmoji();
-      selectedAnswer.value = null;
-      generateAnswerChoices();
-      
-      // 호스트인 경우 이모지 변경 이벤트 전송
-      if (role.value === 'host') {
-        sendEmojiChange(currentEmoji.value);
-      }
-    }
-
-    gameTimer = setInterval(() => {
-      remainingTime.value--;
-      if (remainingTime.value <= 0) {
-        currentStageIndex = (currentStageIndex + 1) % stages.length;
-        nextStage();
-      }
-    }, 1000);
-  };
-
-  nextStage();
-};
-
-// 다음 이모지로 변경
-const nextEmoji = () => {
-  const emojis: Emoji[] = ["😐", "😢", "😊", "😡", "🤢", "😲", "😨"];
-  // neutral, sad, happy, angry, disgusted, surprised, fearful
-  const currentIndex = emojis.indexOf(currentEmoji.value);
-  const nextIndex = (currentIndex + 1) % emojis.length;
-  currentEmoji.value = emojis[nextIndex];
-};
+const stageText = ref("묘사할 이모지:");
+const hasGameStarted = ref(false);
 
 // 정답 보기 관련 상태
 const selectedAnswer = ref<string | null>(null);
@@ -447,34 +510,19 @@ const emotionMap: Record<Emoji, { emotion: string; label: string }> = {
   "😨": { emotion: "fearful", label: "두려움" },
 };
 
-// 4가지 랜덤 보기 생성 (정답 포함)
-const generateAnswerChoices = () => {
-  const allEmojis: Emoji[] = ["😐", "😢", "😊", "😡", "🤢", "😲", "😨"];
-  const correctEmoji: Emoji = currentEmoji.value;
+// 호스트: 4지선다 보기 생성 유틸
+function generateChoicesForEmoji(correctEmoji: Emoji) {
+  const all: Emoji[] = ["😐", "😢", "😊", "😡", "🤢", "😲", "😨"];
+  const wrong = all.filter((e) => e !== correctEmoji).sort(() => Math.random() - 0.5).slice(0, 3);
+  const merged = [correctEmoji, ...wrong].sort(() => Math.random() - 0.5) as Emoji[];
+  return merged.map((e) => ({ emoji: e, emotion: emotionMap[e].emotion, label: emotionMap[e].label }));
+}
 
-  // 정답을 제외한 나머지 이모지들
-  const wrongEmojis = allEmojis.filter((emoji) => emoji !== correctEmoji);
-
-  // 랜덤하게 3개의 오답 선택
-  const shuffledWrong = wrongEmojis.sort(() => Math.random() - 0.5);
-  const selectedWrong = shuffledWrong.slice(0, 3);
-
-  // 정답과 오답을 합쳐서 섞기
-  const choices = [correctEmoji, ...selectedWrong].sort(
-    () => Math.random() - 0.5
-  ) as Emoji[];
-
-  // 선택지 배열 생성
-  answerChoices.value = choices.map((emoji: Emoji) => ({
-    emoji,
-    emotion: emotionMap[emoji].emotion,
-    label: emotionMap[emoji].label,
-  }));
-};
+// 서버가 제공하는 answerChoices를 주로 사용
 
 // 정답 선택 함수 (정답 제출 단계에서만 동작)
 const selectAnswer = async (emotion: string) => {
-  if (gameStage.value !== "answer_submit") return;
+  if (gameStage.value !== "submit_answer") return;
 
   selectedAnswer.value = emotion;
 
@@ -488,6 +536,8 @@ const selectAnswer = async (emotion: string) => {
   // 답변 제출 이벤트 전송
   try {
     await sendAnswerSubmit(emotion as string, correctEmotion);
+    // 게임서버로도 제출 전송
+    try { submitAnswerToServer(emotion as string); } catch (_) {}
   } catch (error) {
     console.error("답변 전송 실패:", error);
   }
@@ -496,13 +546,13 @@ const selectAnswer = async (emotion: string) => {
 // 타이머 색상 클래스 반환
 const getTimerClass = () => {
   switch (gameStage.value) {
-    case "show_emoji":
+    case "first_step":
       return "timer-blue";
-    case "answer_submit":
+    case "submit_answer":
       return "timer-orange";
-    case "answer_reveal":
+    case "check_answer":
       return "timer-green";
-    case "waiting":
+    case "final_step":
       return "timer-purple";
     default:
       return "";
@@ -512,36 +562,144 @@ const getTimerClass = () => {
 // 진행바 색상 클래스 반환
 const getProgressBarClass = () => {
   switch (gameStage.value) {
-    case "show_emoji":
+    case "first_step":
       return "progress-blue";
-    case "answer_submit":
+    case "submit_answer":
       return "progress-orange";
-    case "answer_reveal":
+    case "check_answer":
       return "progress-green";
-    case "waiting":
+    case "final_step":
       return "progress-purple";
     default:
       return "";
   }
 };
 
-// 컴포넌트 마운트 시 게임 사이클 시작
+// 컴포넌트 마운트 시 서버 주도형 상태를 사용 (로컬 사이클 비활성화)
 import { onMounted, onUnmounted } from "vue";
 onMounted(() => {
-  startGameCycle();
-  generateAnswerChoices();
+  // 서버에서 stage_changed 수신 시 아래 watch에서 동기화됨
 });
 
 // 컴포넌트 언마운트 시 타이머 정리
 onUnmounted(() => {
-  if (gameTimer) {
-    clearInterval(gameTimer);
-  }
   // 연결 해제
   if (isConnected.value) {
     disconnect();
   }
 });
+
+// 서버 스테이지 동기화: stage_changed/time_update를 반영
+watch(serverStage, (s) => {
+  if (!s) return;
+  // 호스트: 첫 stage_changed 수신 시 시작 상태로 간주하고 동기화
+  if (role.value === 'host' && !hasGameStarted.value) {
+    hasGameStarted.value = true;
+  }
+  const stage = (s.stage as StageKey);
+  gameStage.value = stage;
+  stageText.value = s.stageText;
+  if (typeof s.currentEmoji === 'string') {
+    currentEmoji.value = s.currentEmoji as Emoji;
+  }
+  maxTime.value = s.maxTime;
+  startLocalCountdown(s.remainingTime);
+  // 새 라운드/제출 단계 진입 시 로컬 선택 초기화
+  if (stage === 'submit_answer') {
+    selectedAnswer.value = null;
+  }
+  // 게스트는 서버 스테이지 수신 시 시작 상태로 전환
+  if (role.value !== 'host') hasGameStarted.value = true;
+  if (Array.isArray((s as any).answerChoices)) {
+    // answer_submit 단계에서만 보기 노출, answer_reveal에서도 정답 확인을 위해 유지 가능
+    answerChoices.value = (s as any).answerChoices;
+  } else {
+    // 보기 페이로드가 누락되면 선택지 초기화 방지 (이전 라운드 유지되면 혼동되므로 비움)
+    answerChoices.value = [] as any;
+  }
+  // 서버가 submit_answer 진입 시 보기를 생성/배포하므로, 클라이언트는 set_round 전송하지 않음
+
+  // final_step: 서버가 전달한 correctPlayers를 이름 리스트로 변환
+  if (stage === 'final_step') {
+    const cps = (s as any).correctPlayers;
+    if (Array.isArray(cps)) {
+      finalCorrectNames.value = cps.map((p: any) => p.nickname);
+    } else {
+      finalCorrectNames.value = [];
+    }
+  } else {
+    finalCorrectNames.value = [];
+  }
+});
+
+// 호스트 전용: 시작 버튼 핸들러
+const startGameByHost = async () => {
+  if (role.value !== 'host' || hasGameStarted.value) return;
+  try {
+    const code = currentRoomCode.value || roomCode.value;
+    if (!code) return;
+    // 1) 서버에서 현재 방 인원 조회
+    const res = await fetch(`${GAME_SERVER_URL}/rooms/${encodeURIComponent(code)}`);
+    if (!res.ok) {
+      addToast('서버와 통신할 수 없습니다.', 'error');
+      return;
+    }
+    const data = await res.json();
+    const count = Array.isArray(data?.room?.players) ? data.room.players.length : 0;
+    // 2) 5인 이상일 때만 서버에 시작 요청
+    if (count < 5) {
+      addToast('최소 5명 참여 시에만 게임을 시작할 수 있습니다.', 'warning');
+      return;
+    }
+    // 3) 서버에 시작 요청 (서버가 브로드캐스트로 진행 제어)
+    try { startGameOnServer(); } catch (_) {}
+  } catch (e) {
+    console.error('게임 시작 실패:', e);
+  }
+};
+
+// 서버에서 전달하는 isPlaying을 시작 여부 동기화로 사용
+watch(() => (serverGameState as any)?.isPlaying, (v) => {
+  if (typeof v === 'boolean') hasGameStarted.value = v;
+});
+
+// 게임서버 에러 토스트 처리(예: 최소 인원 미달, 중복 닉네임, 방 가득 참 등)
+watch(serverError, (msg) => {
+  if (!msg) return;
+  const text = String(msg);
+  if (text.includes('최소 5명')) {
+    addToast('최소 5명 참여 시에만 게임을 시작할 수 있습니다.', 'warning');
+    return;
+  }
+  if (text.includes('방이 가득 찼습니다')) {
+    addToast('방이 가득 찼습니다.', 'warning');
+    return;
+  }
+  if (text.includes('이미 사용 중인 닉네임')) {
+    addToast('이미 사용 중인 닉네임입니다.', 'warning');
+    return;
+  }
+  if (text.includes('존재하지 않는 방')) {
+    addToast('존재하지 않는 방입니다.', 'warning');
+    return;
+  }
+  // 기타 예외 처리
+  addToast(text || '예상치 못한 오류가 발생하였습니다.', 'error');
+});
+
+// 스테이지가 바뀔 때마다 로컬 카운트다운 시작
+let localTimer: ReturnType<typeof setInterval> | null = null;
+function startLocalCountdown(seconds: number) {
+  if (localTimer) clearInterval(localTimer);
+  remainingTime.value = seconds;
+  localTimer = setInterval(() => {
+    remainingTime.value = Math.max(0, remainingTime.value - 1);
+    if (remainingTime.value <= 0 && localTimer) {
+      clearInterval(localTimer);
+      localTimer = null;
+    }
+  }, 1000);
+}
 
 // 실제 플레이어 리스트 (호스트 + 게스트)
 const playerList = computed(() => {
@@ -580,24 +738,10 @@ const filteredParticipants = computed(() => {
 watch(() => currentRoom.value?.host, (newHost) => {
   if (role.value !== 'host' && newHost && hostVideo.value) {
     setRemoteVideoRef(hostIdentity.value, hostVideo.value);
-    scheduleHostPause();
   }
 });
 
-// 게스트 화면에서 호스트 비디오를 3초 뒤 일시정지하여 혼동 방지
-let hostPauseTimer: ReturnType<typeof setTimeout> | null = null;
-const scheduleHostPause = () => {
-  if (role.value === 'host') return;
-  if (hostPauseTimer) {
-    clearTimeout(hostPauseTimer);
-    hostPauseTimer = null;
-  }
-  hostPauseTimer = setTimeout(() => {
-    if (hostVideo.value && !hostVideo.value.paused) {
-      try { hostVideo.value.pause(); } catch (_) {}
-    }
-  }, 3000);
-};
+// 호스트 비디오 자동 일시정지 로직 제거
 
 // 연결 상태 모니터링
 watch(isConnected, (connected) => {
