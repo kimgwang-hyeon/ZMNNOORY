@@ -1,0 +1,429 @@
+<template>
+  <div class="admin-panel">
+    <h2 class="admin-title">관리자 패널</h2>
+    
+    <!-- 게임 관리 섹션 -->
+    <section class="admin-section">
+      <div class="section-header" @click="isGameSectionExpanded = !isGameSectionExpanded">
+        <span class="arrow" :class="{ 'expanded': isGameSectionExpanded }">▶</span>
+        <h3 class="section-title">게임 관리</h3>
+      </div>
+      <div class="divider"></div>
+      <div v-if="isGameSectionExpanded" class="section-content">
+        <div class="action-buttons">
+          <button class="action-btn primary" @click="showGameModal = true">게임 등록</button>
+          <button class="action-btn" @click="loadGames">게임 목록 새로고침</button>
+        </div>
+        <div class="games-list">
+          <div v-for="game in games" :key="game.id" class="item-card">
+            <div class="item-info">
+              <h4>{{ game.title }}</h4>
+              <p>{{ game.description }}</p>
+              <span class="item-meta">포인트: {{ game.point }} | 난이도: {{ game.difficulty }}</span>
+            </div>
+            <div class="item-actions">
+              <button class="action-btn small" @click="editGame(game)">수정</button>
+              <button class="action-btn small danger" @click="deleteGame(game.id)">삭제</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 상품 관리 섹션 -->
+    <section class="admin-section">
+      <div class="section-header" @click="isProductSectionExpanded = !isProductSectionExpanded">
+        <span class="arrow" :class="{ 'expanded': isProductSectionExpanded }">▶</span>
+        <h3 class="section-title">상품 관리</h3>
+      </div>
+      <div class="divider"></div>
+      <div v-if="isProductSectionExpanded" class="section-content">
+        <div class="action-buttons">
+          <button class="action-btn primary" @click="showProductModal = true">상품 등록</button>
+          <button class="action-btn" @click="loadProducts">상품 목록 새로고침</button>
+        </div>
+        <div class="products-list">
+          <div v-for="product in products" :key="product.id" class="item-card">
+            <div class="item-info">
+              <img :src="product.thumbnail" :alt="product.title" class="item-thumbnail" />
+              <div>
+                <h4>{{ product.title }}</h4>
+                <p>카테고리: {{ product.category }}</p>
+                <span class="item-meta">가격: {{ product.price }}원</span>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button class="action-btn small" @click="editProduct(product)">수정</button>
+              <button class="action-btn small danger" @click="deleteProduct(product.id)">삭제</button>
+              <button class="action-btn small success" @click="createGiftCards()">기프티콘 등록</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 기프티콘 관리 섹션 -->
+    <section class="admin-section">
+      <div class="section-header" @click="isGiftCardSectionExpanded = !isGiftCardSectionExpanded">
+        <span class="arrow" :class="{ 'expanded': isGiftCardSectionExpanded }">▶</span>
+        <h3 class="section-title">기프티콘 관리</h3>
+      </div>
+      <div class="divider"></div>
+      <div v-if="isGiftCardSectionExpanded" class="section-content">
+        <div class="action-buttons">
+          <button class="action-btn primary" @click="showGiftCardRegisterModal = true">기프티콘 등록</button>
+          <button class="action-btn" @click="loadAllGiftCards">전체 기프티콘 조회</button>
+        </div>
+        <div class="giftcards-list">
+          <div v-for="giftCard in allGiftCards" :key="giftCard.id" class="item-card">
+            <div class="item-info">
+              <h4>{{ giftCard.productTitle }}</h4>
+              <p>기프티콘 번호: {{ giftCard.giftCardNumber }}</p>
+              <span class="item-meta">상태: {{ giftCard.status }} | 만료일: {{ formatDate(giftCard.expiryDate) }}</span>
+            </div>
+            <div class="item-actions">
+              <select v-model="giftCard.status" @change="updateGiftCardStatus(giftCard)" class="status-select">
+                <option value="ASSIGNED">할당됨</option>
+                <option value="USED">사용됨</option>
+                <option value="EXPIRED">만료됨</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 게임 등록/수정 모달 -->
+    <GameModal 
+      v-if="showGameModal" 
+      :game="selectedGame"
+      @close="closeGameModal" 
+      @success="handleGameSuccess" 
+    />
+
+    <!-- 상품 등록/수정 모달 -->
+    <ProductModal 
+      v-if="showProductModal" 
+      :product="selectedProduct"
+      @close="closeProductModal" 
+      @success="handleProductSuccess" 
+    />
+
+    <!-- 기프티콘 등록 모달 -->
+    <GiftCardRegisterModal 
+      v-if="showGiftCardRegisterModal" 
+      @close="closeGiftCardRegisterModal" 
+      @success="handleGiftCardRegisterSuccess" 
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import type { Game, Product, GiftCard } from '@/services/info'
+import { useGameStore } from '@/store/Games'
+import { useProductStore } from '@/store/Products'
+import { useGiftCardStore } from '@/store/GiftCards'
+import GameModal from '@/common/modals/GameModal.vue'
+import ProductModal from '@/common/modals/ProductModal.vue'
+import GiftCardRegisterModal from '@/common/modals/GiftCardRegisterModal.vue'
+
+const gameStore = useGameStore()
+const productStore = useProductStore()
+const giftCardStore = useGiftCardStore()
+
+// UI 상태
+const isGameSectionExpanded = ref(false)
+const isProductSectionExpanded = ref(false)
+const isGiftCardSectionExpanded = ref(false)
+
+// 모달 상태
+const showGameModal = ref(false)
+const showProductModal = ref(false)
+const showGiftCardRegisterModal = ref(false)
+const selectedGame = ref<Game | null>(null)
+const selectedProduct = ref<Product | null>(null)
+
+// 데이터
+const games = ref<Game[]>([])
+const products = ref<Product[]>([])
+const allGiftCards = ref<GiftCard[]>([])
+
+onMounted(() => {
+  loadGames()
+  loadProducts()
+})
+
+// 게임 관련 함수
+const loadGames = async () => {
+  try {
+    games.value = await gameStore.getAllGames(true) // 관리자용이므로 로컬 서버 사용
+  } catch (error) {
+    console.error('게임 목록 로드 실패:', error)
+    alert('게임 목록을 불러오는데 실패했습니다.')
+  }
+}
+
+const editGame = (game: Game) => {
+  selectedGame.value = game
+  showGameModal.value = true
+}
+
+const deleteGame = async (gameId: number) => {
+  if (!confirm('정말로 이 게임을 삭제하시겠습니까?')) return
+  
+  try {
+    await gameStore.deleteGame(gameId, true)
+    alert('게임이 삭제되었습니다.')
+    loadGames()
+  } catch (error) {
+    console.error('게임 삭제 실패:', error)
+    alert('게임 삭제에 실패했습니다.')
+  }
+}
+
+const closeGameModal = () => {
+  showGameModal.value = false
+  selectedGame.value = null
+}
+
+const handleGameSuccess = () => {
+  closeGameModal()
+  loadGames()
+}
+
+// 상품 관련 함수
+const loadProducts = async () => {
+  try {
+    products.value = await productStore.getProductList(true) // 관리자용으로 true
+  } catch (error) {
+    console.error('상품 목록 로드 실패:', error)
+    alert('상품 목록을 불러오는데 실패했습니다.')
+  }
+}
+
+const editProduct = (product: Product) => {
+  selectedProduct.value = product
+  showProductModal.value = true
+}
+
+const deleteProduct = async (productId: number) => {
+  if (!confirm('정말로 이 상품을 삭제하시겠습니까?')) return
+  
+  try {
+    await productStore.deleteProduct(productId, true)
+    alert('상품이 삭제되었습니다.')
+    loadProducts()
+  } catch (error) {
+    console.error('상품 삭제 실패:', error)
+    alert('상품 삭제에 실패했습니다.')
+  }
+}
+
+const createGiftCards = () => {
+  showGiftCardRegisterModal.value = true
+}
+
+const closeProductModal = () => {
+  showProductModal.value = false
+  selectedProduct.value = null
+}
+
+const handleProductSuccess = () => {
+  closeProductModal()
+  loadProducts()
+}
+
+// 기프티콘 관련 함수
+const loadAllGiftCards = async () => {
+  try {
+    allGiftCards.value = await giftCardStore.getAllGiftCards(true)
+  } catch (error) {
+    console.error('기프티콘 목록 로드 실패:', error)
+    alert('기프티콘 목록을 불러오는데 실패했습니다.')
+  }
+}
+
+const updateGiftCardStatus = async (giftCard: GiftCard) => {
+  try {
+    await giftCardStore.updateGiftCardStatus(giftCard.id, giftCard.status, true)
+    alert('기프티콘 상태가 변경되었습니다.')
+  } catch (error) {
+    console.error('기프티콘 상태 변경 실패:', error)
+    alert('기프티콘 상태 변경에 실패했습니다.')
+  }
+}
+
+const formatDate = (dateString: string) => {
+  return new Date(dateString).toLocaleDateString('ko-KR')
+}
+
+const closeGiftCardRegisterModal = () => {
+  showGiftCardRegisterModal.value = false
+}
+
+const handleGiftCardRegisterSuccess = () => {
+  closeGiftCardRegisterModal()
+  loadAllGiftCards()
+}
+</script>
+
+<style scoped>
+.admin-panel {
+  padding: 20px 0;
+}
+
+.admin-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #2E2E2E;
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.admin-section {
+  margin-bottom: 30px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  cursor: pointer;
+  padding: 10px 0;
+}
+
+.arrow {
+  font-size: 16px;
+  color: #5A5A5A;
+  transition: transform 0.2s;
+}
+
+.arrow.expanded {
+  transform: rotate(90deg);
+}
+
+.section-title {
+  font-weight: 700;
+  font-size: 18px;
+  color: #2E2E2E;
+  margin: 0;
+}
+
+.divider {
+  border-top: 1px solid #A0A0A0;
+  margin: 10px 0 20px 0;
+}
+
+.section-content {
+  padding: 0 30px;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.action-btn {
+  padding: 8px 16px;
+  border: 1px solid #A0A0A0;
+  background: #fff;
+  color: #2E2E2E;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.action-btn:hover {
+  background: #F5F5F5;
+}
+
+.action-btn.primary {
+  background: #F5E7DA;
+  border-color: #D4B896;
+}
+
+.action-btn.small {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.action-btn.danger {
+  color: #dc3545;
+  border-color: #dc3545;
+}
+
+.action-btn.danger:hover {
+  background: #dc3545;
+  color: white;
+}
+
+.action-btn.success {
+  color: #28a745;
+  border-color: #28a745;
+}
+
+.action-btn.success:hover {
+  background: #28a745;
+  color: white;
+}
+
+.item-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px;
+  border: 1px solid #E0E0E0;
+  margin-bottom: 10px;
+  background: #FAFAFA;
+}
+
+.item-info {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.item-info h4 {
+  margin: 0 0 5px 0;
+  color: #2E2E2E;
+  font-size: 16px;
+}
+
+.item-info p {
+  margin: 0 0 5px 0;
+  color: #666;
+  font-size: 14px;
+}
+
+.item-meta {
+  font-size: 12px;
+  color: #888;
+}
+
+.item-thumbnail {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.item-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.status-select {
+  padding: 4px 8px;
+  border: 1px solid #A0A0A0;
+  font-size: 12px;
+}
+
+.games-list, .products-list, .giftcards-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+</style>

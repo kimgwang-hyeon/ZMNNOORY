@@ -86,6 +86,18 @@ export const useGameStore = defineStore('game', () => {
     }
   }
 
+  // 관리자용: 전체 게임 목록 조회 (데이터 반환)
+  const getAllGames = async (isTest?: boolean): Promise<Game[]> => {
+    const connect_url = isTest ? LOCAL_URL : API_URL
+    try {
+      const res = await axios.get(`${connect_url}/api/games`)
+      return res.data.body?.data ?? []
+    } catch (err) {
+      console.error('게임 목록 조회 실패:', err)
+      throw err
+    }
+  }
+
   return {
     deleteGame,
     game_detail,
@@ -95,6 +107,7 @@ export const useGameStore = defineStore('game', () => {
     game_difficulty,
     getGameDifficulty,
     gameRegister,
-    gameUpdate
+    gameUpdate,
+    getAllGames
   }
 })

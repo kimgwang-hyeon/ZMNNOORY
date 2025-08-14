@@ -10,22 +10,43 @@
       <span>{{ product.price }}</span>
       <img src="@/assets/currency_symbol.png" alt="point symbol" />
     </div>
-    <button class="buy" @click="buyRequest">BUY</button>
+    <button class="buy" @click="buyRequest" :disabled="isLoading">
+      {{ isLoading ? '처리중...' : 'BUY' }}
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
   import type { Product } from '@/services/info'
-  import { useProductStore } from '@/store/Products';
+  import { useProductStore } from '@/store/Products'
+  import { ref } from 'vue'
+  import { useAccountStore } from '@/store/Accounts'
 
   const props = defineProps<{
     product: Product
   }>()
 
   const productStore = useProductStore()
+  const accountStore = useAccountStore()
+  const isLoading = ref(false)
 
-  const buyRequest= async() => {
-    productStore.orderProduct(props.product.title)
+  const buyRequest = async() => {
+    if (isLoading.value) return
+    
+    isLoading.value = true
+    try {
+      const result = await productStore.orderProduct(props.product.title)
+      
+      if (result.success) {
+        alert(result.message)
+        // 포인트 정보 업데이트
+        await accountStore.getMyDetail()
+      } else {
+        alert(result.message)
+      }
+    } finally {
+      isLoading.value = false
+    }
   }
 </script>
 
@@ -111,5 +132,10 @@
     line-height: normal;
     border: none;
     cursor: pointer;  
+  }
+
+  .buy:disabled {
+    background: #ccc;
+    cursor: not-allowed;
   }
 </style>
