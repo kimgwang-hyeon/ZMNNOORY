@@ -29,6 +29,7 @@ public class AdminInitializer implements ApplicationRunner {
                     .nickname("adminUser")
                     .gender(Gender.MALE)
                     .birthday(LocalDate.now())
+                    .optionalConsent(true)
                     .recommender(null)
                     .role(Role.ADMIN)
                     .build();
