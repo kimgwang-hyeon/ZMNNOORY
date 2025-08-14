@@ -128,6 +128,30 @@
                         </button>
                     </div>
 
+                <span class="label">개인 정보 동의</span>
+                  <div class="input-wrap">
+                    <div class="field-box consent-field">
+                      <!-- 토글 스위치 -->
+                      <label class="switch">
+                        <input
+                          type="checkbox"
+                          v-model="ref_isAgree"
+                          :disabled="!isEditing"
+                          aria-label="개인 정보 동의 여부"
+                        />
+                        <span class="slider"></span>
+                      </label>
+
+                      <!-- 상태 텍스트 -->
+                      <span class="consent-state">{{ ref_isAgree ? '동의' : '미동의' }}</span>
+
+                      <!-- 오른쪽 설명 + 보기버튼 -->
+                      <div class="term-inline">
+                        <span class="term-text">제3자 판매 및 AI 모델 학습 동의</span>
+                        <button type="button" class="view-btn" @click="openTerms('thirdParty')">보기</button>
+                      </div>
+                    </div>
+                  </div>
             </div>
 
         </div>
@@ -142,8 +166,13 @@
         </div>
     </div>
 
+    <TermsModal
+      v-if="openedKey"
+      :termType="openedKey"
+      @close="closeTerms"
+    />
 
-    
+
 
   </div>
   
@@ -154,11 +183,12 @@
 
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, nextTick } from 'vue';
+import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue';
 import { useAccountStore } from '@/store/Accounts';
 import type { UpdatePayload, Member } from '@/services/info';
-import type { PropType } from 'vue';
+import type { PropType, Ref } from 'vue';
 import { profileImageService } from '@/services/upload';
+import TermsModal from '../signup/TermsModal.vue';
 
 const props = defineProps({
   user: { type: Object as PropType<Member | null>, default: null },
@@ -166,7 +196,14 @@ const props = defineProps({
   selectedPhoto: { type: Object as PropType<File | null>, default: null }
 });
 
-
+onMounted(async ()=>{
+  if(accountStore.member_me == null) {
+    await accountStore.getMyDetail();
+  }
+  console.log(".option! " ,accountStore.member_me);
+  ref_isAgree.value = accountStore.member_me?.optionalConsent!;
+  formData.value.isAgree = ref_isAgree.value;
+})
 
 
 const isEditing = ref(false);
@@ -177,7 +214,7 @@ const emit = defineEmits(['update:isEditing', 'photo-uploaded', 'photo-cancelled
 watch(isEditing, v => emit('update:isEditing', v));
 
 /** 폼 데이터 */
-const formData = ref({ nickname: '', gender: '', birthday: '' });
+const formData = ref({ nickname: '', gender: '', birthday: '', isAgree: true});
 
 /** 개별 필드 편집 상태 */
 const fieldEdit = reactive({ nickname: false, gender: false, birthday: false });
@@ -185,6 +222,12 @@ const fieldEdit = reactive({ nickname: false, gender: false, birthday: false });
 /** DOM refs (포커스/달력 오픈용) */
 const fieldRefs: Record<string, HTMLInputElement | HTMLSelectElement | null> = reactive({
   nickname: null, gender: null, birthday: null,
+});
+
+const ref_isAgree : Ref<boolean> = ref(true);
+watch(ref_isAgree, newV=> {
+  console.log("change", newV, " ", ref_isAgree.value, formData.value);
+
 });
 
 /** 초기화 */
@@ -204,7 +247,8 @@ const hasChanges = computed(() => {
     formData.value.nickname.trim() !== props.user.nickname ||
     formData.value.gender !== props.user.gender ||
     formData.value.birthday !== origBirthday ||
-    props.selectedPhoto !== null
+    props.selectedPhoto !== null ||
+    ref_isAgree.value !== formData.value.isAgree
   );
 });
 
@@ -240,6 +284,7 @@ const onCancel = () => {
 
 const onSave = async () => {
   if (!props.user) return;
+  formData.value.isAgree = ref_isAgree.value;
 
   const name = formData.value.nickname.trim();
   if (!name) return alert('이름을 입력하세요.');
@@ -277,6 +322,7 @@ const onSave = async () => {
       nickname: name,
       gender: formData.value.gender as 'MALE'|'FEMALE',
       birthday: formData.value.birthday,
+      optionalConsent : formData.value.isAgree
     };
 
     await accountStore.Update(props.user.email, payload);
@@ -295,6 +341,16 @@ const onSave = async () => {
 };
 
 
+
+/* --------- 약관 보기 모달 --------- */
+const openedKey : Ref<string|null> = ref(null)
+
+function openTerms(key : string) {
+  openedKey.value = key!
+}
+function closeTerms() {
+  openedKey.value = null
+}
 </script>
 
 
@@ -478,4 +534,107 @@ const onSave = async () => {
   line-height: 1;
 }
 
+
+.term-text{
+  font-size: 10px;
+}
+
+.view-btn {
+  border: 1px solid #A0A0A0;
+  background: #FFFFFF;
+  padding: 4px 12px;
+  font-size: 10px;
+  cursor: pointer;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+
+
+.field-box {
+  height: var(--ctrl-h);
+  box-sizing: border-box;
+  border: 1px solid #ccc;
+  border-radius: var(--radius);
+  padding: 0 12px;
+  background: #fff;
+  color: #2E2E2E;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 동의 필드 전용 정렬 */
+.consent-field {
+  width: 100%;
+  max-width: var(--field-w);
+  min-width: 0;
+}
+
+/* 토글 스위치 */
+.switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex: 0 0 auto;
+}
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.slider {
+  position: absolute;
+  inset: 0;
+  background: #e9ecef;
+  border-radius: 999px;
+  transition: background 0.2s ease;
+}
+.slider::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.15);
+  transition: transform 0.2s ease;
+}
+
+/* 체크 상태 */
+.switch input:checked + .slider {
+  background: #2E2E2E;
+}
+.switch input:checked + .slider::before {
+  transform: translateX(20px);
+}
+
+/* 상태 텍스트 */
+.consent-state {
+  font-size: 14px;
+  color: #2E2E2E;
+}
+
+/* 오른쪽 설명 + 버튼 묶음 (우측 정렬) */
+.term-inline {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 기존 작은 글자/버튼과 자연스럽게 이어지도록 */
+.term-text { font-size: 12px; color:#555; line-height: 1; }
+.view-btn {
+  border: 1px solid #A0A0A0;
+  background: #FFFFFF;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.view-btn:hover { background: #f6f6f6; }
 </style>
