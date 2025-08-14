@@ -1,9 +1,11 @@
 <!-- [FILEPATH] src/common/modals/GameModal.vue -->
 <template>
   <div class="modal">
+    <div class = "input-field">
     <BaseInput class="modal-input" v-model="title" :type="'text'" :placeholder="'제목'"></BaseInput>
     <!-- <BaseInput class="modal-input2" v-model="description" :type="'text'" :placeholder="'영상 설명'"></BaseInput> -->
     <BaseTextArea class="modal-input2" v-model="description" :placeholder="'영상 설명'"></BaseTextArea>
+    </div>
     <div class="file-input-wrapper">
       <span class="file-name">{{ fileName || '썸네일 이미지' }}</span>
       <label class="upload-button">
@@ -129,22 +131,28 @@ async function uploadToS3(blob:Blob, presigned_url:string, contentType:string) :
 
 <style scoped>
   .modal {
-    width: 33.5625rem;
-    height: 29.6875rem;
+    width: 36.5625rem;
+    height: 30.6875rem;
     flex-shrink: 0;
     background: #FFF;
-    border: 1px solid black;
+    border: 2px solid black;
+    border-radius: 5px;
     padding: 24px 48px;
+
+    justify-content:  center;
+    align-items: center;
   }
+
 
   .modal-input {
     margin-bottom: 15px;
+    width: 100%;
   }
   
   .modal-input2 {
     margin-bottom: 15px;
-    height: 160px;
-
+    height: 190px;
+    width: 100%;
   }
   
   .drop-input {
@@ -181,8 +189,8 @@ async function uploadToS3(blob:Blob, presigned_url:string, contentType:string) :
   }
 
   .base-button {
-    width: 441px;
-    height: 73px;
+    width: 100%;
+    height: 55px;
     background: #F5E7DA;
     color: #2E2E2E;
     border: 1px solid #A0A0A0;
@@ -196,8 +204,8 @@ async function uploadToS3(blob:Blob, presigned_url:string, contentType:string) :
   }
 
   .file-input-wrapper {
-    width: 441px;
-    height: 65px;
+    width: 100%;
+    height: 55px;
     border: 1px solid #A0A0A0;
     display: flex;
     justify-content: space-between;

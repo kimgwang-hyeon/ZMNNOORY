@@ -65,7 +65,6 @@
   <div class="overlay" v-if="isUpload">
     <div class="overlay-content">
       <video :src="ref_videoURL!" controls autoplay class="preview-video"></video>
-      <div class="form-pane">
         <VideoModal
           v-if="accountStore.member_me?.email && videoS3Url && videoObjectKey"
           :email="accountStore.member_me?.email"
@@ -80,7 +79,7 @@
           @refresh="handleUploadFinish"
           @close="handleUploadFinish"
         />
-      </div>
+
     </div>
   </div>
 
@@ -500,11 +499,11 @@ hr {
   width: min(1100px, 96vw);
   max-height: 88vh;
   display: flex;
-  gap: 24px;
+  gap: 5%;
 }
 .preview-video {
-  width: 70%;
-  aspect-ratio: 16 / 9;
+  width: 45%;
+  aspect-ratio: 5 / 4;
   background: #000;
   border-radius: 12px;
   box-shadow: 0 10px 24px rgba(0,0,0,0.25);
@@ -515,7 +514,6 @@ hr {
   padding: 20px;
   box-shadow: 0 10px 24px rgba(0,0,0,0.12);
   max-height: 88vh;
-  overflow: auto;
 }
 .video-modal:deep(.modal-input) {
   height: 46px;
