@@ -9,11 +9,21 @@
           <img src="@/assets/logo.png" alt="즈믄누리 로고" class="logo" />
         </div>
         <div v-if="!ref_isloggedIn">  
-          <LoginHeader />
+          <LoginHeader
+            :style="{
+              '--hover-bg':'#FCF8F4',
+              '--hover-text' : '#2E2E2E'
+            }"
+          />
         </div>
 
         <div v-else>
-          <LogoutHeader />
+          <LogoutHeader
+              :style="{
+              '--hover-bg':'#FCF8F4',
+              '--hover-text' : '#2E2E2E'
+            }"
+          />
         </div>
       </div>
       
@@ -336,7 +346,7 @@ const b2bBenefits = [
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(135deg, #F5E7DA 0%, #EED5C0 100%);
+  background: linear-gradient(180deg, #DEC9B6 0%, #fefdfb 100%);
   position: relative;
   overflow: hidden;
   padding: 40px 20px 0;
@@ -434,13 +444,19 @@ const b2bBenefits = [
   transition: all 0.3s ease;
 }
 
-.secondary-button {
+/* 
+.primary-button :hover{
+  background: #2E2E2E !important;
+  color: white !important;
+} */
+
+.primary-button, .secondary-button {
   background: transparent !important;
   border: 2px solid #2E2E2E;
   color: #2E2E2E !important;
 }
 
-.secondary-button:hover {
+.primary-button:hover, .secondary-button:hover {
   background: #2E2E2E !important;
   color: white !important;
 }

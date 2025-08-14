@@ -36,6 +36,9 @@ function handleLogout () {
   display: flex;
   align-items: center;
   gap: 12px;
+
+  --hover-bg: #ffffff;
+  --hover-text : #2e2e2e;
 }
 
   .profile-picture {
@@ -75,6 +78,9 @@ function handleLogout () {
 .login-button:hover {
   transform: translateY(-2px) scale(1.05);
   box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  background-color: var(--hover-bg);
+  color: var(--hover-text);
 }
+
 
 </style>

@@ -38,16 +38,27 @@
   transition: all 0.25s ease; /* hover 전환 부드럽게 */
 }
 
+.auth-buttons {
+  /* 기본값(부모가 안 내려주면 이 값 사용) */
+  --hover-bg: #ffffff;
+  --hover-text : #2e2e2e;
+}
+
+
 /* 로그인 버튼 hover */
 .login-button:hover {
   transform: translateY(-2px) scale(1.05);
   box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  background : var(--hover-bg);
+  color : var(--hover-text);
 }
 
 /* 회원가입 버튼 hover */
 .signup-button:hover {
   transform: translateY(-2px) scale(1.05);
   box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  background: var(--hover-bg);
+  color : var(--hover-text);
 }
 
 
