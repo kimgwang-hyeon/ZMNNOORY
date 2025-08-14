@@ -99,7 +99,7 @@ export const router = createRouter({
     {
       path: "/guess-expression",
       name: "GuessExpression",
-      component: () => import("@/views/guess-expression/GuessExpressionView.vue"),
+      component: () => import("@/modules/games/guess-expression/GuessExpressionView.vue"),
     },
   ],
 });
