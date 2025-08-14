@@ -198,6 +198,9 @@ wss.on('connection', (ws, req) => {
         case 'get_livekit_token':
           handleGetLiveKitToken(ws, message.data, currentRoom, currentPlayer);
           break;
+        case 'chat':
+          handleChat(ws, message.data, currentRoom, currentPlayer);
+          break;
           
         default:
           console.warn('알 수 없는 메시지 타입:', message.type);
@@ -509,6 +512,36 @@ wss.on('connection', (ws, req) => {
         type: 'error',
         data: { message: 'LiveKit 토큰 요청 중 오류가 발생했습니다.' }
       }));
+    }
+  }
+
+  // 채팅 처리
+  function handleChat(ws, message, room, player) {
+    try {
+      const { roomCode, text, timestamp } = message || {};
+      if (!room || !player) {
+        ws.send(JSON.stringify({
+          type: 'error',
+          data: { message: '방에 입장하지 않았습니다.' }
+        }));
+        return;
+      }
+      if (typeof text !== 'string' || !text.trim()) {
+        return; // 빈 메시지는 무시
+      }
+      const payload = {
+        type: 'chat',
+        data: {
+          roomCode: roomCode || room.roomCode,
+          playerId: player.id,
+          nickname: player.nickname,
+          message: text.trim(),
+          timestamp: typeof timestamp === 'number' ? timestamp : Date.now()
+        }
+      };
+      roomManager.broadcastToRoom(room.roomCode, payload);
+    } catch (error) {
+      console.error('채팅 처리 오류:', error);
     }
   }
 });

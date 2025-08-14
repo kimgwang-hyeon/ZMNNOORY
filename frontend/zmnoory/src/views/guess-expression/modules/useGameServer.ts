@@ -25,6 +25,7 @@ export function useGameServer(options: UseGameServerOptions = {}) {
   const players = ref<GamePlayer[]>([]);
   const error = ref<string | null>(null);
   const logs = ref<string[]>([]);
+  const chats = ref<Array<{ playerId: string; nickname: string; message: string; timestamp: number }>>([]);
 
   // 게임 상태
   const gameState = reactive({
@@ -45,6 +46,9 @@ export function useGameServer(options: UseGameServerOptions = {}) {
       isConnected.value = true;
       isConnecting.value = false;
       addLog('게임 서버에 연결되었습니다.', 'success');
+      try {
+        chats.value.push({ playerId: 'system', nickname: '시스템', message: '게임 서버에 연결되었습니다.', timestamp: Date.now() });
+      } catch (_) {}
     });
 
     gameServer.on('disconnected', (data: { code?: number; reason?: string }) => {
@@ -164,6 +168,15 @@ export function useGameServer(options: UseGameServerOptions = {}) {
     gameServer.on('error', (data: { message: string }) => {
       error.value = data.message;
       addLog(`오류: ${data.message}`, 'error');
+    });
+
+    // 채팅 수신
+    gameServer.on('chat', (data: { roomCode: string; playerId: string; nickname: string; message: string; timestamp: number }) => {
+      try {
+        chats.value.push({ playerId: data.playerId, nickname: data.nickname, message: data.message, timestamp: data.timestamp });
+      } catch (e) {
+        // ignore
+      }
     });
   };
 
@@ -368,6 +381,9 @@ export function useGameServer(options: UseGameServerOptions = {}) {
     checkLiveKitHealth,
     addLog,
     clearLogs,
+    chats,
+    // 채팅 전송
+    sendChat: (text: string) => gameServer.sendChat(currentRoom.value?.roomCode || '', text),
 
     // 게임 서버 인스턴스 (고급 사용자용)
     gameServer
