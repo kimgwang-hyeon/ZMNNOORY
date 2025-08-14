@@ -65,7 +65,6 @@
   <div class="overlay" v-if="isUpload">
     <div class="overlay-content">
       <video :src="ref_videoURL!" controls autoplay class="preview-video"></video>
-      <div class="form-pane">
         <VideoModal
           v-if="accountStore.member_me?.email && videoS3Url && videoObjectKey"
           :email="accountStore.member_me?.email"
@@ -80,7 +79,7 @@
           @refresh="handleUploadFinish"
           @close="handleUploadFinish"
         />
-      </div>
+
     </div>
   </div>
 
@@ -161,12 +160,13 @@ let member: MyMember | null = null
 onMounted(async () => {
   await gamestore.getGameDetail(gameId.value)
 
-  if (accountStore.member_me == null) {
+  if (accountStore.member_me == null && accountStore.isLoggedIn) {
     member = await accountStore.getMyDetail()
   } else {
     member = accountStore.member_me
   }
-  ref_isTest.value = member?.optionalConsent!
+  console.log("찍히고 있다 찍히고 있어 !! ", member?.optionalConsent)
+  ref_isTest.value = !member?.optionalConsent!
 })
 
 const gameResult = ref<string | null>(null)
@@ -240,16 +240,16 @@ function onGameExit() {
 /* ===== 메인 레이아웃(개선) ===== */
 .game-detail {
   display: flex;
-  gap: 40px;
+  gap: 50px;
   padding: 60px 20px;
   max-width: 1200px;
   margin: 0 auto;
 }
 
 .thumbnail-wrapper img {
-  width: 780px;
+  width: 760px;
   height: 560px;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 12px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
 }
@@ -499,22 +499,21 @@ hr {
   width: min(1100px, 96vw);
   max-height: 88vh;
   display: flex;
-  gap: 24px;
+  gap: 5%;
 }
 .preview-video {
-  width: 100%;
-  aspect-ratio: 16 / 9;
+  width: 45%;
+  aspect-ratio: 5 / 4;
   background: #000;
   border-radius: 12px;
   box-shadow: 0 10px 24px rgba(0,0,0,0.25);
 }
 .form-pane {
   background: #fff;
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 20px;
   box-shadow: 0 10px 24px rgba(0,0,0,0.12);
   max-height: 88vh;
-  overflow: auto;
 }
 .video-modal:deep(.modal-input) {
   height: 46px;

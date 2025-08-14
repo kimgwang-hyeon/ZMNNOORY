@@ -23,7 +23,7 @@
       </label>
     </div>
 
-    <button class="base-button" @click="submitGame">게임 추가</button>
+    <BaseButton class="base-button" @click="submitGame">게임 추가</BaseButton>
   </div>
 </template>
 
@@ -33,6 +33,7 @@
   import { ref } from 'vue'
   import type { GameRegisterPayload } from '@/services/info'
   import { useGameStore } from '@/store/Games'
+import BaseButton from '../components/shared/BaseButton.vue'
 
   const emit = defineEmits<{
     (e: 'close'): void

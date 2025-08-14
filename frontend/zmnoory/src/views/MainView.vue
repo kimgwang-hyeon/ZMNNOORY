@@ -28,6 +28,7 @@
       </div>
     </div>
 
+    
     <!-- 영상 목록 -->
     <div class="container" v-reveal>
       <div>
@@ -38,16 +39,33 @@
         </RouterLink>
       </div>
       <span class="tag"># MZ가 주목하는 챌린지 영상</span>
-      <div class="video-list">
-        <RouterLink
+
+
+        <div v-if="(randomVideos?.length ?? 0) > 0" class="video-list">
+          <RouterLink
             v-for="video in randomVideos"
             :key="video.id"
             :to="{ name: 'VideoDetail', params: { id: video.id } }"
             style="text-decoration: none;"
-        >
+          >
             <VideoCard :video="video" />
-        </RouterLink>
+          </RouterLink>
+        </div>
+
+      <!-- 데이터가 없을 때: 스켈레톤 + 안내문 -->
+      <div v-else class="video-empty" aria-live="polite">
+        <div class="skeleton-list">
+          <div class="skeleton-card" v-for="i in 3" :key="i">
+            <div class="skeleton-thumb"></div>
+            <div class="skeleton-line w-80"></div>
+            <div class="skeleton-line w-60"></div>
+          </div>
+        </div>
+        <p class="empty-text">
+          아직 등록된 영상이 없습니다.
+        </p>
       </div>
+
     </div>
 
     <div class="request-container" v-reveal>
@@ -236,6 +254,7 @@
     text-decoration: none;
   }
 
+
   .game-list {
     display: flex;
     flex-wrap: wrap;
@@ -249,6 +268,73 @@
     gap: 22px;
     margin-top: 30px;
   }
+
+    /* 빈 상태 컨테이너도 기존 레이아웃과 같은 폭/간격 유지 */
+  .video-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 30px;
+  }
+
+  /* 스켈레톤 카드들: 실제 카드와 동일한 그리드 감 유지 */
+  .skeleton-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    min-height: 220px;       /* 목록이 비어도 섹션이 쪼그라들지 않도록 */
+  }
+
+  /* 카드 한 장의 형태를 대략적으로 유지 */
+  .skeleton-card {
+    width: 392px;
+    max-width: calc((1220px - 2*22px - 2*20px) / 3); /* 반응형에서도 자연스럽게 */
+    flex: 1 1 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+
+
+  /* 16:9 썸네일 자리 (회색 반짝 효과) */
+  .skeleton-thumb {
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #f2f2f3 25%, #ececee 37%, #f2f2f3 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.2s infinite linear;
+  }
+
+  /* 텍스트 줄 자리 */
+  .skeleton-line {
+    height: 12px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #f2f2f3 25%, #ececee 37%, #f2f2f3 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.2s infinite linear;
+  }
+  .skeleton-line.w-80 { width: 80%; }
+  .skeleton-line.w-60 { width: 60%; }
+
+  /* 반짝 애니메이션 */
+  @keyframes shimmer {
+    0%   { background-position: 100% 0; }
+    100% { background-position: 0 0; }
+  }
+
+  /* 반응형에서도 기존 규칙을 따르도록 간격만 맞춤 */
+  @media (max-width: 1024px) {
+    .skeleton-list { gap: 16px; }
+  }
+  @media (max-width: 768px) {
+    .skeleton-list { gap: 12px; justify-content: center; }
+  }
+  @media (max-width: 480px) {
+    .skeleton-list { gap: 10px; }
+  }
+
+
   
   .request-container {
     width: 100%;
