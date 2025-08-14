@@ -130,6 +130,7 @@ export interface UpdatePayload {
   nickname: string
   birthday: string
   gender: Gender
+  optionalConsent: boolean
 }
 
 // 게임 등록용

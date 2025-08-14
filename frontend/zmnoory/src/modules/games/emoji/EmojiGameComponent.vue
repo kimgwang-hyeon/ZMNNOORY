@@ -204,7 +204,7 @@ onMounted(async () => {
     console.log("isTest ",props.isTest);
 
     window.addEventListener('resize', resizeRendererToDisplaySize);
-    //window.addEventListener('resize', resizeCanvasToDisplaySize);
+
     nextTick(() =>{
         resizeRendererToDisplaySize();
         resizeCanvasToDisplaySize();
@@ -408,7 +408,6 @@ const detect = async () => {
       if(!ref_isFaceDetected.value && !gameManager.gameStart){
         ref_isFaceDetected.value = true
         gameManager.gameStart = true
-        console.log('얼굴 감지 됨!')
         startCountdown(3)
       }
       else if(!ref_isFaceDetected.value){
@@ -465,6 +464,8 @@ async function GameOver(){
   cancelAnimationFrame(updateId)
   cancelAnimationFrame(detectId);
   detectctx!.clearRect(0,0, detectcanvas.width, detectcanvas.height)
+  ref_isFaceDetected.value = false;
+
   if(gameManager.overtick > gameManager.overTickFrame){
     cancelAnimationFrame(gameManager.overId);
     mediaManager.stop();

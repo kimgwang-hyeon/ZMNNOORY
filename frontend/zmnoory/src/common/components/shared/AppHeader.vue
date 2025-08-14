@@ -11,7 +11,7 @@
           </button>
 
           <!-- 데스크톱 로고 -->
-          <router-link to="/" class="logo-link desktop-logo" aria-label="홈으로">
+          <router-link to="/main" class="logo-link desktop-logo" aria-label="홈으로">
             <img src="@/assets/logo.png" alt="즈믄누리 로고" class="logo" />
           </router-link>
 
