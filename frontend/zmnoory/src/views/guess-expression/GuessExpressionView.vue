@@ -219,6 +219,40 @@
             </div>
           </div>
         </div>
+
+        <!-- 플로팅 채팅 버튼 및 패널 (Game 상태에서만) -->
+        <button
+          v-if="stage === 'Game'"
+          class="chat-fab"
+          @click="toggleChat"
+          title="채팅"
+        >
+          💬
+        </button>
+        <div v-if="stage === 'Game' && showChat" class="chat-panel">
+          <div class="chat-header">채팅</div>
+          <div ref="chatScroll" class="chat-messages">
+            <div
+              v-for="(c, idx) in chats"
+              :key="idx"
+              class="chat-row"
+              :class="{ mine: c.nickname === myNickname }"
+            >
+              <div class="chat-bubble">
+                <div class="chat-nick">{{ c.nickname }}</div>
+                <div class="chat-text">{{ c.message }}</div>
+              </div>
+            </div>
+          </div>
+          <div class="chat-input">
+            <input
+              v-model="chatText"
+              @keyup.enter="sendChatMessage"
+              placeholder="메시지를 입력하세요"
+            />
+            <button @click="sendChatMessage">전송</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -317,6 +351,8 @@ const {
   gameStage: serverStage,
     gameState: serverGameState,
     error: serverError,
+  chats,
+  sendChat,
 } = useGameServer({
   serverUrl: GAME_SERVER_URL,
   livekitUrl: LIVEKIT_URL,
@@ -344,6 +380,32 @@ const hostIdentity = computed(() => {
   }
   return normalizeName(hostName.value);
 });
+
+// 채팅 UI 상태
+const showChat = ref(false);
+const chatText = ref("");
+const chatScroll = ref<HTMLDivElement | null>(null);
+
+const toggleChat = () => {
+  showChat.value = !showChat.value;
+  nextTick(() => {
+    if (chatScroll.value) {
+      chatScroll.value.scrollTop = chatScroll.value.scrollHeight;
+    }
+  });
+};
+
+const sendChatMessage = () => {
+  const text = chatText.value.trim();
+  if (!text) return;
+  try { sendChat(text); } catch (_) {}
+  chatText.value = "";
+  nextTick(() => {
+    if (chatScroll.value) {
+      chatScroll.value.scrollTop = chatScroll.value.scrollHeight;
+    }
+  });
+};
 
 const enterRoom = async () => {
   if (!roomCode.value || !nickname.value) return;

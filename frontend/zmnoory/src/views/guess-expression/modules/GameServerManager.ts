@@ -152,6 +152,12 @@ export class GameServerManager {
     }
   }
 
+  // 채팅 전송 (공개 메서드)
+  public sendChat(roomCode: string, text: string) {
+    if (!roomCode || !text || !text.trim()) return;
+    this.sendMessage('chat', { roomCode, text: text.trim(), timestamp: Date.now() });
+  }
+
   // 방 생성
   async createRoom(roomCode: string, hostNickname: string, maxPlayers: number = 6): Promise<GameRoom> {
     try {
@@ -342,6 +348,10 @@ export class GameServerManager {
 
       case 'room_delete':
         this.emit('room_delete', message.data);
+        break;
+
+      case 'chat':
+        this.emit('chat', message.data);
         break;
 
       case 'livekit_token':
