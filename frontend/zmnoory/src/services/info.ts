@@ -225,6 +225,36 @@ export interface Comment {
   createdAt: string
 }
 
+// 데이터 요청 관련 인터페이스
+export interface DataRequest {
+  id: number
+  companyName: string
+  contactInfo: string
+  dataRequirements: string
+  status: DataRequestStatus
+  requestDate: string
+  processedDate?: string
+  adminNotes?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface DataRequestCreatePayload {
+  companyName: string
+  contactInfo: string
+  dataRequirements: string
+}
+
+export interface DataRequestStatusUpdatePayload {
+  status: DataRequestStatus
+}
+
+export interface DataRequestNotesUpdatePayload {
+  adminNotes: string
+}
+
+export type DataRequestStatus = 'PENDING' | 'REVIEWING' | 'APPROVED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED'
+
 // 추가 예정 게임
 export const blankGame: Game = {
   id: 0,

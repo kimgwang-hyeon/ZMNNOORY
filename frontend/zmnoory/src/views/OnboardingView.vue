@@ -1,8 +1,8 @@
 <!-- [FILEPATH] src/views/OnboardingView.vue -->
 <template>
-  <div class="onboarding-container">
+  <div class="onboarding-container" @wheel.prevent="handleWheel">
     <!-- Hero Section -->
-    <section class="hero-section" v-reveal>
+    <section id="hero" class="hero-section" v-reveal>
       <!-- 상단 로고와 액션 버튼들 -->
       <div class="hero-top">
         <div class="hero-logo">
@@ -37,8 +37,11 @@
           고품질 얼굴 데이터셋으로 더 나은 AI의 미래를 함께 만들어요
         </p>
         <div class="hero-buttons">
-          <BaseButton @click-event="scrollToSection('games')" class="primary-button">
-            게임 시작하기
+          <BaseButton @click-event="scrollToSection('problem')" class="tertiary-button">
+            서비스 소개
+          </BaseButton>
+          <BaseButton @click-event="scrollToSection('games')" class="secondary-button">
+            회원가입하고 게임하기
           </BaseButton>
           <BaseButton @click-event="scrollToSection('b2b')" class="secondary-button">
             B2B 서비스 알아보기
@@ -61,7 +64,7 @@
     </section>
 
     <!-- Problem Section -->
-    <section class="problem-section" v-reveal>
+    <section id="problem" class="problem-section" v-reveal>
       <div class="container">
         <h2 class="section-title">왜 필요할까요?</h2>
         <div class="problem-grid">
@@ -76,7 +79,7 @@
     </section>
 
     <!-- Solution Section -->
-    <section class="solution-section" v-reveal>
+    <section id="solution" class="solution-section" v-reveal>
       <div class="container">
         <h2 class="section-title">저희의 솔루션</h2>
         <div class="solution-content">
@@ -111,8 +114,8 @@
           </div>
         </div>
         <div class="games-cta">
-          <RouterLink to="/main">
-            <BaseButton class="cta-button">게임 목록 보기</BaseButton>
+          <RouterLink to="/terms">
+            <BaseButton class="cta-button">회원가입</BaseButton>
           </RouterLink>
         </div>
       </div>
@@ -149,7 +152,7 @@
     </section>
 
     <!-- CTA Section -->
-    <section class="cta-section" v-reveal>
+    <section id="cta" class="cta-section" v-reveal>
       <div class="container">
         <h2 class="cta-title">AI의 미래를 함께 만들어가요</h2>
         <p class="cta-subtitle">
@@ -159,13 +162,15 @@
           <RouterLink to="/signup">
             <BaseButton class="cta-primary">회원가입 하기</BaseButton>
           </RouterLink>
-          <RouterLink to="/main">
-            <BaseButton class="cta-secondary">게임 둘러보기</BaseButton>
-          </RouterLink>
+          
         </div>
       </div>
     </section>
   </div>
+    <div class="section-navigation">
+      <button @click="scrollUp" class="nav-button up-button">▲</button>
+      <button @click="scrollDown" class="nav-button down-button">▼</button>
+    </div>
 </template>
 
 <script setup lang="ts">
@@ -175,6 +180,59 @@ import { onMounted, ref } from 'vue'
 import LoginHeader from '@/common/components/login/LoginHeader.vue'
 import LogoutHeader from '@/common/components/login/LogoutHeader.vue'
 import { useAccountStore } from '@/store/Accounts'
+
+
+
+const sectionIds = ['hero', 'problem', 'games', 'b2b', 'cta']
+let currentSectionIndex = 0
+
+const updateCurrentSectionIndex = () => {
+  const scrollPosition = window.scrollY + window.innerHeight / 2; // Mid-point of the viewport
+
+  for (let i = sectionIds.length - 1; i >= 0; i--) {
+    const section = document.getElementById(sectionIds[i]);
+    if (section && section.offsetTop <= scrollPosition) {
+      currentSectionIndex = i;
+      break;
+    }
+  }
+};
+
+onMounted(() => {
+  updateCurrentSectionIndex(); // Set initial index on mount
+  window.addEventListener('scroll', updateCurrentSectionIndex); // Update on scroll
+});
+
+const scrollUp = () => {
+  if (currentSectionIndex > 0) {
+    currentSectionIndex--;
+    scrollToSection(sectionIds[currentSectionIndex]);
+  }
+};
+
+const scrollDown = () => {
+  if (currentSectionIndex < sectionIds.length - 1) {
+    currentSectionIndex++;
+    scrollToSection(sectionIds[currentSectionIndex]);
+  }
+};
+
+const scrollEnabled = ref(true); // New ref for scroll debouncing
+
+const handleWheel = (event: WheelEvent) => {
+  if (!scrollEnabled.value) return;
+
+  scrollEnabled.value = false;
+  setTimeout(() => {
+    scrollEnabled.value = true;
+  }, 800); // Debounce time in ms
+
+  if (event.deltaY > 0) { // Scrolling down
+    scrollDown();
+  } else if (event.deltaY < 0) { // Scrolling up
+    scrollUp();
+  }
+};
 
 
 // Reveal directive for scroll animations
@@ -190,10 +248,9 @@ onMounted(()=>{
 
     if(token != null) ref_isloggedIn.value =true;
     else ref_isloggedIn.value = false;
-        console.log("호출 !", ref_isloggedIn.value);
+    
     if(userProfileImage != null){
       ref_userProfileImage.value = userProfileImage;
-      console.log("ref_userProfile ",  ref_userProfileImage.value);
     }
 })
 
@@ -252,7 +309,7 @@ const floatingIcons = ['🤖', '🎮', '📊', '💎', '🚀', '⭐']
 
 const problems = [
   {
-    icon: '😕',
+    icon: '😕', // Changed from '🚫' to '😕'
     title: 'AI 성능 한계',
     description: '기존 AI 모델은 동양인 얼굴 인식 정확도가 현저히 낮습니다'
   },
@@ -270,22 +327,22 @@ const problems = [
 
 const processSteps = [
   {
-    icon: '🎮',
+    icon: '🎮', // Changed from '▶' to '🎮'
     title: '게임 참여',
     description: '재미있는 표정 게임에 참여하여 자연스러운 데이터 생성'
   },
   {
-    icon: '📸',
+    icon: '📸', // Changed from '📊' to '📸'
     title: '데이터 수집',
     description: '게임 과정에서 다양한 표정과 각도의 얼굴 데이터 수집'
   },
   {
-    icon: '🏷️',
+    icon: '🏷️', // Changed from '🗂️' to '🏷️'
     title: '라벨링',
     description: '전문가가 수집된 데이터를 정확하게 라벨링 처리'
   },
   {
-    icon: '🚀',
+    icon: '🧠', // Changed from '▲' to '🧠'
     title: 'AI 학습',
     description: '고품질 데이터로 AI 모델의 동양인 인식 성능 향상'
   }
@@ -293,22 +350,22 @@ const processSteps = [
 
 const gameFeatures = [
   {
-    icon: '🏆',
+    icon: '🏆', // Changed from '★' to '🏆'
     title: '리워드 획득',
     description: '게임 참여 시마다 포인트를 획득하고 다양한 혜택을 받아보세요'
   },
   {
-    icon: '🌍',
+    icon: '🌍', // Changed from '◫' to '🌍'
     title: 'AI 기여',
     description: '여러분의 참여가 더 나은 AI 세상을 만드는 데 직접 기여합니다'
   },
   {
-    icon: '🎯',
+    icon: '🖱️', // Changed from '✓' to '🖱️'
     title: '간편한 참여',
     description: '복잡한 절차 없이 웹캠만 있으면 언제든 쉽게 참여 가능합니다'
   },
   {
-    icon: '🔒',
+    icon: '🔒', // Changed from '⚿' to '🔒'
     title: '개인정보 보호',
     description: '모든 데이터는 익명화 처리되어 개인정보를 안전하게 보호합니다'
   }
@@ -324,6 +381,36 @@ const b2bBenefits = [
 </script>
 
 <style scoped>
+.section-navigation {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 1000;
+}
+
+.nav-button {
+  background-color: #2E2E2E;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  transition: background-color 0.3s ease;
+}
+
+.nav-button:hover {
+  background-color: #D4992B;
+}
+
 /* Reveal animation base styles */
 .reveal {
   opacity: 0;
@@ -600,7 +687,8 @@ const b2bBenefits = [
 .step-number {
   width: 50px;
   height: 50px;
-  background: #F5E7DA;
+  background: transparent; /* Changed to transparent */
+  border: 2px solid #2E2E2E; /* Added border */
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -608,7 +696,7 @@ const b2bBenefits = [
   font-family: Inter;
   font-size: 24px;
   font-weight: 700;
-  color: #2E2E2E;
+  color: #2E2E2E; /* Kept the color for the number */
   margin: 0 auto 20px;
 }
 

@@ -13,12 +13,53 @@
       <img src="@/assets/logo_big.png" alt="데이터 요청" style="max-width: 100%; height: auto; margin-bottom: 10px;" />
 
       <!-- 폼: 로그인 폼과 동일 폭(441px)로 정렬 -->
-      <form class="request-form" @submit.prevent>
-        <input type="text" class="form-input" placeholder="기업명" />
-        <input type="text" class="form-input" inputmode="email" placeholder="연락처" />
-        <textarea class="form-textarea" rows="6" placeholder="필요 데이터 정보"></textarea>
+      <form class="request-form" @submit.prevent="handleSubmit">
+        <div class="form-field">
+          <input 
+            type="text" 
+            class="form-input" 
+            :class="{ 'error': errors.companyName }"
+            placeholder="기업명" 
+            v-model="formData.companyName"
+            :disabled="isSubmitting"
+          />
+          <span v-if="errors.companyName" class="error-message">{{ errors.companyName }}</span>
+        </div>
 
-        <button type="submit" class="login-button">신청하기</button>
+        <div class="form-field">
+          <input 
+            type="email" 
+            class="form-input" 
+            :class="{ 'error': errors.contactInfo }"
+            inputmode="email" 
+            placeholder="연락처 (이메일)" 
+            v-model="formData.contactInfo"
+            :disabled="isSubmitting"
+            readonly
+          />
+          <span v-if="errors.contactInfo" class="error-message">{{ errors.contactInfo }}</span>
+        </div>
+
+        <div class="form-field">
+          <textarea 
+            class="form-textarea" 
+            :class="{ 'error': errors.dataRequirements }"
+            rows="6" 
+            placeholder="필요한 데이터 정보를 상세히 입력해주세요 (최소 10자)"
+            v-model="formData.dataRequirements"
+            :disabled="isSubmitting"
+          ></textarea>
+          <span v-if="errors.dataRequirements" class="error-message">{{ errors.dataRequirements }}</span>
+        </div>
+
+        <button 
+          type="submit" 
+          class="login-button"
+          :disabled="isSubmitting"
+          :class="{ 'submitting': isSubmitting }"
+        >
+          {{ isSubmitting ? '제출 중...' : '신청하기' }}
+        </button>
 
         <div class="stamp-footer">
           <img src="@/assets/stamp.png" alt="stamp" class="stamp-image" />
@@ -30,8 +71,103 @@
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import LoginFooter from '@/common/components/login/LoginFooter.vue'
 import { RouterLink } from 'vue-router'
+import { useDataRequestStore } from '@/store/DataRequests'
+import { useAccountStore } from '@/store/Accounts'
+
+const router = useRouter()
+const dataRequestStore = useDataRequestStore()
+const accountStore = useAccountStore()
+
+// 폼 데이터
+const formData = ref({
+  companyName: '',
+  contactInfo: '',
+  dataRequirements: ''
+})
+
+// 폼 상태
+const isSubmitting = ref(false)
+const errors = ref<Record<string, string>>({})
+
+// 이메일 validation
+const isValidEmail = (email: string): boolean => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  return emailRegex.test(email)
+}
+
+// 폼 validation
+const validateForm = (): boolean => {
+  errors.value = {}
+  
+  if (!formData.value.companyName.trim()) {
+    errors.value.companyName = '기업명을 입력해주세요.'
+  }
+  
+  if (!formData.value.contactInfo.trim()) {
+    errors.value.contactInfo = '연락처를 입력해주세요.'
+  } else if (!isValidEmail(formData.value.contactInfo)) {
+    errors.value.contactInfo = '올바른 이메일 형식을 입력해주세요.'
+  }
+  
+  if (!formData.value.dataRequirements.trim()) {
+    errors.value.dataRequirements = '필요한 데이터 정보를 입력해주세요.'
+  } else if (formData.value.dataRequirements.length < 10) {
+    errors.value.dataRequirements = '데이터 요구사항을 10자 이상 입력해주세요.'
+  }
+  
+  return Object.keys(errors.value).length === 0
+}
+
+// 폼 제출
+const handleSubmit = async () => {
+  if (!validateForm()) return
+  
+  isSubmitting.value = true
+  
+  try {
+    const result = await dataRequestStore.createDataRequest({
+      companyName: formData.value.companyName.trim(),
+      contactInfo: formData.value.contactInfo.trim(),
+      dataRequirements: formData.value.dataRequirements.trim()
+    })
+    
+    if (result.success) {
+      alert('데이터 요청이 성공적으로 제출되었습니다!\n담당자가 검토 후 연락드리겠습니다.')
+      
+      // 데이터 요청 목록 새로고침
+      await dataRequestStore.getMyDataRequests()
+      
+      // 폼 초기화
+      formData.value = {
+        companyName: '',
+        contactInfo: accountStore.userInfo?.email || '',
+        dataRequirements: ''
+      }
+      
+      // 메인 페이지로 이동
+      router.push({ name: 'main' })
+    } else {
+      alert(result.message)
+    }
+  } catch (error) {
+    console.error('데이터 요청 제출 중 오류:', error)
+    alert('요청 제출 중 오류가 발생했습니다. 다시 시도해주세요.')
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
+// 페이지 로드 시 로그인한 사용자 이메일 설정
+onMounted(async () => {
+  await accountStore.checkAuthStatus()
+  if (accountStore.userInfo?.email) {
+    formData.value.contactInfo = accountStore.userInfo.email
+  }
+})
 </script>
 
 <style scoped>
@@ -86,12 +222,19 @@ import { RouterLink } from 'vue-router'
   gap: 17px;
 }
 
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .form-input,
 .form-textarea {
   width: 100%;
   border: 1px solid #A0A0A0;
   border-radius: 4px;
   font-size: 16px;
+  font-family: inherit;
   padding: 0 20px;
   color: #2E2E2E;
   background: #fff;
@@ -122,6 +265,34 @@ import { RouterLink } from 'vue-router'
   box-shadow: 0 0 0 3px rgba(139, 94, 60, 0.12);
 }
 
+/* 에러 상태 */
+.form-input.error,
+.form-textarea.error {
+  border-color: #dc3545;
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.12);
+}
+
+.error-message {
+  font-size: 14px;
+  color: #dc3545;
+  margin-top: 4px;
+}
+
+/* 비활성화 상태 */
+.form-input:disabled,
+.form-textarea:disabled {
+  background-color: #f8f9fa;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* 읽기 전용 상태 */
+.form-input:read-only {
+  background-color: #f8f9fa;
+  cursor: default;
+  color: #6c757d;
+}
+
 /* 버튼도 로그인 페이지 버튼과 동일 규격 */
 .login-button {
   height: 65px;
@@ -137,10 +308,22 @@ import { RouterLink } from 'vue-router'
 }
 
 
-.login-button:hover {
+.login-button:hover:not(:disabled) {
   background-color: #E9DACB; /* 살짝 진하게 */
   transform: translateY(-2px);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+.login-button:disabled {
+  background-color: #f8f9fa;
+  color: #6c757d;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.login-button.submitting {
+  position: relative;
 }
 
 /* 하단 도장 + 푸터 */

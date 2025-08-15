@@ -24,6 +24,7 @@
   import type { ImagePayload, ParticipateReward} from '@/services/info'
   import { useParticipationStore } from '@/store/Participations'
   import { useVideoStore } from '@/store/Videos'
+  import { useAccountStore } from '@/store/Accounts'
 import BaseButton from '../components/shared/BaseButton.vue'
 import BaseTextArea from '../components/shared/BaseTextArea.vue'
 import axios from 'axios'
@@ -48,6 +49,7 @@ const emit = defineEmits<{
 
   const participationStore = useParticipationStore()
   const videoStore = useVideoStore()
+  const accountStore = useAccountStore()
 
   const fileName = ref<string>('')
 
@@ -111,7 +113,8 @@ async function uploadToS3(blob:Blob, presigned_url:string, contentType:string) :
       console.log("gameEnd payload:", payload);
       await participationStore.gameEnd(payload)
 
-
+      // 리워드 지급 후 사용자 정보 업데이트
+      await accountStore.getMyDetail()
 
       const videoId = await participationStore.rewardResponse?.videoId
       console.log(participationStore.rewardResponse)

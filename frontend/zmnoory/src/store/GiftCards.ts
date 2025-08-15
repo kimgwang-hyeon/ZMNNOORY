@@ -68,7 +68,7 @@ export const useGiftCardStore = defineStore('giftcard', () => {
   const registerGiftCard = async (giftCardData: any, isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      await axios.post(`${connect_url}/api/giftcards`, giftCardData)
+      await axios.post(`${connect_url}/api/admin/giftcards`, giftCardData)
     } catch (err) {
       console.error('기프티콘 등록 실패:', err)
       throw err
