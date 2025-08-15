@@ -67,11 +67,9 @@
 import { ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useDataRequestStore } from '@/store/DataRequests'
-import { useAccountStore } from '@/store/Accounts'
 import type { DataRequest } from '@/services/info'
 
 const dataRequestStore = useDataRequestStore()
-const accountStore = useAccountStore()
 
 const dataRequests = ref<DataRequest[]>([])
 const isLoading = ref(false)

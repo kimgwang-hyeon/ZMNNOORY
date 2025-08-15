@@ -14,7 +14,7 @@ export const useCommentStore = defineStore('comment', () => {
   const deleteComment = async(commentId: number, isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.delete(`${connect_url}/api/comments/${commentId}`)
+      await axios.delete(`${connect_url}/api/comments/${commentId}`)
     } catch (err) {
       console.log(err)
     }

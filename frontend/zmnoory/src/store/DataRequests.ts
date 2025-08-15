@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'
-import type { DataRequest, DataRequestCreatePayload, DataRequestStatus, DataRequestStatusUpdatePayload, DataRequestNotesUpdatePayload } from '@/services/info'
+import type { DataRequest, DataRequestCreatePayload, DataRequestStatus } from '@/services/info'
 
 export const useDataRequestStore = defineStore('dataRequest', () => {
   const LOCAL_URL = "http://localhost:8080"

@@ -111,7 +111,7 @@ export const useAccountStore = defineStore('account', () => {
   }
 
   // 4. 로그아웃 함수 수정
-  const logout = async (isTest?: boolean) => {
+  const logout = async () => {
     // JWT 토큰 방식에서는 서버 API 호출 없이 클라이언트에서만 토큰 제거
     sessionStorage.removeItem(TOKEN_KEY)
     token.value = null;
@@ -158,7 +158,7 @@ export const useAccountStore = defineStore('account', () => {
       const result: MyMember = res.data.body.data;
 
       member_me.value = result; // 응답 데이터 저장
-      userInfo.value = result; // userInfo도 함께 업데이트
+      userInfo.value = result as any; // userInfo도 함께 업데이트
       console.log("res detail:", result);
 
       return result;

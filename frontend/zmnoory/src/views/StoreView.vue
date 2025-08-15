@@ -56,7 +56,7 @@
 	import AppHeader from '@common/components/shared/AppHeader.vue'
 	import ProductCard from '@/common/components/shared/ProductCard.vue'
 	import { ref, onMounted, computed } from 'vue'
-	import { type Product, type MyMember } from '@/services/info'
+	import { type Product } from '@/services/info'
 	import SearchView from '@/common/components/shared/SearchView.vue'
 	import ProductModal from '@/common/modals/ProductModal.vue'
 	import { useAccountStore } from '@/store/Accounts'
