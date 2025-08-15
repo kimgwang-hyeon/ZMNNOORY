@@ -16,7 +16,7 @@ export const registerGift = async (
 ): Promise<void> => {
   const connect_url = isTest ? 'http://localhost:8080' : API_URL
   try {
-    const url = `${connect_url}/api/giftcards`;
+    const url = `${connect_url}/api/admin/giftcards`;
     console.log("Requesting URL:", url);
     await axios.post(url, payload)
   } catch (err) {

@@ -97,6 +97,13 @@ export const useProductStore = defineStore('product', () => {
       console.log(err)
       let message = '구매에 실패했습니다. 다시 시도해주세요.'
       
+      // 서버에서 온 구체적인 에러 메시지 표시
+      if (err.response?.data?.body?.message) {
+        message = err.response.data.body.message
+      } else if (err.response?.data?.message) {
+        message = err.response.data.message
+      }
+      
       if (err.response?.status === 400) {
         const errorMessage = err.response.data?.message || ''
         if (errorMessage.includes('포인트')) {

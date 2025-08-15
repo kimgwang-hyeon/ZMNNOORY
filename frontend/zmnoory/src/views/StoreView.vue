@@ -55,7 +55,7 @@
 <script setup lang="ts">
 	import AppHeader from '@common/components/shared/AppHeader.vue'
 	import ProductCard from '@/common/components/shared/ProductCard.vue'
-	import { ref, onMounted } from 'vue'
+	import { ref, onMounted, computed } from 'vue'
 	import { type Product, type MyMember } from '@/services/info'
 	import SearchView from '@/common/components/shared/SearchView.vue'
 	import ProductModal from '@/common/modals/ProductModal.vue'
@@ -69,7 +69,8 @@
 	const accountStore = useAccountStore()
 	const productStore = useProductStore()
 
-	const user = ref<MyMember | null>(null)
+	// 실시간 업데이트를 위해 computed 사용
+	const user = computed(() => accountStore.member_me)
 	const filteredProducts = ref<Product[] | null>(null)
 	
 	const reloadProduct = async () => {
@@ -81,8 +82,6 @@
 		reloadProduct()
 
 		await accountStore.getMyDetail()
-
-		user.value = accountStore.member_me
 
 		if (accountStore.member_me?.role === 'ADMIN') {
       isAdmin.value = true

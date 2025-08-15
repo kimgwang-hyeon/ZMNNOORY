@@ -369,7 +369,9 @@
       flex: 1;
     }
 
-    .logo { width: 180px; }
+    .logo {
+    width: 250px;
+  }
 
     .desktop-nav { display: none; }
 
@@ -393,7 +395,7 @@
 
   @media (max-width: 480px) {
     .app-header {
-      padding: 0 16px;
+      padding: 0; /* Removed horizontal padding */
       height: 60px;
     }
 

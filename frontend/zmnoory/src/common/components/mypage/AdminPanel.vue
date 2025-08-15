@@ -93,6 +93,56 @@
       </div>
     </section>
 
+    <!-- 데이터 요청 관리 섹션 -->
+    <section class="admin-section">
+      <div class="section-header" @click="isDataRequestSectionExpanded = !isDataRequestSectionExpanded">
+        <span class="arrow" :class="{ 'expanded': isDataRequestSectionExpanded }">▶</span>
+        <h3 class="section-title">데이터 요청 관리</h3>
+      </div>
+      <div class="divider"></div>
+      <div v-if="isDataRequestSectionExpanded" class="section-content">
+        <div class="action-buttons">
+          <button class="action-btn primary" @click="loadAllDataRequests">전체 요청 조회</button>
+          <select v-model="selectedStatus" @change="filterByStatus" class="filter-select">
+            <option value="">전체 상태</option>
+            <option value="PENDING">대기중</option>
+            <option value="REVIEWING">검토중</option>
+            <option value="APPROVED">승인됨</option>
+            <option value="IN_PROGRESS">진행중</option>
+            <option value="COMPLETED">완료</option>
+            <option value="REJECTED">거절됨</option>
+          </select>
+        </div>
+        <div class="datarequests-list">
+          <div v-for="request in allDataRequests" :key="request.id" class="item-card data-request-card">
+            <div class="item-info">
+              <h4>{{ request.companyName }}</h4>
+              <p>연락처: {{ request.contactInfo }}</p>
+              <p class="request-content">{{ request.dataRequirements }}</p>
+              <span class="item-meta">
+                요청일: {{ formatDate(request.requestDate) }}
+                <span v-if="request.processedDate"> | 처리일: {{ formatDate(request.processedDate) }}</span>
+              </span>
+            </div>
+            <div class="item-actions">
+              <select v-model="request.status" @change="updateDataRequestStatus(request)" class="status-select">
+                <option value="PENDING">대기중</option>
+                <option value="REVIEWING">검토중</option>
+                <option value="APPROVED">승인됨</option>
+                <option value="IN_PROGRESS">진행중</option>
+                <option value="COMPLETED">완료</option>
+                <option value="REJECTED">거절됨</option>
+              </select>
+              <button class="action-btn small" @click="editNotes(request)">메모</button>
+            </div>
+            <div v-if="request.adminNotes" class="admin-notes">
+              <p><strong>관리자 메모:</strong> {{ request.adminNotes }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 게임 등록/수정 모달 -->
     <GameModal 
       v-if="showGameModal" 
@@ -120,10 +170,11 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import type { Game, Product, GiftCard } from '@/services/info'
+import type { Game, Product, GiftCard, DataRequest, DataRequestStatus } from '@/services/info'
 import { useGameStore } from '@/store/Games'
 import { useProductStore } from '@/store/Products'
 import { useGiftCardStore } from '@/store/GiftCards'
+import { useDataRequestStore } from '@/store/DataRequests'
 import GameModal from '@/common/modals/GameModal.vue'
 import ProductModal from '@/common/modals/ProductModal.vue'
 import GiftCardRegisterModal from '@/common/modals/GiftCardRegisterModal.vue'
@@ -131,11 +182,13 @@ import GiftCardRegisterModal from '@/common/modals/GiftCardRegisterModal.vue'
 const gameStore = useGameStore()
 const productStore = useProductStore()
 const giftCardStore = useGiftCardStore()
+const dataRequestStore = useDataRequestStore()
 
 // UI 상태
 const isGameSectionExpanded = ref(false)
 const isProductSectionExpanded = ref(false)
 const isGiftCardSectionExpanded = ref(false)
+const isDataRequestSectionExpanded = ref(false)
 
 // 모달 상태
 const showGameModal = ref(false)
@@ -148,6 +201,8 @@ const selectedProduct = ref<Product | null>(null)
 const games = ref<Game[]>([])
 const products = ref<Product[]>([])
 const allGiftCards = ref<GiftCard[]>([])
+const allDataRequests = ref<DataRequest[]>([])
+const selectedStatus = ref<DataRequestStatus | ''>('')
 
 onMounted(() => {
   loadGames()
@@ -265,6 +320,61 @@ const closeGiftCardRegisterModal = () => {
 const handleGiftCardRegisterSuccess = () => {
   closeGiftCardRegisterModal()
   loadAllGiftCards()
+}
+
+// 데이터 요청 관련 함수
+const loadAllDataRequests = async () => {
+  try {
+    allDataRequests.value = await dataRequestStore.getAllDataRequests(undefined, true)
+  } catch (error) {
+    console.error('데이터 요청 목록 로드 실패:', error)
+    alert('데이터 요청 목록을 불러오는데 실패했습니다.')
+  }
+}
+
+const filterByStatus = async () => {
+  try {
+    const status = selectedStatus.value || undefined
+    allDataRequests.value = await dataRequestStore.getAllDataRequests(status as DataRequestStatus, true)
+  } catch (error) {
+    console.error('데이터 요청 필터링 실패:', error)
+    alert('데이터 요청 필터링에 실패했습니다.')
+  }
+}
+
+const updateDataRequestStatus = async (request: DataRequest) => {
+  try {
+    const result = await dataRequestStore.updateDataRequestStatus(request.id, request.status, true)
+    if (result.success) {
+      alert(result.message)
+      // 목록 재조회
+      loadAllDataRequests()
+    } else {
+      alert(result.message)
+    }
+  } catch (error) {
+    console.error('데이터 요청 상태 변경 실패:', error)
+    alert('상태 변경에 실패했습니다.')
+  }
+}
+
+const editNotes = async (request: DataRequest) => {
+  const newNotes = prompt('관리자 메모를 입력하세요:', request.adminNotes || '')
+  if (newNotes !== null) {
+    try {
+      const result = await dataRequestStore.updateDataRequestNotes(request.id, newNotes, true)
+      if (result.success) {
+        alert(result.message)
+        // 목록 재조회
+        loadAllDataRequests()
+      } else {
+        alert(result.message)
+      }
+    } catch (error) {
+      console.error('관리자 메모 저장 실패:', error)
+      alert('메모 저장에 실패했습니다.')
+    }
+  }
 }
 </script>
 
@@ -422,8 +532,56 @@ const handleGiftCardRegisterSuccess = () => {
   font-size: 12px;
 }
 
-.games-list, .products-list, .giftcards-list {
+.games-list, .products-list, .giftcards-list, .datarequests-list {
   max-height: 400px;
   overflow-y: auto;
+}
+
+.filter-select {
+  padding: 8px 16px;
+  border: 1px solid #A0A0A0;
+  background: #fff;
+  color: #2E2E2E;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.data-request-card {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.data-request-card .item-info {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.request-content {
+  background: #f8f9fa;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border-left: 3px solid #17a2b8;
+  font-size: 13px;
+  line-height: 1.4;
+  max-height: 80px;
+  overflow-y: auto;
+}
+
+.admin-notes {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.admin-notes p {
+  margin: 0;
+  font-size: 13px;
+  color: #666;
+  background: #e8f4f8;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border-left: 3px solid #28a745;
 }
 </style>

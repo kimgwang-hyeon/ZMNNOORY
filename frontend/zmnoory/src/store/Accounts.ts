@@ -1,4 +1,3 @@
-// [FILEPATH] src/store/Accounts.ts
 import { onMounted, onUnmounted, ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'
@@ -67,11 +66,11 @@ export const useAccountStore = defineStore('account', () => {
       const res = await axios.get(`${connect_url}/api/members/me`)
       isLoggedIn.value = true
       userInfo.value = res.data.body.data
-      console.log('✅ 로그인 상태 유지 성공')
+      console.log('로그인 상태 유지 성공')
     } catch (err) {
       isLoggedIn.value = false
       userInfo.value = null
-      console.log('❕ 로그인 상태 없음')
+      console.log('로그인 상태 없음')
     } finally {
       isLoadingMe.value = false
     }
@@ -101,7 +100,7 @@ export const useAccountStore = defineStore('account', () => {
     sessionStorage.setItem(TOKEN_KEY, accessToken)
     await checkAuthStatus(isTest, true)
    
-      console.log('✅ 로그인 성공')
+      console.log('로그인 성공')
       router.push('/main')
     } catch (err) {
       console.error('로그인 실패:', err)
@@ -113,22 +112,15 @@ export const useAccountStore = defineStore('account', () => {
 
   // 4. 로그아웃 함수 수정
   const logout = async (isTest?: boolean) => {
-    const connect_url = isTest ? LOCAL_URL : API_URL
-    try {
-      // 서버에 로그아웃 요청을 보내 쿠키를 만료시키도록 함 (백엔드 구현 필요)
-      await axios.post(`${connect_url}/api/members/logout`)
-    } catch (err) {
-      console.error('로그아웃 API 호출 중 에러 발생', err)
-    } finally {
-      sessionStorage.removeItem(TOKEN_KEY)
-      token.value = null;
-      // API 호출 결과와 상관없이 프론트 상태는 무조건 로그아웃 처리
-      isLoggedIn.value = false
-      userInfo.value = null
-      console.log('🔒 로그아웃 완료')
-      // 홈으로 보내려면 주석 해제.
-      // await router.push('/')
-    }
+    // JWT 토큰 방식에서는 서버 API 호출 없이 클라이언트에서만 토큰 제거
+    sessionStorage.removeItem(TOKEN_KEY)
+    token.value = null;
+    
+    // 프론트엔드 상태 로그아웃 처리
+    isLoggedIn.value = false
+    userInfo.value = null
+    console.log('로그아웃 완료')
+    
   }
 
 
@@ -166,6 +158,7 @@ export const useAccountStore = defineStore('account', () => {
       const result: MyMember = res.data.body.data;
 
       member_me.value = result; // 응답 데이터 저장
+      userInfo.value = result; // userInfo도 함께 업데이트
       console.log("res detail:", result);
 
       return result;

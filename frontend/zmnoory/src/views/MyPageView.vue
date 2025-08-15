@@ -52,7 +52,7 @@
           <!-- 관리자인 경우 관리자 패널 표시 -->
           <AdminPanel v-if="userInfo?.role === 'ADMIN'" />
           
-          <!-- 일반 사용자 또는 관리자도 기본 기능 사용 가능 -->
+          <!-- 일반 사용자 기본 기능 -->
           <template v-else>
             <section class="accordion-section">
               <div class="accordion-header" @click="isVideosExpanded = !isVideosExpanded">
@@ -78,6 +78,18 @@
                 />
               </div>
             </section>
+
+            <!-- 데이터 요청이 있는 경우에만 표시 -->
+            <section v-if="hasDataRequests" class="accordion-section">
+              <div class="accordion-header" @click="isDataRequestsExpanded = !isDataRequestsExpanded">
+                <span class="arrow" :class="{ 'expanded': isDataRequestsExpanded }">▶</span>
+                <h3 class="accordion-title">데이터 요청</h3>
+              </div>
+              <div class="divider"></div>
+              <div v-if="isDataRequestsExpanded" class="accordion-content">
+                <UserDataRequestList />
+              </div>
+            </section>
           </template>
         </template>
       </main>
@@ -101,11 +113,13 @@ import AppHeader from '@/common/components/shared/AppHeader.vue';
 import UserProfile from '@/common/components/mypage/UserProfile.vue';
 import UserVideoList from '@/common/components/mypage/UserVideoList.vue';
 import UserGiftCardList from '@/common/components/mypage/UserGiftCardList.vue';
+import UserDataRequestList from '@/common/components/mypage/UserDataRequestList.vue';
 import AdminPanel from '@/common/components/mypage/AdminPanel.vue';
 import GiftCardModal from '@/common/modals/GiftCardModal.vue';
 import { useAccountStore } from '@/store/Accounts';
 import { useVideoStore } from '@/store/Videos';
 import { useGiftCardStore } from '@/store/GiftCards';
+import { useDataRequestStore } from '@/store/DataRequests';
 import type { GiftCard } from '@/services/info';
 import testProfileImage from '@/assets/test_profile.png';
 import profileBackgroundImage from '@/assets/profile_background.jpg';
@@ -113,10 +127,12 @@ import profileBackgroundImage from '@/assets/profile_background.jpg';
 const accountStore = useAccountStore();
 const videoStore = useVideoStore();
 const giftCardStore = useGiftCardStore();
+const dataRequestStore = useDataRequestStore();
 
 // ✨ [다시 추가] 아코디언 UI를 위한 ref 변수들
 const isVideosExpanded = ref(false);
 const isGiftCardsExpanded = ref(false);
+const isDataRequestsExpanded = ref(false);
 const photoInput = ref<HTMLInputElement | null>(null);
 const isEditing = ref(false);
 const selectedPhoto = ref<File | null>(null);
@@ -131,6 +147,9 @@ onMounted(async () => {
   await accountStore.checkAuthStatus(undefined, false);
   videoStore.getMyVideos();
   giftCardStore.getMyGiftCards();
+  
+  // 데이터 요청 목록 가져오기 (로그인된 사용자 기준)
+  dataRequestStore.getMyDataRequests();
 });
 
 // 스토어 데이터를 computed로 안전하게 가져오기
@@ -138,6 +157,17 @@ const userInfo = computed(() => accountStore.userInfo);
 const videoCount = computed(() => videoStore.myVideos?.length ?? 0);
 const myVideos = computed(() => videoStore.myVideos);
 const myGiftCards = computed(() => giftCardStore.myGiftCards);
+const myDataRequests = computed(() => dataRequestStore.myDataRequests);
+
+// 데이터 요청이 있는지 확인
+const hasDataRequests = computed(() => {
+  const hasRequests = myDataRequests.value && myDataRequests.value.length > 0;
+  console.log('[MyPageView] 데이터 요청 상태:', { 
+    myDataRequests: myDataRequests.value, 
+    hasRequests 
+  });
+  return hasRequests;
+});
 
 
 watch([userInfo, videoCount], (values) => {
@@ -145,6 +175,15 @@ watch([userInfo, videoCount], (values) => {
     user: values[0],
     videoCount: values[1]
   });
+}, { immediate: true });
+
+// 로그인 상태가 변경될 때 데이터 요청 목록 다시 가져오기
+watch(() => accountStore.isLoggedIn, (isLoggedIn) => {
+  console.log('[MyPageView] 로그인 상태 변경:', isLoggedIn)
+  if (isLoggedIn) {
+    console.log('[MyPageView] 데이터 요청 목록 조회 시작')
+    dataRequestStore.getMyDataRequests();
+  }
 }, { immediate: true });
 
 const onFileSelected = (event: Event) => {
@@ -204,6 +243,9 @@ const handleGiftCardUpdated = async () => {
 .decorative-sidebar {
   position: relative;
   width: 203px;
+  min-width: 203px;
+  height: 600px;
+  min-height: 600px;
   flex-shrink: 0;
 }
 .sidebar-image {
@@ -225,10 +267,13 @@ const handleGiftCardUpdated = async () => {
 
   width: var(--avatar-size);
   height: var(--avatar-size);      /* 버튼 위치 계산 기준 */
+  min-width: var(--avatar-size);
+  min-height: var(--avatar-size);
   display: grid;
   justify-items: center;
   align-items: center;
   z-index: 1;                      /* 배경 이미지 위 */
+  flex-shrink: 0;
 }
 
 .profile-picture {
@@ -239,6 +284,9 @@ const handleGiftCardUpdated = async () => {
   display: block;
   border: 2px solid #E8E8E8;
   box-sizing: border-box;
+  flex-shrink: 0;
+  min-width: var(--avatar-size);
+  min-height: var(--avatar-size);
 }
 
 /* 파일 입력 숨김 */

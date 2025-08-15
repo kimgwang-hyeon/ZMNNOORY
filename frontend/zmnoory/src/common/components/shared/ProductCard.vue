@@ -33,6 +33,10 @@
   const buyRequest = async() => {
     if (isLoading.value) return
     
+    // 구매 확인 창
+    const confirmPurchase = confirm(`${props.product.title}을(를) ${props.product.price} 포인트로 구매하시겠습니까?`)
+    if (!confirmPurchase) return
+    
     isLoading.value = true
     try {
       const result = await productStore.orderProduct(props.product.title)

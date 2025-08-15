@@ -1,9 +1,11 @@
 <!-- [FILEPATH] src/views/MainView.vue -->
 <template>
-  <AppHeader></AppHeader>
-  <div class="main-container"> 
+  <div class="main-content-wrapper">
+    <AppHeader></AppHeader>
     <!-- 메인 배너 이미지 -->
     <img class="main-image" src="@/assets/main_image.png" alt="main" v-reveal>
+  </div>
+  <div class="main-container">
 
     <!-- 게임 목록 -->
     <div class="container" v-reveal>
@@ -74,6 +76,266 @@
   </div>
   <SiteFooter></SiteFooter>
 </template>
+
+<style scoped>
+  .main-content-wrapper {
+    max-width: 1220px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .main-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .main-image {
+    width: 100%;
+    margin-top: 25px;
+  }
+
+  .container {
+    /* width: 1220px; */ /* Removed as it's now controlled by parent wrapper */
+    margin: 80px auto 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .container > div {
+    display: flex;
+    align-items: center;
+  }
+
+  .title {
+    color: #2E2E2E;
+    font-family: Inter;
+    font-size: 40px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1;
+    margin-right: 11px;
+  }
+
+  .tag {
+    color: #A0A0A0;
+    font-family: Inter;
+    font-size: 20px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+    margin-top: 14px;
+  }
+
+  .link {
+    color: #5A5A5A;
+    text-align: center;
+    font-family: Inter;
+    font-size: 18px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1;
+    position: relative;
+    top: 11px;
+  }
+
+  .triangle-right {
+    width: 0;
+    height: 0;
+    border-top: 6.5px solid transparent;
+    border-left: 13px solid #5A5A5A;
+    border-bottom: 6.5px solid transparent;
+    position: relative;
+    top: 15px;
+    margin-left: 4px;
+  }
+
+  .wrapper {
+    display: flex;
+    flex-direction: row;
+    text-decoration: none;
+  }
+
+
+  .game-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 21px;
+    margin-top: 30px;
+  }
+
+  .video-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    margin-top: 30px;
+  }
+
+    /* 빈 상태 컨테이너도 기존 레이아웃과 같은 폭/간격 유지 */
+  .video-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 30px;
+  }
+
+  /* 스켈레톤 카드들: 실제 카드와 동일한 그리드 감 유지 */
+  .skeleton-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    min-height: 220px;       /* 목록이 비어도 섹션이 쪼그라들지 않도록 */
+  }
+
+  /* 카드 한 장의 형태를 대략적으로 유지 */
+  .skeleton-card {
+    width: 392px;
+    max-width: calc((1220px - 2*22px - 2*20px) / 3); /* 반응형에서도 자연스럽게 */
+    flex: 1 1 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+
+
+  /* 16:9 썸네일 자리 (회색 반짝 효과) */
+  .skeleton-thumb {
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #f2f2f3 25%, #ececee 37%, #f2f2f3 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.2s infinite linear;
+  }
+
+  /* 텍스트 줄 자리 */
+  .skeleton-line {
+    height: 12px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #f2f2f3 25%, #ececee 37%, #f2f2f3 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.2s infinite linear;
+  }
+  .skeleton-line.w-80 { width: 80%; }
+  .skeleton-line.w-60 { width: 60%; }
+
+  /* 반짝 애니메이션 */
+  @keyframes shimmer {
+    0%   { background-position: 100% 0; }
+    100% { background-position: 0 0; }
+  }
+
+  /* 반응형에서도 기존 규칙을 따르도록 간격만 맞춤 */
+  @media (max-width: 1024px) {
+    .skeleton-list { gap: 16px; }
+  }
+  @media (max-width: 768px) {
+    .skeleton-list { gap: 12px; justify-content: center; }
+  }
+  @media (max-width: 480px) {
+    .skeleton-list { gap: 10px; }
+  }
+
+
+  
+  .request-container {
+    width: 100%;
+    margin-top: 40px;
+  }
+
+  /* 반응형 스타일 */
+  @media (max-width: 1280px) {
+    .container {
+      width: 100%;
+      max-width: 1220px;
+      padding: 0 20px;
+    }
+    
+    .game-list { gap: 18px; }
+    .video-list { gap: 18px; }
+  }
+
+  @media (max-width: 1024px) {
+    .container { margin: 60px auto 0 auto; }
+    .title { font-size: 32px; }
+    .tag { font-size: 18px; }
+    .link { font-size: 16px; }
+    .game-list { gap: 16px; }
+    .video-list { gap: 16px; }
+    /* 4개 → 3개로 줄이기 */
+    .game-list > *:nth-child(n+4) { display: none; }
+    .video-list > *:nth-child(n+4) { display: none; }
+  }
+
+  @media (max-width: 768px) {
+    .container { margin: 40px auto 0 auto; padding: 0 16px; }
+    .container > div { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .title { font-size: 28px; margin-right: 0; }
+    .tag { font-size: 16px; margin-top: 12px; }
+    .link { font-size: 14px; top: 0; }
+    .triangle-right { top: 4px; }
+    .game-list { gap: 12px; margin-top: 20px; justify-content: center; }
+    .video-list { gap: 12px; margin-top: 20px; justify-content: center; }
+    .main-image { margin-top: 15px; }
+    /* 3개 → 2개로 줄이기 */
+    .game-list > *:nth-child(n+3) { display: none; }
+    .video-list > *:nth-child(n+3) { display: none; }
+  }
+
+  @media (max-width: 480px) {
+    .container { margin: 30px auto 0 auto; padding: 0 12px; }
+    .title { font-size: 24px; }
+    .tag { font-size: 14px; }
+    .link { font-size: 13px; }
+    .game-list { gap: 10px; margin-top: 16px; justify-content: center; }
+    .video-list { gap: 10px; margin-top: 16px; justify-content: center; }
+    .main-image { margin-top: 10px; }
+    /* 2개 → 1개로 줄이기 */
+    .game-list > *:nth-child(n+2) { display: none; }
+    .video-list > *:nth-child(n+2) { display: none; }
+  }
+
+  /* ─────────────────────────────────────────────
+     스크롤 진입 페이드‑인 애니메이션
+  ───────────────────────────────────────────── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+    transition:
+      opacity 600ms ease,
+      transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  /* 카드류는 살짝 더 가벼운 모션 */
+  .card-reveal.reveal {
+    transform: translateY(10px) scale(0.99);
+    transition-duration: 520ms;
+  }
+
+  /* 호버 미세 상향(포인터 있는 환경만) */
+  @media (hover: hover) and (pointer: fine) {
+    .game-list > *:hover,
+    .video-list > *:hover {
+      transform: translateY(-3px);
+      transition: transform 200ms ease;
+    }
+  }
+
+  /* 접근성: 모션 최소화 환경 */
+  @media (prefers-reduced-motion: reduce) {
+    .reveal,
+    .reveal.is-visible,
+    .card-reveal.reveal {
+      transition: none !important;
+      transform: none !important;
+      opacity: 1 !important;
+    }
+  }
+</style>
 
 <script setup lang="ts">
   import { ref, onMounted } from 'vue'
@@ -182,24 +444,6 @@
 </script>
 
 <style scoped>
-  .main-container {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .main-image {
-    width: 100%;
-    margin-top: 25px;
-  }
-
-  .container {
-    width: 1220px;
-    margin: 80px auto 0 auto;
-    display: flex;
-    flex-direction: column;
-  }
-
   .container > div {
     display: flex;
     align-items: center;
