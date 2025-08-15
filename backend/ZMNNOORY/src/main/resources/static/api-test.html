@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>API 성능 비교</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        #diffTable {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            border: 1px solid #ccc;
+            font-family: sans-serif;
+        }
+    </style>
+</head>
+<body>
+<div id="diffTable">계산중...</div>
+<canvas id="apiChart" width="800" height="400"></canvas>
+
+<script>
+    const urls = {
+        "no-redis": "http://localhost:8080/api/members/all/birth?year=2015&page=36466&size=20",
+        "redis": "http://localhost:8080/api/members/all/birth/cache?year=2015&page=36466&size=20"
+    };
+
+    async function measure(url, count) {
+        const times = [];
+        for (let i = 0; i < count; i++) {
+            const start = performance.now();
+            await fetch(url);
+            const end = performance.now();
+            times.push(end - start);
+        }
+        return times;
+    }
+
+    function average(arr) {
+        return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    async function runTest() {
+        const noRedisTimes = await measure(urls["no-redis"], 10);
+        const redisTimes = await measure(urls["redis"], 10);
+
+        const avgNoRedis = average(noRedisTimes);
+        const avgRedis = average(redisTimes);
+        const diff = avgNoRedis - avgRedis;
+        const diffPercent = ((diff / avgNoRedis) * 100).toFixed(2);
+
+        // 좌상단 계산표 업데이트
+        document.getElementById('diffTable').innerHTML = `
+                <strong>평균 응답 시간 차이</strong><br>
+                no-redis: ${avgNoRedis.toFixed(2)} ms<br>
+                redis: ${avgRedis.toFixed(2)} ms<br>
+                차이: ${diff.toFixed(2)} ms (${diffPercent}%)
+            `;
+
+        const labels = Array.from({length: 10}, (_, i) => `Request ${i + 1}`);
+
+        const ctx = document.getElementById('apiChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'no-redis',
+                        data: noRedisTimes,
+                        backgroundColor: 'rgba(255, 99, 132, 0.6)'
+                    },
+                    {
+                        label: 'redis',
+                        data: redisTimes,
+                        backgroundColor: 'rgba(54, 162, 235, 0.6)'
+                    },
+                    {
+                        label: '평균 no-redis',
+                        type: 'line',
+                        data: Array(labels.length).fill(avgNoRedis),
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 2,
+                        fill: false,
+                        tension: 0.1
+                    },
+                    {
+                        label: '평균 redis',
+                        type: 'line',
+                        data: Array(labels.length).fill(avgRedis),
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 2,
+                        fill: false,
+                        tension: 0.1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        title: {
+                            display: true,
+                            text: '응답 시간(ms)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    runTest();
+</script>
+</body>
+</html>

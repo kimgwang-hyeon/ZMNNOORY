@@ -18,6 +18,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -130,6 +131,28 @@ public class MemberController {
         return BaseResponse.<Page<MemberResponse>>builder()
                 .status(HttpStatus.OK)
                 .data(memberService.findAll(pageable))
+                .build();
+    }
+
+    @GetMapping("/all/birth")
+    public BaseResponse<Slice<MemberResponse>> getMembersSlice(
+            @RequestParam int year,
+            Pageable pageable
+    ) {
+        return BaseResponse.<Slice<MemberResponse>>builder()
+                .status(HttpStatus.OK)
+                .data(memberService.findAllByBirthYear(year, pageable))
+                .build();
+    }
+
+    @GetMapping("/all/birth/cache")
+    public BaseResponse<Slice<MemberResponse>> getMembersSliceCached(
+            @RequestParam int year,
+            Pageable pageable
+    ) {
+        return BaseResponse.<Slice<MemberResponse>>builder()
+                .status(HttpStatus.OK)
+                .data(memberService.findAllByBirthYearCache(year, pageable))
                 .build();
     }
 

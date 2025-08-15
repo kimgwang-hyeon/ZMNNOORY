@@ -12,12 +12,13 @@ import com.gradation.zmnnoory.domain.member.handler.MemberCreateHandler;
 import com.gradation.zmnnoory.domain.member.repository.MemberRepository;
 import com.gradation.zmnnoory.domain.member.resolver.PasswordResolver;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 @Service
 @Transactional(readOnly = true)
@@ -62,6 +63,19 @@ public class MemberService {
 
     public Page<MemberResponse> findAll(Pageable pageable) {
         return memberRepository.findAllByPage(pageable).map(MemberResponse::from);
+    }
+
+    public Page<MemberResponse> findAllByBirthYear(int year, Pageable pageable) {
+        return memberRepository.findByBirthYear(year, pageable).map(MemberResponse::from);
+    }
+
+    /**
+     * 생년 태어난 해로 조회 (캐싱 적용)
+     * 기존 API는 그대로 두고, 캐싱된 별도 API에서만 사용됩니다.
+     */
+    @Cacheable(value = "membersByBirthYearCache", key = "T(String).format('%d:%d:%d:%s', #year, #pageable.pageNumber, #pageable.pageSize, #pageable.sort.toString())")
+    public Page<MemberResponse> findAllByBirthYearCache(int year, Pageable pageable) {
+        return memberRepository.findByBirthYear(year, pageable).map(MemberResponse::from);
     }
 
     @Transactional

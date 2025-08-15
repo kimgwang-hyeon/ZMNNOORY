@@ -55,11 +55,12 @@ public class SecurityConfig {
 								"/swagger-ui/**",
 								"/api-docs/**"
 						).permitAll() // 해당 주소는 아무나 접근 가능
+                        .requestMatchers("/api-test.html").permitAll() // static 리소스 허용
 						.requestMatchers(HttpMethod.GET,
 								"/api/games",
 								"/api/members/check-email/**",
 								"/api/members/check-nickname/**",
-                                "/api/members/all"
+                                "/api/members/all/**"
                         )
 						.permitAll() // 위 주소는 GET 요청만 로그인 안 해도 아무나 가능
 						.requestMatchers(

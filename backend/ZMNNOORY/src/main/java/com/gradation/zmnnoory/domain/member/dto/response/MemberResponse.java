@@ -7,10 +7,15 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.time.LocalDate;
 
 @Getter
-public class MemberResponse {
+public class MemberResponse implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     private final String email;
     private final String nickname;
