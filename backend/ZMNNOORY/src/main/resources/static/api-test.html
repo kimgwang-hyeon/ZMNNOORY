@@ -42,8 +42,12 @@
     }
 
     async function runTest() {
-        const noRedisTimes = await measure(urls["no-redis"], 10);
-        const redisTimes = await measure(urls["redis"], 10);
+        let noRedisTimes = await measure(urls["no-redis"], 10);
+        let redisTimes = await measure(urls["redis"], 10);
+
+        // 0값 보정 (로그 스케일에서는 0 허용 불가)
+        noRedisTimes = noRedisTimes.map(v => v === 0 ? 1 : v);
+        redisTimes = redisTimes.map(v => v === 0 ? 1 : v);
 
         const avgNoRedis = average(noRedisTimes);
         const avgRedis = average(redisTimes);
@@ -100,9 +104,15 @@
                 responsive: true,
                 scales: {
                     y: {
+                        type: 'logarithmic', // 로그 스케일 적용
                         title: {
                             display: true,
                             text: '응답 시간(ms)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return value.toFixed(0); // ms 단위 표시
+                            }
                         }
                     }
                 }
