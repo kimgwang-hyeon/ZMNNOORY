@@ -1,7 +1,11 @@
 <!-- [FILEPATH] src/views/GameListView.vue -->
 <template>
-  <AppHeader></AppHeader>
-  <div class="main-container">
+  <div class="page-wrapper">
+    <div class="page-content">
+      <div class="main-content-wrapper">
+        <AppHeader></AppHeader>
+      </div>
+      <div class="main-container">
     <SearchView
       :filters="['난이도', '보상']"
       :first_options="['쉬움', '중간', '어려움', '매우 어려움']"
@@ -11,12 +15,17 @@
     ></SearchView>
 
     <div class="card-container">
-      <GameCard
+      <RouterLink
         v-for="game in filterGames"
         :key="game.id"
-        :game="game"
-        :participationStatus="getParticipationStatus(game.title)"
-      ></GameCard>
+        :to="{ name: 'GameDetail', params: { id: game.id } }"
+        style="text-decoration: none;"
+      >
+        <GameCard
+          :game="game"
+          :participationStatus="getParticipationStatus(game.title)"
+        ></GameCard>
+      </RouterLink>
     </div>
 
     <button v-if="isAdmin" class="game-create" @click="showModal = true">게임 추가하기</button>
@@ -34,10 +43,12 @@
           <h3>게임을 계속해서 추가중입니다.</h3>
           <p>다음게임을 기대해주세요!</p>
         </div>
+        </div>
+      </section>
       </div>
-    </section>
+    </div>
+    <SiteFooter></SiteFooter>
   </div>
-  <SiteFooter></SiteFooter>
 </template>
 
 <script setup lang="ts">
@@ -50,6 +61,7 @@
   import { useAccountStore } from '@/store/Accounts';
   import { useParticipationStore } from '@/store/Participations';
   import { ref, onMounted } from 'vue';
+  import { RouterLink } from 'vue-router';
   import { type Game } from '@/services/info';
 
   const showModal = ref<boolean>(false)
@@ -108,11 +120,22 @@
 </script>
 
 <style scoped>
+  .main-content-wrapper {
+    max-width: 1440px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 0 20px;
+    box-sizing: border-box;
+  }
+
   .main-container {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 40px;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 30px 20px 80px;
+    box-sizing: border-box;
   }
 
   .card-container {
@@ -120,7 +143,6 @@
     grid-template-columns: repeat(4, 1fr);
     gap: 39px 21px;
     width: 100%;
-    max-width: 1200px;
     justify-items: start;
     margin-top: 58px;
   }

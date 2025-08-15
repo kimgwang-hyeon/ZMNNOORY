@@ -1,5 +1,7 @@
 <template>
-  <AppHeader></AppHeader>
+  <div class="main-content-wrapper">
+    <AppHeader></AppHeader>
+  </div>
   <div v-if="video" class="video-wrapper">
     <div class="main-content">
       <video :src="video.videoUrl" controls playsinline></video>
@@ -161,6 +163,14 @@
 </script>
 
 <style scoped>
+  .main-content-wrapper {
+    max-width: 1440px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 0 20px;
+    box-sizing: border-box;
+  }
+  
   .video-wrapper {
     display: flex;
     gap: 60px;

@@ -1,11 +1,13 @@
 <!-- [FILEPATH] src/views/MainView.vue -->
 <template>
-  <div class="main-content-wrapper">
-    <AppHeader></AppHeader>
-    <!-- 메인 배너 이미지 -->
-    <img class="main-image" src="@/assets/main_image.png" alt="main" v-reveal>
-  </div>
-  <div class="main-container">
+  <div class="page-wrapper">
+    <div class="page-content">
+      <div class="main-content-wrapper">
+        <AppHeader></AppHeader>
+        <!-- 메인 배너 이미지 -->
+        <img class="main-image" src="@/assets/main_image.png" alt="main" v-reveal>
+      </div>
+      <div class="main-container">
 
     <!-- 게임 목록 -->
     <div class="container" v-reveal>
@@ -18,15 +20,22 @@
       </div>
       <span class="tag"># MZ가 많이 플레이하는 게임</span>
       <div class="game-list">
-        <GameCard
+        <RouterLink
           v-for="(game, i) in randomGames"
           :key="game.id ?? i"
-          :game="game"
-          :participationStatus="getParticipationStatus(game.title)"
+          :to="game.id === 0 ? '#' : { name: 'GameDetail', params: { id: game.id } }"
+          style="text-decoration: none;"
+          :class="{ 'blank-game': game.id === 0 }"
+          @click="game.id === 0 ? $event.preventDefault() : null"
           v-reveal
           :style="{ transitionDelay: (i * 90) + 'ms' }"
           class="card-reveal"
-        />
+        >
+          <GameCard
+            :game="game"
+            :participationStatus="getParticipationStatus(game.title)"
+          />
+        </RouterLink>
       </div>
     </div>
 
@@ -43,45 +52,37 @@
       <span class="tag"># MZ가 주목하는 챌린지 영상</span>
 
 
-        <div v-if="(randomVideos?.length ?? 0) > 0" class="video-list">
-          <RouterLink
-            v-for="video in randomVideos"
-            :key="video.id"
-            :to="{ name: 'VideoDetail', params: { id: video.id } }"
-            style="text-decoration: none;"
-          >
-            <VideoCard :video="video" />
-          </RouterLink>
-        </div>
-
-      <!-- 데이터가 없을 때: 스켈레톤 + 안내문 -->
-      <div v-else class="video-empty" aria-live="polite">
-        <div class="skeleton-list">
-          <div class="skeleton-card" v-for="i in 3" :key="i">
-            <div class="skeleton-thumb"></div>
-            <div class="skeleton-line w-80"></div>
-            <div class="skeleton-line w-60"></div>
-          </div>
-        </div>
-        <p class="empty-text">
-          아직 등록된 영상이 없습니다.
-        </p>
+      <div class="video-list">
+        <RouterLink
+          v-for="video in randomVideos"
+          :key="video.id"
+          :to="video.id === 0 ? '#' : { name: 'VideoDetail', params: { id: video.id } }"
+          style="text-decoration: none;"
+          :class="{ 'blank-video': video.id === 0 }"
+          @click="video.id === 0 ? $event.preventDefault() : null"
+        >
+          <VideoCard :video="video" />
+        </RouterLink>
       </div>
 
     </div>
 
-    <div class="request-container" v-reveal>
-      <Request></Request>
+      <div class="request-container" v-reveal>
+        <Request></Request>
+      </div>
+      </div>
     </div>
+    <SiteFooter></SiteFooter>
   </div>
-  <SiteFooter></SiteFooter>
 </template>
 
 <style scoped>
   .main-content-wrapper {
-    max-width: 1220px;
+    max-width: 1440px;
     margin: 0 auto;
     width: 100%;
+    padding: 0 20px;
+    box-sizing: border-box;
   }
   .main-container {
     width: 100%;
@@ -95,8 +96,11 @@
   }
 
   .container {
-    /* width: 1220px; */ /* Removed as it's now controlled by parent wrapper */
+    width: 100%;
+    max-width: 1440px;
     margin: 80px auto 0 auto;
+    padding: 30px 20px 80px;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
   }
@@ -188,9 +192,9 @@
 
   /* 카드 한 장의 형태를 대략적으로 유지 */
   .skeleton-card {
-    width: 392px;
-    max-width: calc((1220px - 2*22px - 2*20px) / 3); /* 반응형에서도 자연스럽게 */
-    flex: 1 1 320px;
+    width: 452px;
+    max-width: calc((1440px - 2*22px - 2*20px) / 3); /* 반응형에서도 자연스럽게 */
+    flex: 1 1 400px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -244,12 +248,6 @@
 
   /* 반응형 스타일 */
   @media (max-width: 1280px) {
-    .container {
-      width: 100%;
-      max-width: 1220px;
-      padding: 0 20px;
-    }
-    
     .game-list { gap: 18px; }
     .video-list { gap: 18px; }
   }
@@ -318,8 +316,7 @@
 
   /* 호버 미세 상향(포인터 있는 환경만) */
   @media (hover: hover) and (pointer: fine) {
-    .game-list > *:hover,
-    .video-list > *:hover {
+    .game-list > *:hover {
       transform: translateY(-3px);
       transition: transform 200ms ease;
     }
@@ -335,6 +332,24 @@
       opacity: 1 !important;
     }
   }
+
+  /* 추가 예정 영상 카드는 클릭 방지하되 호버는 허용 */
+  .blank-video {
+    cursor: default;
+  }
+  
+  .blank-video:hover {
+    text-decoration: none !important;
+  }
+
+  /* 추가 예정 게임 카드는 클릭 방지하되 호버는 허용 */
+  .blank-game {
+    cursor: default;
+  }
+  
+  .blank-game:hover {
+    text-decoration: none !important;
+  }
 </style>
 
 <script setup lang="ts">
@@ -343,7 +358,7 @@
   import { useGameStore } from '@/store/Games';
   import { useParticipationStore } from '@/store/Participations';
   import { useVideoStore } from '@/store/Videos';
-  import { blankGame, type Game, type VideoList } from '@/services/info';
+  import { blankGame, blankVideo, type Game, type VideoList } from '@/services/info';
 
   import AppHeader from '@/common/components/shared/AppHeader.vue';
   import SiteFooter from '@/common/components/shared/SiteFooter.vue';
@@ -422,14 +437,14 @@
     const allGames = gamestore.game_list ?? []
     if (allGames.length > 0) {
       const shuffled = [...allGames].sort(() => Math.random() - 0.5)
-      const selected = shuffled.slice(0, 4)
+      const selected = shuffled.slice(0, 3)
 
-      while (selected.length < 4) {
+      while (selected.length < 3) {
         selected.push({ ...blankGame })
       }
       randomGames.value = selected
     } else {
-      randomGames.value = Array.from({ length: 4 }, () => ({ ...blankGame }))
+      randomGames.value = Array.from({ length: 3 }, () => ({ ...blankGame }))
     }
   })
 
@@ -438,7 +453,14 @@
     const allVideos = videoStore.video_list ?? []
     if (allVideos.length > 0) {
       const shuffled = [...allVideos].sort(() => Math.random() - 0.5)
-      randomVideos.value = shuffled.slice(0, 3)
+      const selected = shuffled.slice(0, 3)
+      
+      while (selected.length < 3) {
+        selected.push({ ...blankVideo })
+      }
+      randomVideos.value = selected
+    } else {
+      randomVideos.value = Array.from({ length: 3 }, () => ({ ...blankVideo }))
     }
   })
 </script>
@@ -531,9 +553,9 @@
 
   /* 카드 한 장의 형태를 대략적으로 유지 */
   .skeleton-card {
-    width: 392px;
-    max-width: calc((1220px - 2*22px - 2*20px) / 3); /* 반응형에서도 자연스럽게 */
-    flex: 1 1 320px;
+    width: 452px;
+    max-width: calc((1440px - 2*22px - 2*20px) / 3); /* 반응형에서도 자연스럽게 */
+    flex: 1 1 400px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -587,12 +609,6 @@
 
   /* 반응형 스타일 */
   @media (max-width: 1280px) {
-    .container {
-      width: 100%;
-      max-width: 1220px;
-      padding: 0 20px;
-    }
-    
     .game-list { gap: 18px; }
     .video-list { gap: 18px; }
   }
@@ -661,8 +677,7 @@
 
   /* 호버 미세 상향(포인터 있는 환경만) */
   @media (hover: hover) and (pointer: fine) {
-    .game-list > *:hover,
-    .video-list > *:hover {
+    .game-list > *:hover {
       transform: translateY(-3px);
       transition: transform 200ms ease;
     }

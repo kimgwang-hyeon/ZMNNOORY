@@ -106,6 +106,10 @@ export const router = createRouter({
 router.beforeEach((to) => {
   const token = sessionStorage.getItem('accessToken')
   if (to.meta.requiresAuth && !token) {
+    // 게임 관련 페이지일 때 알람 표시
+    if (to.name === 'games' || to.name === 'GameDetail') {
+      alert('게임을 하려면 로그인이 필요합니다.')
+    }
     return { name: 'login', query: { redirect: to.fullPath } }
   }
 })

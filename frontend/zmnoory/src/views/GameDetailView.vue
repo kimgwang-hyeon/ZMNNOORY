@@ -1,6 +1,8 @@
 <!-- [FILEPATH] src/views/GameDetailView.vue -->
 <template>
-  <AppHeader />
+  <div class="main-content-wrapper">
+    <AppHeader />
+  </div>
 
   <div class="game-detail" v-if="game">
     <!-- 좌측 썸네일 -->
@@ -237,6 +239,15 @@ function onGameExit() {
 </script>
 
 <style scoped>
+/* ===== 헤더 wrapper ===== */
+.main-content-wrapper {
+  max-width: 1440px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
 /* ===== 메인 레이아웃(개선) ===== */
 .game-detail {
   display: flex;

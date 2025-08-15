@@ -20,10 +20,8 @@ export const useDataRequestStore = defineStore('dataRequest', () => {
   // 사용자용: 데이터 요청 제출
   const createDataRequest = async (payload: DataRequestCreatePayload, isTest?: boolean): Promise<{ success: boolean; message: string }> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
-    console.log('[DataRequests] 데이터 요청 제출:', payload)
     try {
       const response = await axios.post(`${connect_url}/api/data-requests`, payload)
-      console.log('[DataRequests] 데이터 요청 제출 성공:', response.data)
       return {
         success: true,
         message: '데이터 요청이 성공적으로 제출되었습니다.'
@@ -40,18 +38,14 @@ export const useDataRequestStore = defineStore('dataRequest', () => {
   // 사용자용: 내 요청 목록 조회
   const getMyDataRequests = async (isTest?: boolean): Promise<DataRequest[]> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
-    console.log('[DataRequests] 내 데이터 요청 목록 조회 시작:', { connect_url })
     try {
       const url = `${connect_url}/api/members/me/data-requests`
-      console.log('[DataRequests] API 호출:', url)
       
       const res = await axios.get(url, {
         headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
       })
       
-      console.log('[DataRequests] API 응답:', res.data)
       const list = res.data.body?.data ?? res.data.data ?? []
-      console.log('[DataRequests] 파싱된 리스트:', list)
       
       myDataRequests.value = list.slice()
       return myDataRequests.value
