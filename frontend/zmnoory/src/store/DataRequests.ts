@@ -21,7 +21,7 @@ export const useDataRequestStore = defineStore('dataRequest', () => {
   const createDataRequest = async (payload: DataRequestCreatePayload, isTest?: boolean): Promise<{ success: boolean; message: string }> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const response = await axios.post(`${connect_url}/api/data-requests`, payload)
+      await axios.post(`${connect_url}/api/data-requests`, payload)
       return {
         success: true,
         message: '데이터 요청이 성공적으로 제출되었습니다.'

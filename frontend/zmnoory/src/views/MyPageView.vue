@@ -173,7 +173,7 @@ const hasDataRequests = computed(() => {
 });
 
 
-watch([userInfo, videoCount], (values) => {
+watch([userInfo, videoCount], () => {
   // 데이터 변경 감지
 }, { immediate: true });
 

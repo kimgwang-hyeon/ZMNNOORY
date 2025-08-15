@@ -224,7 +224,7 @@ const fieldRefs: Record<string, HTMLInputElement | HTMLSelectElement | null> = r
 });
 
 const ref_isAgree : Ref<boolean> = ref(true);
-watch(ref_isAgree, newV=> {
+watch(ref_isAgree, ()=> {
   // 동의 상태 변경 감지
 });
 
@@ -304,7 +304,7 @@ const onSave = async () => {
         
         await profileImageService.uploadToS3(uploadUrlResponse.uploadUrl, props.selectedPhoto);
         
-        const updateResponse = await profileImageService.updateProfile(uploadUrlResponse.objectKey, false);
+        await profileImageService.updateProfile(uploadUrlResponse.objectKey, false);
       } catch (photoError) {
         console.error('Profile image upload failed:', photoError);
         alert('프로필 사진 업로드에 실패했습니다.');

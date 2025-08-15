@@ -21,6 +21,7 @@ export interface VideoList {
   id: number;
   participationId: number;
   memberNickname: string;
+  memberProfileImageUrl: string;
   gameTitle: string;
   title: string;
   description: string;
@@ -274,6 +275,7 @@ export const blankVideo: VideoList = {
   id: 0,
   participationId: 0,
   memberNickname: '추가 예정',
+  memberProfileImageUrl: '',
   gameTitle: '게임',
   title: '추가 예정',
   description: '곧 재미있는 영상이 업로드될 예정입니다',
