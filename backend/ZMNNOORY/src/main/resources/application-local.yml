@@ -1,0 +1,86 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST_DEV}
+      port: ${REDIS_PORT_DEV}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        show_sql: false
+        format_sql: true
+        highlight_sql: true
+        order_inserts: true
+        order_updates: true
+        jdbc:
+          batch_size: 5000
+        jdbc.batch_versioned_data: true
+    open-in-view: false
+
+# Management & Metrics for Prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus, beans
+      base-path: /
+      path-mapping:
+        prometheus: metrics
+  endpoint:
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        video.public.page: true
+      percentiles:
+        http.server.requests: 0.5,0.95,0.99
+        video.public.page: 0.5,0.95,0.99
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+
+
+server:
+  port: ${SERVER_PORT_LOCAL:8080}
+
+logging:
+  level:
+#    root: info
+#    org:
+#      springframework: info
+#      hibernate:
+#        SQL: debug
+#        type.descriptor.sql: trace
+    org.hibernate.SQL: info
+    org.hibernate.type.descriptor.sql: info
+
+jwt:
+  secret-key: ${JWT_SECRET_KEY}
+  issuer: ${JWT_ISSUER}
+  expiration-time: 3h
+  token-prefix: ${JWT_TOKEN_PREFIX}
+  header: ${JWT_HEADER}
+
+
+aws:
+  s3:
+    bucket-name: ${AWS_S3_BUCKET_NAME}
+    bucket-upload-name: ${AWS_S3_BUCKET_UPLOAD_NAME}
+    region: ${AWS_S3_REGION}
+  access-key: ${AWS_ACCESS_KEY_BACK}
+  secret-key: ${AWS_SECRET_KEY_BACK}

@@ -12,6 +12,8 @@ import com.gradation.zmnnoory.domain.member.handler.MemberCreateHandler;
 import com.gradation.zmnnoory.domain.member.repository.MemberRepository;
 import com.gradation.zmnnoory.domain.member.resolver.PasswordResolver;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,6 +58,10 @@ public class MemberService {
 
     public List<MemberResponse> findAll() {
         return memberRepository.findAll().stream().map(MemberResponse::from).toList();
+    }
+
+    public Page<MemberResponse> findAll(Pageable pageable) {
+        return memberRepository.findAllByPage(pageable).map(MemberResponse::from);
     }
 
     @Transactional

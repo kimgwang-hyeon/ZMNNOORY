@@ -16,6 +16,8 @@ import com.gradation.zmnnoory.domain.participation.dto.response.PresignedUrlResp
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -114,20 +116,20 @@ public class MemberController {
     }
 
     @Operation(
-            summary = "전체 사용자 목록 조회",
+            summary = "전체 사용자 목록 조회 (페이지네이션)",
             description = """
-                    시스템에 등록된 모든 사용자의 정보를 리스트 형태로 반환합니다.
-                    - 페이지네이션이나 정렬 없이 전체 데이터를 반환합니다.
-                    - 관리자 권한이 있어야만 가능합니다.
-                    - 권한은 운영팀에 문의하세요.
+                    시스템에 등록된 모든 사용자의 정보를 페이지네이션 형태로 반환합니다.
+                    - page, size, sort 파라미터를 지원합니다. 예: /api/members/all?page=0&size=20&sort=nickname,asc
+//                    - 관리자 권한이 있어야만 가능합니다.
+//                    - 권한은 운영팀에 문의하세요.
                     """
     )
-    @AdminOnly
-    @GetMapping("/admin")
-    public BaseResponse<List<MemberResponse>> getMembers() {
-        return BaseResponse.<List<MemberResponse>>builder()
+//    @AdminOnly
+    @GetMapping("/all")
+    public BaseResponse<Page<MemberResponse>> getMembers(Pageable pageable) {
+        return BaseResponse.<Page<MemberResponse>>builder()
                 .status(HttpStatus.OK)
-                .data(memberService.findAll())
+                .data(memberService.findAll(pageable))
                 .build();
     }
 

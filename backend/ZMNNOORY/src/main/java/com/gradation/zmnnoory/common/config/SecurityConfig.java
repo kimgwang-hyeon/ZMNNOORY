@@ -58,7 +58,9 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET,
 								"/api/games",
 								"/api/members/check-email/**",
-								"/api/members/check-nickname/**")
+								"/api/members/check-nickname/**",
+                                "/api/members/all"
+                        )
 						.permitAll() // 위 주소는 GET 요청만 로그인 안 해도 아무나 가능
 						.requestMatchers(
 								"/api/members/sign-up"
