@@ -1,19 +1,20 @@
 <!-- [FILEPATH] src/common/components/shared/GameCard.vue -->
 <template>
   <div class="game-card-wrapper">
+    <div class="game-header">
+      <span class="title">{{ game.title }}</span>
+      <span class="reward">{{ game.point }}P</span>
+    </div>
     <div class="game-card">
       <img :src="game.thumbnail" alt="game thumbnail">
-      <div class="participate" :class="{ done: participationStatus === 'COMPLETED', undone: participationStatus === 'NOT_PARTICIPATED' }">
-        <span>{{ participationStatus === 'COMPLETED' ? '참여완료' : '미참여' }}</span>
-      </div>
     </div>
     <div class="game-info">
-      <div class="game-icon">
-        🎮
+      <div class="game-details">
+        <span v-if="game.difficulty" class="difficulty">{{ game.difficulty }}</span>
+        <span class="datatype">플레이어님의 "{{ game.requireDataType }}" 데이터를 수집합니다</span>
       </div>
-      <div class="text-info">
-        <span class="title">{{ game.title }}{{ game.difficulty ? ` (${game.difficulty})` : '' }}</span>
-        <span class="datatype">{{ game.requireDataType }} 데이터</span>
+      <div class="participate" :class="{ done: participationStatus === 'COMPLETED', undone: participationStatus === 'NOT_PARTICIPATED' }">
+        <span>{{ participationStatus === 'COMPLETED' ? '참여완료' : '미참여' }}</span>
       </div>
     </div>
   </div>
@@ -48,6 +49,15 @@
     }
   }
 
+  .game-header {
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 0 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
   .game-card {
     width: 452px;
     height: 260px;
@@ -70,16 +80,12 @@
   }
 
   .participate {
-    position: absolute;
-    right: 6px;
-    bottom: 6px;
     width: 62px;
     height: 20px;
     flex-shrink: 0;
     border-radius: 8px;
     display: flex;
     align-items: center;
-    flex-direction: column;
     justify-content: center;
   }
 
@@ -101,51 +107,55 @@
     line-height: normal;
   }
 
-  .game-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    margin: 14px 16px 0 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #F5F5F5;
-    font-size: 18px;
-  }
-
   .game-info {
     display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 14px;
+    padding: 0 5px;
+  }
+
+  .game-details {
+    display: flex;
+    flex-direction: column;
     align-items: flex-start;
   }
 
-  .text-info {
-    display: flex;
-    flex-direction: column;
-  }
-
   .title {
-    display: flex;
-    width: 402px;
-    height: auto;
-    flex-direction: column;
-    justify-content: flex-start;
-    flex-shrink: 0;
     color: #2E2E2E;
     font-family: Inter;
-    font-size: 15px;
+    font-size: 20px;
     font-style: normal;
     font-weight: 600;
     line-height: normal;
-    margin-top: 14px;
+  }
+
+  .reward {
+    color: #2E2E2E;
+    font-family: Inter;
+    font-size: 18px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+  }
+
+  .difficulty {
+    color: #A0A0A0;
+    font-family: Inter;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+    margin-bottom: 4px;
   }
 
   .datatype {
     color: #A0A0A0;
     font-family: Inter;
-    font-size: 12px;
+    font-size: 14px;
     font-style: normal;
     font-weight: 400;
     line-height: normal;
-    margin-top: 5px;
   }
 </style>

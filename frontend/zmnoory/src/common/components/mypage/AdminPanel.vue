@@ -225,15 +225,21 @@ const editGame = (game: Game) => {
 }
 
 const deleteGame = async (gameId: number) => {
-  if (!confirm('정말로 이 게임을 삭제하시겠습니까?')) return
+  if (!confirm('정말로 이 게임을 삭제하시겠습니까?\n\n⚠️ 주의: 해당 게임에 참여한 사용자 데이터가 있는 경우 삭제가 불가능할 수 있습니다.')) return
   
   try {
     await gameStore.deleteGame(gameId, true)
     alert('게임이 삭제되었습니다.')
     loadGames()
-  } catch (error) {
+  } catch (error: any) {
     console.error('게임 삭제 실패:', error)
-    alert('게임 삭제에 실패했습니다.')
+    
+    // 외래키 제약 조건 오류인 경우 더 자세한 메시지 표시
+    if (error?.response?.data?.body?.message?.includes('foreign key constraint')) {
+      alert('게임 삭제 실패: 해당 게임에 참여한 사용자 데이터가 존재합니다.\n참여 데이터를 먼저 처리한 후 다시 시도해주세요.')
+    } else {
+      alert('게임 삭제에 실패했습니다.')
+    }
   }
 }
 

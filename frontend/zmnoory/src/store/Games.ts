@@ -89,7 +89,10 @@ export const useGameStore = defineStore('game', () => {
   const getAllGames = async (isTest?: boolean): Promise<Game[]> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.get(`${connect_url}/api/games`)
+      const res = await axios.get(`${connect_url}/api/games`, {
+        params: { _ts: Date.now() },
+        headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' },
+      })
       return res.data.body?.data ?? []
     } catch (err) {
       console.error('게임 목록 조회 실패:', err)
