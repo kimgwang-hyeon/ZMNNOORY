@@ -212,7 +212,8 @@ onMounted(() => {
 // 게임 관련 함수
 const loadGames = async () => {
   try {
-    games.value = await gameStore.getAllGames(true) // 관리자용이므로 로컬 서버 사용
+    const isLocalDev = window.location.hostname === 'localhost'
+    games.value = await gameStore.getAllGames(isLocalDev) // 로컬 개발환경에서만 로컬 서버 사용
   } catch (error) {
     console.error('게임 목록 로드 실패:', error)
     alert('게임 목록을 불러오는데 실패했습니다.')
@@ -228,7 +229,8 @@ const deleteGame = async (gameId: number) => {
   if (!confirm('정말로 이 게임을 삭제하시겠습니까?\n\n⚠️ 주의: 해당 게임에 참여한 사용자 데이터가 있는 경우 삭제가 불가능할 수 있습니다.')) return
   
   try {
-    await gameStore.deleteGame(gameId, true)
+    const isLocalDev = window.location.hostname === 'localhost'
+    await gameStore.deleteGame(gameId, isLocalDev)
     alert('게임이 삭제되었습니다.')
     loadGames()
   } catch (error: any) {
@@ -256,7 +258,8 @@ const handleGameSuccess = () => {
 // 상품 관련 함수
 const loadProducts = async () => {
   try {
-    products.value = await productStore.getProductList(true) // 관리자용으로 true
+    const isLocalDev = window.location.hostname === 'localhost'
+    products.value = await productStore.getProductList(isLocalDev)
   } catch (error) {
     console.error('상품 목록 로드 실패:', error)
     alert('상품 목록을 불러오는데 실패했습니다.')
@@ -272,7 +275,8 @@ const deleteProduct = async (productId: number) => {
   if (!confirm('정말로 이 상품을 삭제하시겠습니까?')) return
   
   try {
-    await productStore.deleteProduct(productId, true)
+    const isLocalDev = window.location.hostname === 'localhost'
+    await productStore.deleteProduct(productId, isLocalDev)
     alert('상품이 삭제되었습니다.')
     loadProducts()
   } catch (error) {
@@ -298,7 +302,8 @@ const handleProductSuccess = () => {
 // 기프티콘 관련 함수
 const loadAllGiftCards = async () => {
   try {
-    allGiftCards.value = await giftCardStore.getAllGiftCards(true)
+    const isLocalDev = window.location.hostname === 'localhost'
+    allGiftCards.value = await giftCardStore.getAllGiftCards(isLocalDev)
   } catch (error) {
     console.error('기프티콘 목록 로드 실패:', error)
     alert('기프티콘 목록을 불러오는데 실패했습니다.')
@@ -307,7 +312,8 @@ const loadAllGiftCards = async () => {
 
 const updateGiftCardStatus = async (giftCard: GiftCard) => {
   try {
-    await giftCardStore.updateGiftCardStatus(giftCard.id, giftCard.status, true)
+    const isLocalDev = window.location.hostname === 'localhost'
+    await giftCardStore.updateGiftCardStatus(giftCard.id, giftCard.status, isLocalDev)
     alert('기프티콘 상태가 변경되었습니다.')
   } catch (error) {
     console.error('기프티콘 상태 변경 실패:', error)
@@ -331,7 +337,8 @@ const handleGiftCardRegisterSuccess = () => {
 // 데이터 요청 관련 함수
 const loadAllDataRequests = async () => {
   try {
-    allDataRequests.value = await dataRequestStore.getAllDataRequests(undefined, true)
+    const isLocalDev = window.location.hostname === 'localhost'
+    allDataRequests.value = await dataRequestStore.getAllDataRequests(undefined, isLocalDev)
   } catch (error) {
     console.error('데이터 요청 목록 로드 실패:', error)
     alert('데이터 요청 목록을 불러오는데 실패했습니다.')
@@ -340,8 +347,9 @@ const loadAllDataRequests = async () => {
 
 const filterByStatus = async () => {
   try {
+    const isLocalDev = window.location.hostname === 'localhost'
     const status = selectedStatus.value || undefined
-    allDataRequests.value = await dataRequestStore.getAllDataRequests(status as DataRequestStatus, true)
+    allDataRequests.value = await dataRequestStore.getAllDataRequests(status as DataRequestStatus, isLocalDev)
   } catch (error) {
     console.error('데이터 요청 필터링 실패:', error)
     alert('데이터 요청 필터링에 실패했습니다.')
@@ -350,7 +358,8 @@ const filterByStatus = async () => {
 
 const updateDataRequestStatus = async (request: DataRequest) => {
   try {
-    const result = await dataRequestStore.updateDataRequestStatus(request.id, request.status, true)
+    const isLocalDev = window.location.hostname === 'localhost'
+    const result = await dataRequestStore.updateDataRequestStatus(request.id, request.status, isLocalDev)
     if (result.success) {
       alert(result.message)
       // 목록 재조회
@@ -368,7 +377,8 @@ const editNotes = async (request: DataRequest) => {
   const newNotes = prompt('관리자 메모를 입력하세요:', request.adminNotes || '')
   if (newNotes !== null) {
     try {
-      const result = await dataRequestStore.updateDataRequestNotes(request.id, newNotes, true)
+      const isLocalDev = window.location.hostname === 'localhost'
+      const result = await dataRequestStore.updateDataRequestNotes(request.id, newNotes, isLocalDev)
       if (result.success) {
         alert(result.message)
         // 목록 재조회
