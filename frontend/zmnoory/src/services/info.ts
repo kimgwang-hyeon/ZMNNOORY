@@ -268,3 +268,17 @@ export const blankGame: Game = {
   created_at: '2025-07-01T12:00:00Z',
   updated_at: '2025-07-01T12:00:00Z',
 }
+
+// 추가 예정 영상
+export const blankVideo: VideoList = {
+  id: 0,
+  participationId: 0,
+  memberNickname: '추가 예정',
+  gameTitle: '게임',
+  title: '추가 예정',
+  description: '곧 재미있는 영상이 업로드될 예정입니다',
+  isPublic: true,
+  videoUrl: '',
+  thumbnailUrl: blankThumbnail,
+  createdAt: '2025-07-01T12:00:00Z'
+}

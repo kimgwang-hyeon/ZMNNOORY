@@ -1,7 +1,11 @@
 <!-- [FILEPATH] src/views/StoreView.vue -->
 <template>
-	<AppHeader />
-	<div class="store-page">
+	<div class="page-wrapper">
+		<div class="page-content">
+			<div class="main-content-wrapper">
+				<AppHeader />
+			</div>
+			<div class="store-page">
 		<main class="container">
 			<div v-if="user" class="store-header">
 				<div class="store-header-title">
@@ -47,9 +51,11 @@
 					</div>
 				</div>
 			</section>
-		</main>
+			</main>
+			</div>
+		</div>
+		<SiteFooter></SiteFooter>
 	</div>
-	<SiteFooter></SiteFooter>
 </template>
 
 <script setup lang="ts">
@@ -116,6 +122,13 @@
 </script>
 
 <style scoped>
+.main-content-wrapper {
+	max-width: 1440px;
+	margin: 0 auto;
+	width: 100%;
+	padding: 0 20px;
+	box-sizing: border-box;
+}
 	.store-page {
 		width: 100%;
 		display: flex;
@@ -125,7 +138,7 @@
 
 	.container {
 		width: 100%;
-		max-width: 1280px;
+		max-width: 1200px;
 		margin: 0 auto;
 		padding: 30px 40px 80px;
 		box-sizing: border-box;

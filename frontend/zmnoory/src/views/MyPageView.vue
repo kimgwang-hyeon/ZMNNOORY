@@ -1,8 +1,11 @@
 <!-- [FILEPATH] src/views/MyPageView.vue -->
 <template>
   <div class="page-wrapper">
-    <AppHeader />
-    <div class="mypage-container">
+    <div class="page-content">
+      <div class="main-content-wrapper">
+        <AppHeader></AppHeader>
+      </div>
+      <div class="mypage-container">
       <aside class="decorative-sidebar">
         
         <div class="profile-image-wrapper">
@@ -94,6 +97,7 @@
         </template>
       </main>
 
+      </div>
     </div>
     
     <!-- 기프티콘 상세 모달 -->
@@ -103,6 +107,8 @@
       @close="selectedGiftCard = null" 
       @updated="handleGiftCardUpdated"
     />
+    
+    <SiteFooter></SiteFooter>
   </div>
 </template>
 
@@ -116,6 +122,7 @@ import UserGiftCardList from '@/common/components/mypage/UserGiftCardList.vue';
 import UserDataRequestList from '@/common/components/mypage/UserDataRequestList.vue';
 import AdminPanel from '@/common/components/mypage/AdminPanel.vue';
 import GiftCardModal from '@/common/modals/GiftCardModal.vue';
+import SiteFooter from '@/common/components/shared/SiteFooter.vue';
 import { useAccountStore } from '@/store/Accounts';
 import { useVideoStore } from '@/store/Videos';
 import { useGiftCardStore } from '@/store/GiftCards';
@@ -162,26 +169,17 @@ const myDataRequests = computed(() => dataRequestStore.myDataRequests);
 // 데이터 요청이 있는지 확인
 const hasDataRequests = computed(() => {
   const hasRequests = myDataRequests.value && myDataRequests.value.length > 0;
-  console.log('[MyPageView] 데이터 요청 상태:', { 
-    myDataRequests: myDataRequests.value, 
-    hasRequests 
-  });
   return hasRequests;
 });
 
 
 watch([userInfo, videoCount], (values) => {
-  console.log('MyPageView(부모)가 스토어에서 가져온 데이터:', {
-    user: values[0],
-    videoCount: values[1]
-  });
+  // 데이터 변경 감지
 }, { immediate: true });
 
 // 로그인 상태가 변경될 때 데이터 요청 목록 다시 가져오기
 watch(() => accountStore.isLoggedIn, (isLoggedIn) => {
-  console.log('[MyPageView] 로그인 상태 변경:', isLoggedIn)
   if (isLoggedIn) {
-    console.log('[MyPageView] 데이터 요청 목록 조회 시작')
     dataRequestStore.getMyDataRequests();
   }
 }, { immediate: true });
@@ -230,14 +228,22 @@ const handleGiftCardUpdated = async () => {
 </script>
 
 <style scoped>
+.main-content-wrapper {
+  max-width: 1440px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
 .page-wrapper {
   background-color: #FFFFFF;
 }
 .mypage-container {
   display: flex;
-  max-width: 1440px; /* 전체 컨테이너 최대 너비 */
+  max-width: 1200px; /* 전체 컨테이너 최대 너비 */
   margin: 0 auto; /* 중앙 정렬 */
-  padding: 40px 110px; /* 위아래, 좌우 여백 (피그마 left: 110px 참고) */
+  padding: 30px 40px 80px; /* 좌우 패딩 증가 */
+  box-sizing: border-box;
   gap: 70px; /* 사이드바와 콘텐츠 사이 간격 */
 }
 .decorative-sidebar {

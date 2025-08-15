@@ -29,18 +29,30 @@
 
 <style scoped>
   .video-card-wrapper {
-    width: 392px;
-    height: 293px;
+    width: 452px;
+    height: 340px;
     display: flex;
     flex-direction: column;
+    /* 부드러운 애니메이션 */
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .video-card-wrapper:hover {
+      transform: translateY(-4px) scale(1.03);
+    }
+
+    .video-card-wrapper:hover .video-card {
+      box-shadow: 0 8px 15px rgba(0, 0, 0, 0.25);
+    }
   }
 
   .video-card {
-    width: 392px;
-    height: 225px;
+    width: 452px;
+    height: 260px;
     flex-shrink: 0;
     border-radius: 15px;
-    background: #5A5A5A;
+    background: #F5F5F5;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -74,7 +86,7 @@
 
   .title {
     display: flex;
-    width: 342px;
+    width: 402px;
     height: auto;
     flex-direction: column;
     justify-content: flex-start;
