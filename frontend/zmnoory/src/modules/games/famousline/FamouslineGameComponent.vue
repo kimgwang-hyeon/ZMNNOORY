@@ -82,21 +82,34 @@
     controls autoplay loop></video>
   </div>
 
+
+    <audio v-if="ref_recordedAudioURL" :src="ref_recordedAudioURL" class = "recorded-preview" 
+     preload="auto"></audio>
+     
+    <!-- 필요 시 다운로드 -->
+    <a :href="ref_recordedAudioURL!" class="download-link"  download="player.webm">파일 저장</a>
+
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, nextTick  } from 'vue'
 import { MediaUtils } from './class/MediaUtils'
 import type { VideoClipInfo } from './types/FamouslineTypes'
+import type { ImagePayload } from '@/services/info';
 // import type { ImagePayload } from '@/services/info';
 
-//emit 객체들
-// const emit_Result = defineEmits<{
-//   (e:'emit_gameResult' , value : string) : void
-//   (e:'emit_s3url', value:string) : void
-//   (e:'emit_cropImages', value:ImagePayload[]):void
-//   (e:'emit_video', value:string):void
-// }>()
+// emit 객체들
+const emit_Result = defineEmits<{
+  (e:'emit_gameResult' , value : string) : void
+  (e:'emit_s3url', value:string) : void
+  (e:'emit_video', value:string):void
+  (e:'emit_cropImages', value:ImagePayload[]):void
+  (e:'emit_videoBlob', value:Blob):void
+}>()
+
+const props = defineProps<{
+  isTest: boolean
+}>()
 
 
 const gifBase = '/anim/popcat.gif'
@@ -124,6 +137,11 @@ let playerTotalSec = 0
 
 
 let ac: AudioContext | null = null
+let micStream: MediaStream | null = null
+let dest :MediaStreamAudioDestinationNode | null = null
+let micRecorder : MediaRecorder | null = null
+let micChunks: BlobPart[] = []
+
 let src: MediaElementAudioSourceNode | null = null
 let an: AnalyserNode | null = null
 let rafId2: number | null = null
@@ -133,6 +151,7 @@ let analyser: AnalyserNode | null = null
 let sourceNode: MediaStreamAudioSourceNode | null = null
 let rafId: number | null = null
 
+let playerBlob: Blob[] | null = []
 
 const Info_VideoClips : VideoClipInfo[] = [
   {
@@ -184,6 +203,8 @@ const ref_isSpeaking = ref(false);
 
 const ref_showPlayerOverlay = ref(false)   // ✅ 플레이어 파형 
 
+const ref_recordedAudioURL = ref<string | null>(null);
+
 // 레벨/말하기 상태
 const levelPct = ref(0)     // 0.0 ~ 1.0
 
@@ -194,6 +215,7 @@ const bars = ref<number[]>(Array(10).fill(10)) // 초기 높이 10%
 const ref_refWave  = ref<HTMLCanvasElement|null>(null)
 
 onMounted(async () => {
+  console.log(props.isTest ? "테스트 모드" : "실제 모드");
   try {
     stream = await MediaUtils.getUserMediastream({
       video: true,
@@ -221,7 +243,8 @@ async function onStart(){
       ref_isShowClip.value = false;
 
       await nextTick();
-     morphWaveToOverview(700) // 원하시는 속도로 (ms)
+      morphWaveToOverview(700) // 원하는 속도로 (ms)
+      
       // ref_isShowOverview.value = true;
       //stopReferenceWave();
       startCountdown();
@@ -369,6 +392,27 @@ async function startReferenceWave() {
 }
 
 
+async function startMicRecord() {
+  if (!ac) ac = new AudioContext()
+  micStream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }
+  })
+  const src = ac.createMediaStreamSource(micStream)
+  const gain = ac.createGain()
+  gain.gain.value = 1.0 // UI로 조절 가능
+
+  dest = ac.createMediaStreamDestination()
+  src.connect(gain)
+  gain.connect(dest)
+
+  micChunks = []
+  // 브라우저 지원 코덱: audio/webm;codecs=opus 가 가장 호환 좋음
+  micRecorder = new MediaRecorder(dest.stream, { mimeType: 'audio/webm;codecs=opus' })
+  micRecorder.ondataavailable = (e) => { if (e.data?.size) micChunks.push(e.data) }
+  micRecorder.start()
+}
+
+
 function stopReferenceWave() {
   if (rafId2) cancelAnimationFrame(rafId2), rafId2=null
   try { src && src.disconnect() } catch {}
@@ -376,6 +420,19 @@ function stopReferenceWave() {
   an = null
   // ac는 다른 분석에 재사용 가능. 필요하면 ac?.close()
 }
+
+
+async function stopMicRecord(): Promise<Blob> {
+  if (!micRecorder) throw new Error('not recording')
+  const done = new Promise<Blob>((resolve) => {
+    micRecorder!.onstop = () => resolve(new Blob(micChunks, { type: 'audio/webm' }))
+  })
+  micRecorder.stop()
+
+  
+  return await done
+}
+
 
 async function startBarsMeter(stream: MediaStream) {
   ref_isVolumebar.value =true;
@@ -454,8 +511,8 @@ async function RecordingPlayerLine(){
   initPlayerOverlay(totaltime)
 
   await ensureAudioCtx();
+  await startMicRecord();
   await startBarsMeter(stream!);
-
   RecordInterval = setInterval(async () => {
     ref_formattedTime.value = "00:" + String(totaltime).padStart(2, "0");
     totaltime--;
@@ -467,9 +524,24 @@ async function RecordingPlayerLine(){
       MediaUtils.connectBase64URL(ref_recordedVideoURL, ref_recordVideoBlob);
       clearInterval(RecordInterval!);
       console.log(" 녹화 종료");
-    }
 
+      // 녹음 끝난 직후
+      const recordBlob = await stopMicRecord();
+      playerBlob?.push(recordBlob);
+
+      const url = URL.createObjectURL(recordBlob);
+      console.log("url : ,", url)
+      ref_recordedAudioURL.value = url;
+      emit_Result('emit_video', ref_recordedVideoURL.value!);
+      emit_Result('emit_s3url', "");
+      emit_Result('emit_gameResult', 'success');
+      emit_Result('emit_cropImages', []); // 이미지 크롭은 현재 사용 안함
+      emit_Result('emit_videoBlob', ref_recordVideoBlob.value!);
+      
+    }
   },1000);
+
+
 }
 
 function setupOverviewCanvas() {
@@ -891,6 +963,20 @@ button:hover {
   box-shadow: 0 8px 24px rgba(0,0,0,0.35);
   z-index: 3;             /* .ui-overlay(2)와 캔버스보다 위 */
   pointer-events: auto;   /* 컨트롤 클릭 가능 */
+}
+
+
+.download-link{
+  color: white;
+  text-decoration: none;
+  border: 1px solid white;
+  border-radius: 8px;
+  padding: 8px 16px;
+  backdrop-filter: blur(4px);
+  transition: background 0.3s;
+}
+.download-link:hover{
+  background: rgba(255, 255, 255, 0.3);
 }
 
 
