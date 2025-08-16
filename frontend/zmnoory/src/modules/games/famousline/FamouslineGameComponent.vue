@@ -244,12 +244,12 @@ async function onStop(){
 }
 
 //리셋함수
-function resetWaveComparison() {
-  playerStore = null
-  playerTotalSec = 0
-  ref_showPlayerOverlay.value = false
-  drawOverviewAll(0) // 원본만 표시
-}
+// function resetWaveComparison() {
+//   playerStore = null
+//   playerTotalSec = 0
+//   ref_showPlayerOverlay.value = false
+//   drawOverviewAll(0) // 원본만 표시
+// }
 
 function startCountdown(second : number = 3){
   ref_countdown.value = second;
@@ -508,17 +508,17 @@ function setupOverviewCanvas() {
   drawOverviewAll(0);
 }
 
-function resampleArray(src: Float32Array, newLen: number) {
-  const out = new Float32Array(newLen)
-  for (let x=0; x<newLen; x++){
-    const t = x/(newLen-1)
-    const ox = t*(src.length-1)
-    const i0 = Math.floor(ox), i1 = Math.min(src.length-1, i0+1)
-    const a = ox - i0
-    out[x] = src[i0]*(1-a) + src[i1]*a
-  }
-  return out
-}
+// function resampleArray(src: Float32Array, newLen: number) {
+//   const out = new Float32Array(newLen)
+//   for (let x=0; x<newLen; x++){
+//     const t = x/(newLen-1)
+//     const ox = t*(src.length-1)
+//     const i0 = Math.floor(ox), i1 = Math.min(src.length-1, i0+1)
+//     const a = ox - i0
+//     out[x] = src[i0]*(1-a) + src[i1]*a
+//   }
+//   return out
+// }
 
 
 function accumulateOverview(amp: number, clip: HTMLVideoElement) {
@@ -529,41 +529,41 @@ function accumulateOverview(amp: number, clip: HTMLVideoElement) {
   waveStore[x] = Math.max(waveStore[x], Math.max(0, Math.min(1, amp)))
 }
 
-function drawOverview(currentTimeSec: number) {
-  if (!octx || !waveStore) return
-  const g = octx
-  g.clearRect(0, 0, O_W, O_H)
+// function drawOverview(currentTimeSec: number) {
+//   if (!octx || !waveStore) return
+//   const g = octx
+//   g.clearRect(0, 0, O_W, O_H)
 
-  // 배경
-  g.fillStyle = '#0c0c0c'
-  g.fillRect(0, 0, O_W, O_H)
+//   // 배경
+//   g.fillStyle = '#0c0c0c'
+//   g.fillRect(0, 0, O_W, O_H)
 
-  // 파형(위아래 대칭 채움)
-  g.beginPath()
-  const midY = Math.floor(O_H / 2)
-  g.moveTo(0, midY)
-  for (let x = 0; x < O_cols; x++) {
-    const v = waveStore[x] || 0
-    const h = Math.max(1, Math.round(v * (O_H / 2)))
-    g.lineTo(x, midY - h)
-  }
-  for (let x = O_cols - 1; x >= 0; x--) {
-    const v = waveStore[x] || 0
-    const h = Math.max(1, Math.round(v * (O_H / 2)))
-    g.lineTo(x, midY + h)
-  }
-  g.closePath()
-  g.fillStyle = '#b84cff' // 채움(원하시면 그라데이션으로 교체 가능)
-  g.fill()
+//   // 파형(위아래 대칭 채움)
+//   g.beginPath()
+//   const midY = Math.floor(O_H / 2)
+//   g.moveTo(0, midY)
+//   for (let x = 0; x < O_cols; x++) {
+//     const v = waveStore[x] || 0
+//     const h = Math.max(1, Math.round(v * (O_H / 2)))
+//     g.lineTo(x, midY - h)
+//   }
+//   for (let x = O_cols - 1; x >= 0; x--) {
+//     const v = waveStore[x] || 0
+//     const h = Math.max(1, Math.round(v * (O_H / 2)))
+//     g.lineTo(x, midY + h)
+//   }
+//   g.closePath()
+//   g.fillStyle = '#b84cff' // 채움(원하시면 그라데이션으로 교체 가능)
+//   g.fill()
 
-  // 진행 위치 커서
-  if (clipDuration > 0) {
-    const t = currentTimeSec / clipDuration
-    const cx = Math.max(0, Math.min(O_W - 1, Math.floor(t * (O_W - 1))))
-    g.fillStyle = 'rgba(255,255,255,0.8)'
-    g.fillRect(cx, 0, 2, O_H)
-  }
-}
+//   // 진행 위치 커서
+//   if (clipDuration > 0) {
+//     const t = currentTimeSec / clipDuration
+//     const cx = Math.max(0, Math.min(O_W - 1, Math.floor(t * (O_W - 1))))
+//     g.fillStyle = 'rgba(255,255,255,0.8)'
+//     g.fillRect(cx, 0, 2, O_H)
+//   }
+// }
 
 
 onBeforeUnmount(() => {
