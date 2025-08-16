@@ -1,4 +1,3 @@
-// [FILEPATH] src/store/Comments.ts
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'
@@ -15,8 +14,7 @@ export const useCommentStore = defineStore('comment', () => {
   const deleteComment = async(commentId: number, isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.delete(`${connect_url}/api/comments/${commentId}`)
-      console.log('댓글 삭제 delete', res)
+      await axios.delete(`${connect_url}/api/comments/${commentId}`)
     } catch (err) {
       console.log(err)
     }
@@ -28,7 +26,6 @@ export const useCommentStore = defineStore('comment', () => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = await axios.get(`${connect_url}/api/comments/videos/${videoId}`)
-      console.log('댓글 목록 get')
       comment_list.value = res.data.body.data
     } catch (err) {
       console.log(err)

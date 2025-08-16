@@ -1,6 +1,7 @@
 import { Room, RoomEvent, Participant, Track, RemoteTrack } from 'livekit-client';
+import { GAME_SERVER_URL as GAME_SERVER_URL_ENV } from '@/config/env';
 
-const GAME_SERVER_URL = 'https://zmnnoory.r-e.kr/game';
+const GAME_SERVER_URL = GAME_SERVER_URL_ENV;
 
 export class WebRTCManager {
   private room: Room | null = null;
@@ -31,16 +32,14 @@ export class WebRTCManager {
 
       // 서버에서 LiveKit 토큰과 URL 조회 시도
       let token: string | null = null;
-      let serverUrl: string = 'wss://zmnnoory.r-e.kr/webrtc/livekit';
+      let serverUrl: string = undefined as unknown as string; // 토큰 응답에서 우선 사용
 
       try {
         const resp = await fetch(`${GAME_SERVER_URL}/rooms/${encodeURIComponent(roomCode)}/token/${encodeURIComponent(participantName)}`);
         if (resp.ok) {
           const data = await resp.json();
           token = data.token;
-          if (data.livekitUrl) {
-            serverUrl = data.livekitUrl;
-          }
+          serverUrl = data.livekitUrl || serverUrl;
           this.addLog('서버 발급 LiveKit 토큰 사용', 'info');
         } else {
           this.addLog('서버 토큰 조회 실패, 로컬 토큰 생성으로 대체', 'warning');
@@ -67,7 +66,9 @@ export class WebRTCManager {
       this.setupRoomEvents();
 
       // LiveKit 서버에 연결
-      await this.room.connect(serverUrl, token, {
+      // serverUrl이 비어있으면 환경 기본값으로 대체
+      const livekitUrl = serverUrl || (await import('@/config/env')).LIVEKIT_URL;
+      await this.room.connect(livekitUrl, token, {
         autoSubscribe: true
         // 중요: LiveKit이 제공하는 ICE 서버(턴 포함)를 사용하도록 rtcConfig를 지정하지 않습니다.
       });
@@ -328,12 +329,30 @@ export class WebRTCManager {
       case 'answer_submit':
         this.addLog(`${senderId} 답변 제출: ${data.answer}`, "info");
         break;
+      case 'set_round':
+        // 호스트가 데이터채널로 브로드캐스트한 라운드 정보는 즉시 서버로도 전달하여 동기화
+        this.forwardSetRoundToServer(data).catch(() => {});
+        this.addLog(`라운드 설정 수신 - ${senderId}`, 'info');
+        break;
       case 'game_end':
         this.addLog(`게임 종료 - ${senderId}`, "info");
         break;
       default:
         this.addLog(`알 수 없는 게임 이벤트: ${data.type}`, "warning");
     }
+  }
+
+  private async forwardSetRoundToServer(payload: { roomCode: string; currentEmoji: string; answerChoices: any[] }) {
+    try {
+      const res = await fetch(`${GAME_SERVER_URL}/rooms/${encodeURIComponent(payload.roomCode)}`);
+      if (!res.ok) return; // 방 존재 확인
+    } catch { /* ignore */ }
+    try {
+      // 서버 WebSocket으로도 set_round 이벤트를 보내야 하지만, 현재는 HTTP API가 없어
+      // 데이터채널을 통해 전달된 payload를 클라이언트가 서버 WebSocket으로 재전송하도록 GameServerManager에 위임하는 것이 바람직함.
+      // 본 매니저에서는 로그만 남김.
+      this.addLog('set_round 이벤트는 GameServerManager를 통해 서버에 전달되어야 합니다.', 'warning');
+    } catch { /* ignore */ }
   }
 
   private addLog(

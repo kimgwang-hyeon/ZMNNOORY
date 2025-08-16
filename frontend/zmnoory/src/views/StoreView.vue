@@ -1,7 +1,11 @@
 <!-- [FILEPATH] src/views/StoreView.vue -->
 <template>
-	<AppHeader />
-	<div class="store-page">
+	<div class="page-wrapper">
+		<div class="page-content">
+			<div class="main-content-wrapper">
+				<AppHeader />
+			</div>
+			<div class="store-page">
 		<main class="container">
 			<div v-if="user" class="store-header">
 				<div class="store-header-title">
@@ -47,16 +51,18 @@
 					</div>
 				</div>
 			</section>
-		</main>
+			</main>
+			</div>
+		</div>
+		<SiteFooter></SiteFooter>
 	</div>
-	<SiteFooter></SiteFooter>
 </template>
 
 <script setup lang="ts">
 	import AppHeader from '@common/components/shared/AppHeader.vue'
 	import ProductCard from '@/common/components/shared/ProductCard.vue'
-	import { ref, onMounted } from 'vue'
-	import { type Product, type MyMember } from '@/services/info'
+	import { ref, onMounted, computed } from 'vue'
+	import { type Product } from '@/services/info'
 	import SearchView from '@/common/components/shared/SearchView.vue'
 	import ProductModal from '@/common/modals/ProductModal.vue'
 	import { useAccountStore } from '@/store/Accounts'
@@ -69,7 +75,8 @@
 	const accountStore = useAccountStore()
 	const productStore = useProductStore()
 
-	const user = ref<MyMember | null>(null)
+	// 실시간 업데이트를 위해 computed 사용
+	const user = computed(() => accountStore.member_me)
 	const filteredProducts = ref<Product[] | null>(null)
 	
 	const reloadProduct = async () => {
@@ -81,8 +88,6 @@
 		reloadProduct()
 
 		await accountStore.getMyDetail()
-
-		user.value = accountStore.member_me
 
 		if (accountStore.member_me?.role === 'ADMIN') {
       isAdmin.value = true
@@ -117,6 +122,13 @@
 </script>
 
 <style scoped>
+.main-content-wrapper {
+	max-width: 1440px;
+	margin: 0 auto;
+	width: 100%;
+	padding: 0 20px;
+	box-sizing: border-box;
+}
 	.store-page {
 		width: 100%;
 		display: flex;
@@ -126,7 +138,7 @@
 
 	.container {
 		width: 100%;
-		max-width: 1280px;
+		max-width: 1200px;
 		margin: 0 auto;
 		padding: 30px 40px 80px;
 		box-sizing: border-box;

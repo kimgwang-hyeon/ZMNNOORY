@@ -150,7 +150,7 @@ onMounted(async () => {
       audio: true, // 이후 음성 녹음용
     }, ref_video.value);
 
-    console.log('📷 사용자 카메라 활성화 완료');
+    console.log('사용자 카메라 활성화 완료');
   } catch (err) {
     console.error('❌ 카메라 접근 실패:', err);
     alert('카메라 또는 마이크 권한이 필요합니다.');
@@ -422,7 +422,7 @@ async function RecordingPlayerLine(){
 onBeforeUnmount(() => {
   MediaUtils.disposeStream(ref_video.value?.srcObject as MediaStream);
   stopReferenceWave();
-  console.log('🎥 스트림 정리 완료');
+  console.log('스트림 정리 완료');
 });
 
 </script>

@@ -1,7 +1,11 @@
 <!-- [FILEPATH] src/views/VideoListView.vue -->
 <template>
-    <AppHeader />
-    <div class="videos-page">
+    <div class="page-wrapper">
+        <div class="page-content">
+            <div class="main-content-wrapper">
+                <AppHeader />
+            </div>
+            <div class="videos-page">
         <main class="container">
             <SimpleSearch style="margin-bottom: 58px;" @search="onSearch"></SimpleSearch>
             
@@ -29,12 +33,16 @@
                     </div>
                 </div>
             </section>
-        </main>
+            </main>
+            </div>
+        </div>
+        <SiteFooter></SiteFooter>
     </div>
 </template>
 
 <script setup lang="ts">
     import AppHeader from '@common/components/shared/AppHeader.vue'
+    import SiteFooter from '@/common/components/shared/SiteFooter.vue'
     import VideoCard from '@/common/components/shared/VideoCard.vue'
     import { ref, computed, onMounted } from 'vue'
     import { RouterLink } from 'vue-router'
@@ -70,6 +78,13 @@
 </script>
 
 <style scoped>
+.main-content-wrapper {
+    max-width: 1440px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 0 20px;
+    box-sizing: border-box;
+}
     .videos-page {
         width: 100%;
         display: flex;
@@ -79,9 +94,9 @@
 
     .container {
         width: 100%;
-        max-width: 1280px;
+        max-width: 1440px;
         margin: 0 auto;
-        padding: 30px 40px 80px;
+        padding: 30px 20px 80px;
         box-sizing: border-box;
         display: flex;
         flex-direction: column;

@@ -117,7 +117,7 @@
     align-items: center;
     width: 100%;
     height: 85px;
-    padding: 0 28px 0 10px;
+    padding: 0 8px;
     border-bottom: 1px solid #2E2E2E;
     box-sizing: border-box;
   }
@@ -369,7 +369,9 @@
       flex: 1;
     }
 
-    .logo { width: 180px; }
+    .logo {
+    width: 250px;
+  }
 
     .desktop-nav { display: none; }
 
@@ -393,7 +395,7 @@
 
   @media (max-width: 480px) {
     .app-header {
-      padding: 0 16px;
+      padding: 0; /* Removed horizontal padding */
       height: 60px;
     }
 

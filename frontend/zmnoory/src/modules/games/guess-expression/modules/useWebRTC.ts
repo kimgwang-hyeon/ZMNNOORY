@@ -113,6 +113,9 @@ export function useWebRTC() {
     });
   };
 
+  // 호스트: 라운드 정보 세트(정답 이모지와 4개 보기)
+  // NOTE: set_round 데이터채널 이벤트는 현재 외부로 노출하지 않음 (서버 웹소켓으로 직접 전송 사용)
+
   // 비디오 참조 설정 함수
   const setVideoRef = (
     participantId: string,
@@ -184,5 +187,7 @@ export function useWebRTC() {
     sendAnswerSubmit,
     sendGameEnd,
     sendEmojiChange,
+    // 고급: 필요 시 외부에서 사용
+    // sendSetRound,
   };
 }

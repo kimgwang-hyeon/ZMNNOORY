@@ -1,11 +1,10 @@
-// [FILEPATH] src/services/games.ts
 import axios from 'axios'
 
-const http = axios.create({ // 4번째 줄
-  baseURL: '/api', // 백엔드 API의 기본 URL로 설정해주세요.
+const http = axios.create({
+  baseURL: '/api',
   timeout: 8000
 })
-void http; // 'http' 변수를 명시적으로 "사용"하여 TS6133 오류를 방지합니다.
+void http;
 
 export interface Game {
   id: number
@@ -20,12 +19,12 @@ export interface Game {
   playCount?: string | number
 }
 
-export async function fetchGames(params?: { // 22번째 줄
+export async function fetchGames(params?: {
   keyword?: string
   difficulty?: string
   reward?: string
 }): Promise<Game[]> {
-  void params; // 'params' 매개변수를 명시적으로 "사용"하여 TS6133 오류를 방지합니다.
+  void params;
 
   // 백엔드 연동을 위한 코드. 현재는 주석 처리되어 Mock 데이터를 반환합니다.
   /*
@@ -47,7 +46,7 @@ export async function fetchGames(params?: { // 22번째 줄
 }
 
 export async function fetchGameById(id: string | number): Promise<Game> {
-  void id; // 'id' 매개변수를 명시적으로 "사용"하여 TS6133 오류를 방지합니다.
+  void id;
 
   // 백엔드 연동을 위한 코드. 현재는 주석 처리되어 Mock 데이터를 반환합니다.
   /*

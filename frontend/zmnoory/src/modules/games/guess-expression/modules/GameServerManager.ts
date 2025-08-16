@@ -22,7 +22,7 @@ export interface GameRoom {
 }
 
 export interface GameStage {
-  stage: 'show_emoji' | 'answer_submit' | 'answer_reveal' | 'waiting';
+  stage: 'first_step' | 'submit_answer' | 'check_answer' | 'final_step';
   currentEmoji: string;
   remainingTime: number;
   maxTime: number;
@@ -152,6 +152,12 @@ export class GameServerManager {
     }
   }
 
+  // 채팅 전송 (공개 메서드)
+  public sendChat(roomCode: string, text: string) {
+    if (!roomCode || !text || !text.trim()) return;
+    this.sendMessage('chat', { roomCode, text: text.trim(), timestamp: Date.now() });
+  }
+
   // 방 생성
   async createRoom(roomCode: string, hostNickname: string, maxPlayers: number = 6): Promise<GameRoom> {
     try {
@@ -211,6 +217,14 @@ export class GameServerManager {
       nickname,
       role
     });
+    // 현재 플레이어 컨텍스트 보존 (서버 에코 메시지 매칭용)
+    this.currentPlayer = {
+      id: '',
+      nickname,
+      role,
+      score: 0,
+      isConnected: true,
+    } as GamePlayer;
   }
 
   // 방 퇴장
@@ -241,6 +255,17 @@ export class GameServerManager {
         playerId: this.currentPlayer.id,
         emotion,
         timestamp: Date.now()
+      });
+    }
+  }
+
+  // 호스트: 라운드 데이터 설정(정답 이모지 + 4개 보기)
+  setRound(currentEmoji: string, answerChoices: Array<{ emoji: string; emotion: string; label: string }>) {
+    if (this.currentRoom && this.currentPlayer && this.currentPlayer.role === 'host') {
+      this.sendMessage('set_round', {
+        roomCode: this.currentRoom.roomCode,
+        currentEmoji,
+        answerChoices
       });
     }
   }
@@ -283,9 +308,11 @@ export class GameServerManager {
     switch (message.type) {
       case 'room_joined':
         this.currentRoom = message.data;
-        this.currentPlayer = message.data.players.find((p: GamePlayer) => 
-          p.nickname === this.currentPlayer?.nickname
-        );
+        // 서버에서 내려준 실제 player id 매핑
+        if (this.currentPlayer) {
+          const matched = message.data.players.find((p: GamePlayer) => p.nickname === this.currentPlayer!.nickname);
+          if (matched) this.currentPlayer = matched;
+        }
         this.emit('room_joined', message.data);
         break;
 
@@ -304,6 +331,8 @@ export class GameServerManager {
       case 'stage_changed':
         this.emit('stage_changed', message.data);
         break;
+      
+      // 서버가 set_round를 처리하면 stage_changed가 재브로드캐스트되어 이 이벤트로 수신됨
 
       case 'time_update':
         this.emit('time_update', message.data);
@@ -315,6 +344,14 @@ export class GameServerManager {
 
       case 'game_ended':
         this.emit('game_ended', message.data);
+        break;
+
+      case 'room_delete':
+        this.emit('room_delete', message.data);
+        break;
+
+      case 'chat':
+        this.emit('chat', message.data);
         break;
 
       case 'livekit_token':

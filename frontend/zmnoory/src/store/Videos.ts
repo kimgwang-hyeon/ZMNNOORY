@@ -1,4 +1,3 @@
-// [FILEPATH] src/store/Videos.ts
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from '@/services/axios'
@@ -29,11 +28,17 @@ export const useVideoStore = defineStore('video', () => {
   const getVideoList = async (isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
-      const res = await axios.get(`${connect_url}/api/videos/public`)
+      // public API이므로 완전히 새로운 axios 인스턴스 사용 (토큰 없이)
+      const publicAxios = axios.create({
+        baseURL: '',
+      })
+      
+      const res = await publicAxios.get(`${connect_url}/api/videos/public`)
       console.log('전체 영상 목록 get', res.data.body.data)
       video_list.value = res.data.body.data
-    } catch (err) {
-      console.log(err)
+    } catch (err: any) {
+      console.log('영상 목록 조회 실패:', err)
+      video_list.value = [] // 실패 시 빈 배열로 설정
     }
   }
 

@@ -1,17 +1,23 @@
 <!-- [FILEPATH] src/common/components/shared/GameCard.vue -->
 <template>
-  <RouterLink :to="{name: 'GameDetail', params: { id: game.id }}" style="text-decoration: none;">
+  <div class="game-card-wrapper">
+    <div class="game-header">
+      <span class="title">{{ game.title }}</span>
+      <span class="reward">{{ game.point }}P</span>
+    </div>
+    <div class="game-card">
+      <img :src="game.thumbnail" alt="game thumbnail">
+    </div>
     <div class="game-info">
-      <div class="thumb">
-      <img :src="game.thumbnail" alt="thumbnail">
+      <div class="game-details">
+        <span v-if="game.difficulty" class="difficulty">{{ game.difficulty }}</span>
+        <span class="datatype">플레이어님의 "{{ game.requireDataType }}" 데이터를 수집합니다</span>
       </div>
-      <span class="game-title">{{ game.title }} {{ game.difficulty ? ` (${game.difficulty})` : '' }}</span>
-      <span class="game-datatype">{{ game.requireDataType }} 데이터</span>
       <div class="participate" :class="{ done: participationStatus === 'COMPLETED', undone: participationStatus === 'NOT_PARTICIPATED' }">
         <span>{{ participationStatus === 'COMPLETED' ? '참여완료' : '미참여' }}</span>
       </div>
     </div>
-  </RouterLink>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -24,83 +30,62 @@
 </script>
 
 <style scoped>
-  .game-info {
-    width: 289px;
-    height: 265px;
-    flex-shrink: 0;
-    background: #F5F5F5;
+  .game-card-wrapper {
+    width: 452px;
+    height: 340px;
     display: flex;
     flex-direction: column;
-    align-items: start;
-    filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.25));
-    position: relative;
-    border-radius: 15px;
-    overflow: hidden;
     /* 부드러운 애니메이션 */
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .game-info:hover {
-  transform: translateY(-4px) scale(1.03);
-  box-shadow: 0 8px 15px rgba(0, 0, 0, 0.25);
-}
+  @media (hover: hover) and (pointer: fine) {
+    .game-card-wrapper:hover {
+      transform: translateY(-4px) scale(1.03);
+    }
 
-/* 썸네일 박스: 고정 비율(원하면 16/9나 1/1로 변경 가능) */
-.thumb {
-  width: 289px;
-  height: 193px;       /* ← 모든 카드가 동일한 높이 확보 */
-  background: #eee;              /* 투명 PNG 대비 배경 */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
+    .game-card-wrapper:hover .game-card {
+      box-shadow: 0 8px 15px rgba(0, 0, 0, 0.25);
+    }
+  }
 
-/* 이미지 채우기 방식 선택 1: 꽉 채우고 잘라내기(비주얼 좋음) */
-.thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;      /* contain으로 바꾸면 잘리지 않음 */
-  object-position: center;
-}
-
-  .game-info img {
+  .game-header {
     width: 100%;
+    margin-bottom: 10px;
+    padding: 0 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
 
-  .game-title {
-    color: #2E2E2E;
-    text-align: center;
-    font-family: Inter;
-    font-size: 20px;
-    font-style: normal;
-    font-weight: 600;
-    line-height: normal;
-    margin: 5px 0 0 10px;
+  .game-card {
+    width: 452px;
+    height: 260px;
+    flex-shrink: 0;
+    border-radius: 15px;
+    background: #F5F5F5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.25));
+    overflow: hidden;
+    position: relative;
   }
 
-  .game-datatype {
-    color: #2E2E2E;
-    text-align: center;
-    font-family: Inter;
-    font-size: 15px;
-    font-style: normal;
-    font-weight: 400;
-    line-height: normal;
-    margin-left: 10px;
+  .game-card img {
+    height: 100%;
+    width: auto;
+    object-fit: cover;
+    display: block;
   }
-  
+
   .participate {
-    position: absolute;
-    right: 6px;
-    bottom: 6px;
     width: 62px;
     height: 20px;
     flex-shrink: 0;
     border-radius: 8px;
     display: flex;
     align-items: center;
-    flex-direction: column;
     justify-content: center;
   }
 
@@ -117,6 +102,58 @@
     text-align: center;
     font-family: Inter;
     font-size: 12px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+  }
+
+  .game-info {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 14px;
+    padding: 0 5px;
+  }
+
+  .game-details {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .title {
+    color: #2E2E2E;
+    font-family: Inter;
+    font-size: 20px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+  }
+
+  .reward {
+    color: #2E2E2E;
+    font-family: Inter;
+    font-size: 18px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+  }
+
+  .difficulty {
+    color: #A0A0A0;
+    font-family: Inter;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+    margin-bottom: 4px;
+  }
+
+  .datatype {
+    color: #A0A0A0;
+    font-family: Inter;
+    font-size: 14px;
     font-style: normal;
     font-weight: 400;
     line-height: normal;

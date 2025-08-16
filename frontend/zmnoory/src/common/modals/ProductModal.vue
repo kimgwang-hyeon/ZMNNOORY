@@ -40,7 +40,7 @@ import BaseButton from '../components/shared/BaseButton.vue';
   const fileName = ref<string>('')
 
   const title = ref('')
-  const category = ref('')
+  const category = ref('CAFE')  // 기본값을 첫 번째 옵션으로 설정
   const price = ref('')
   const thumbnail = ref<File | null>(null)
 
@@ -54,6 +54,19 @@ import BaseButton from '../components/shared/BaseButton.vue';
   }
 
   const submitProduct = async () => {
+    // 입력 유효성 검사
+    if (!title.value.trim()) {
+      alert('상품명을 입력해주세요')
+      return
+    }
+    if (!category.value) {
+      alert('카테고리를 선택해주세요')
+      return
+    }
+    if (!price.value || Number(price.value) <= 0) {
+      alert('올바른 가격을 입력해주세요')
+      return
+    }
     if (!thumbnail.value) {
       alert('썸네일 이미지를 업로드해주세요')
       return
@@ -70,13 +83,17 @@ import BaseButton from '../components/shared/BaseButton.vue';
         thumbnail: base64Thumbnail,
       }
 
+      console.log('전송할 payload:', payload)
+
       try {
         await productStore.createProduct(payload)
+        alert('상품이 성공적으로 등록되었습니다!')
         emit('success')   // ✅ 부모에 성공 알림
         emit('close')     // ✅ 모달 닫기
-      } catch (err) {
-        console.error(err)
-        alert('등록 중 오류가 발생했습니다.')
+      } catch (err: any) {
+        console.error('상품 등록 에러:', err)
+        const errorMessage = err?.response?.data?.message || err?.message || '등록 중 오류가 발생했습니다.'
+        alert(`상품 등록 실패: ${errorMessage}`)
       }
     }
 

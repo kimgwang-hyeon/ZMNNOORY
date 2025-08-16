@@ -1,23 +1,44 @@
-FROM node:24-alpine
-
+############################
+# deps stage: install only once unless package files change
+############################
+FROM node:24-alpine AS deps
 WORKDIR /app
 
-# 환경
-ENV NODE_ENV=production \
-    PORT=8080
+# Build metadata for cache-busting (pass via --build-arg)
+ARG COMMIT_SHA=""
+ARG BUILD_DATE=""
 
-# 의존성 설치 (레이어 캐시 최적화)
 COPY package*.json ./
 RUN npm ci --omit=dev
 
-# 앱 소스 복사
+############################
+# runtime stage: minimal image with prod deps + app code
+############################
+FROM node:24-alpine AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    PORT=8080
+
+# OCI labels to help rollouts and debugging
+ARG COMMIT_SHA=""
+ARG BUILD_DATE=""
+LABEL org.opencontainers.image.source="guess-expression-gameserver" \
+      org.opencontainers.image.revision="$COMMIT_SHA" \
+      org.opencontainers.image.created="$BUILD_DATE"
+
+# Copy deps first for better layer cache reuse
+COPY --from=deps /app/node_modules ./node_modules
+
+# Copy application code
 COPY src ./src
 COPY env.example ./env.example
 
-# 앱 포트
 EXPOSE 8080
 
-# 실행
+# Simple healthcheck (requires Node >=18 for global fetch)
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 CMD node -e "fetch('http://localhost:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
 CMD ["node", "src/server.js"]
 
 

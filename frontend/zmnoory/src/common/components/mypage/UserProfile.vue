@@ -200,7 +200,6 @@ onMounted(async ()=>{
   if(accountStore.member_me == null) {
     await accountStore.getMyDetail();
   }
-  console.log(".option! " ,accountStore.member_me);
   ref_isAgree.value = accountStore.member_me?.optionalConsent!;
   formData.value.isAgree = ref_isAgree.value;
 })
@@ -225,9 +224,8 @@ const fieldRefs: Record<string, HTMLInputElement | HTMLSelectElement | null> = r
 });
 
 const ref_isAgree : Ref<boolean> = ref(true);
-watch(ref_isAgree, newV=> {
-  console.log("change", newV, " ", ref_isAgree.value, formData.value);
-
+watch(ref_isAgree, ()=> {
+  // 동의 상태 변경 감지
 });
 
 /** 초기화 */
@@ -306,9 +304,7 @@ const onSave = async () => {
         
         await profileImageService.uploadToS3(uploadUrlResponse.uploadUrl, props.selectedPhoto);
         
-        const updateResponse = await profileImageService.updateProfile(uploadUrlResponse.objectKey, false);
-        
-        console.log('Profile image updated:', updateResponse.data);
+        await profileImageService.updateProfile(uploadUrlResponse.objectKey, false);
       } catch (photoError) {
         console.error('Profile image upload failed:', photoError);
         alert('프로필 사진 업로드에 실패했습니다.');

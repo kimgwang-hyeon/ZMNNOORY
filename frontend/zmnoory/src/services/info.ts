@@ -21,6 +21,7 @@ export interface VideoList {
   id: number;
   participationId: number;
   memberNickname: string;
+  memberProfileImageUrl: string;
   gameTitle: string;
   title: string;
   description: string;
@@ -64,6 +65,18 @@ export interface CreateProductPayload {
   category: string
   price: number
   thumbnail: string
+}
+
+export interface GiftCard {
+  id: number
+  giftCardNumber: string
+  pinNumber: string
+  status: 'ASSIGNED' | 'USED' | 'EXPIRED'
+  productTitle: string
+  productThumbnail: string
+  expiryDate: string
+  qrCodeUrl?: string
+  purchasedAt: string
 }
 
 export type Gender = 'MALE' | 'FEMALE'
@@ -213,6 +226,36 @@ export interface Comment {
   createdAt: string
 }
 
+// 데이터 요청 관련 인터페이스
+export interface DataRequest {
+  id: number
+  companyName: string
+  contactInfo: string
+  dataRequirements: string
+  status: DataRequestStatus
+  requestDate: string
+  processedDate?: string
+  adminNotes?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface DataRequestCreatePayload {
+  companyName: string
+  contactInfo: string
+  dataRequirements: string
+}
+
+export interface DataRequestStatusUpdatePayload {
+  status: DataRequestStatus
+}
+
+export interface DataRequestNotesUpdatePayload {
+  adminNotes: string
+}
+
+export type DataRequestStatus = 'PENDING' | 'REVIEWING' | 'APPROVED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED'
+
 // 추가 예정 게임
 export const blankGame: Game = {
   id: 0,
@@ -225,4 +268,19 @@ export const blankGame: Game = {
   requireDataType: '미수집',
   created_at: '2025-07-01T12:00:00Z',
   updated_at: '2025-07-01T12:00:00Z',
+}
+
+// 추가 예정 영상
+export const blankVideo: VideoList = {
+  id: 0,
+  participationId: 0,
+  memberNickname: '추가 예정',
+  memberProfileImageUrl: '',
+  gameTitle: '게임',
+  title: '추가 예정',
+  description: '곧 재미있는 영상이 업로드될 예정입니다',
+  isPublic: true,
+  videoUrl: '',
+  thumbnailUrl: blankThumbnail,
+  createdAt: '2025-07-01T12:00:00Z'
 }

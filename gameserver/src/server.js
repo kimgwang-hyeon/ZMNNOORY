@@ -50,13 +50,15 @@ app.get('/rooms/:roomCode', (req, res) => {
 
 app.post('/rooms/create', async (req, res) => {
   try {
-    const { roomCode, hostNickname, maxPlayers = 6 } = req.body;
+    const { roomCode, hostNickname } = req.body;
+    // 전역 정책: 호스트 포함 최대 7인 제한(환경변수 우선)
+    const MAX_PLAYERS = Number(process.env.MAX_PLAYERS_PER_ROOM || 7);
     
     if (!roomCode || !hostNickname) {
       return res.status(400).json({ error: '방 코드와 호스트 닉네임이 필요합니다.' });
     }
     
-    const room = await roomManager.createRoom(roomCode, hostNickname, maxPlayers);
+    const room = await roomManager.createRoom(roomCode, hostNickname, MAX_PLAYERS);
     
     // 호스트용 LiveKit 토큰 생성
     const hostPlayer = room.players.find(p => p.nickname === hostNickname);
@@ -84,6 +86,12 @@ app.post('/rooms/:roomCode/join', async (req, res) => {
       return res.status(400).json({ error: '닉네임이 필요합니다.' });
     }
     
+    // 게임 진행 상태 확인: waiting 이외에는 입장 불가
+    const target = roomManager.getRoom(roomCode);
+    if (target && target.gameState !== 'waiting') {
+      return res.status(400).json({ error: '게임이 진행 중이거나 종료된 방에는 입장할 수 없습니다.' });
+    }
+
     const room = await roomManager.joinRoom(roomCode, nickname);
     res.json({ room });
   } catch (error) {
@@ -175,6 +183,9 @@ wss.on('connection', (ws, req) => {
         case 'submit_answer':
           handleSubmitAnswer(ws, message.data, currentRoom, currentPlayer);
           break;
+        case 'set_round':
+          handleSetRound(ws, message.data, currentRoom, currentPlayer);
+          break;
           
         case 'end_game':
           handleEndGame(ws, message.data, currentRoom, currentPlayer);
@@ -186,6 +197,9 @@ wss.on('connection', (ws, req) => {
           
         case 'get_livekit_token':
           handleGetLiveKitToken(ws, message.data, currentRoom, currentPlayer);
+          break;
+        case 'chat':
+          handleChat(ws, message.data, currentRoom, currentPlayer);
           break;
           
         default:
@@ -223,6 +237,27 @@ wss.on('connection', (ws, req) => {
           data: { message: '방을 찾을 수 없습니다.' }
         }));
         return;
+      }
+
+      // 게임이 진행 중/종료된 방은 입장 불가
+      if (joinedRoom.gameState !== 'waiting') {
+        ws.send(JSON.stringify({
+          type: 'error',
+          data: { message: '게임이 진행 중이거나 종료된 방에는 입장할 수 없습니다.' }
+        }));
+        return;
+      }
+
+      // 호스트가 이미 존재하면 다른 사용자가 호스트로 입장 불가(기존 호스트 본인은 허용)
+      if (role === 'host') {
+        const hostPlayer = joinedRoom.players.find(p => p.role === 'host');
+        if (hostPlayer && hostPlayer.nickname !== nickname) {
+          ws.send(JSON.stringify({
+            type: 'error',
+            data: { message: '이미 호스트가 존재하는 방입니다.' }
+          }));
+          return;
+        }
       }
       
       const joinedPlayer = joinedRoom.players.find(p => p.nickname === nickname);
@@ -272,12 +307,19 @@ wss.on('connection', (ws, req) => {
       const { roomCode, playerId } = data;
       
       if (room && player) {
+        // 플레이어 제거(호스트인 경우 방 삭제까지 수행)
         roomManager.removeWebSocketFromRoom(roomCode, playerId);
-        roomManager.broadcastToRoom(roomCode, {
-          type: 'player_left',
-          data: { playerId: player.id }
+        roomManager.removePlayer(roomCode, playerId).then((removed) => {
+          if (removed && player.role !== 'host') {
+            // 호스트가 아니면 나머지 인원에게 알림
+            roomManager.broadcastToRoom(roomCode, {
+              type: 'player_left',
+              data: { playerId: player.id }
+            });
+          }
+        }).catch((err) => {
+          console.error('플레이어 제거 오류:', err);
         });
-        
         currentRoom = null;
         currentPlayer = null;
       }
@@ -306,8 +348,25 @@ wss.on('connection', (ws, req) => {
         }));
         return;
       }
+      // 시작 제한: 최소 5인(호스트 포함)
+      const targetRoom = roomManager.getRoom(roomCode);
+      if (!targetRoom || targetRoom.players.length < 5) {
+        ws.send(JSON.stringify({
+          type: 'error',
+          data: { message: '최소 5명 참여 시에만 게임을 시작할 수 있습니다.' }
+        }));
+        return;
+      }
       
       gameManager.startGame(roomCode);
+      // 게임 시작 브로드캐스트 (클라이언트가 즉시 UI 전환 가능)
+      roomManager.broadcastToRoom(roomCode, {
+        type: 'game_started',
+        data: { roomCode, hostId: playerId, startedAt: Date.now() }
+      });
+      // 방 상태도 playing 으로 업데이트
+      roomManager.updateRoomState(roomCode, { gameState: 'playing' });
+      // 게임 시작 후 입장 차단을 위해 HTTP/WS 레벨 모두 waiting 이외 접근 불가 처리(이미 위에서 적용)
       
     } catch (error) {
       console.error('게임 시작 오류:', error);
@@ -339,6 +398,29 @@ wss.on('connection', (ws, req) => {
         type: 'error',
         data: { message: '정답 제출 중 오류가 발생했습니다.' }
       }));
+    }
+  }
+
+  // 호스트가 라운드 데이터(정답 이모지와 4개 보기)를 설정
+  function handleSetRound(ws, message, room, player) {
+    try {
+      const { roomCode, currentEmoji, answerChoices } = message;
+      if (!room || !player) return;
+      if (player.role !== 'host') {
+        ws.send(JSON.stringify({ type: 'error', data: { message: '호스트만 라운드를 설정할 수 있습니다.' } }));
+        return;
+      }
+      const gameState = gameManager.getGameState(roomCode);
+      if (!gameState) {
+        ws.send(JSON.stringify({ type: 'error', data: { message: '게임 상태가 존재하지 않습니다.' } }));
+        return;
+      }
+      gameState.currentEmoji = currentEmoji;
+      gameState.answerChoices = Array.isArray(answerChoices) ? answerChoices : [];
+      // 클라이언트들이 UI를 동기화할 수 있도록 스테이지 변경 이벤트를 재브로드캐스트
+      gameManager.broadcastStageChange(roomCode, gameState);
+    } catch (error) {
+      console.error('라운드 설정 오류:', error);
     }
   }
   
@@ -430,6 +512,36 @@ wss.on('connection', (ws, req) => {
         type: 'error',
         data: { message: 'LiveKit 토큰 요청 중 오류가 발생했습니다.' }
       }));
+    }
+  }
+
+  // 채팅 처리
+  function handleChat(ws, message, room, player) {
+    try {
+      const { roomCode, text, timestamp } = message || {};
+      if (!room || !player) {
+        ws.send(JSON.stringify({
+          type: 'error',
+          data: { message: '방에 입장하지 않았습니다.' }
+        }));
+        return;
+      }
+      if (typeof text !== 'string' || !text.trim()) {
+        return; // 빈 메시지는 무시
+      }
+      const payload = {
+        type: 'chat',
+        data: {
+          roomCode: roomCode || room.roomCode,
+          playerId: player.id,
+          nickname: player.nickname,
+          message: text.trim(),
+          timestamp: typeof timestamp === 'number' ? timestamp : Date.now()
+        }
+      };
+      roomManager.broadcastToRoom(room.roomCode, payload);
+    } catch (error) {
+      console.error('채팅 처리 오류:', error);
     }
   }
 });
