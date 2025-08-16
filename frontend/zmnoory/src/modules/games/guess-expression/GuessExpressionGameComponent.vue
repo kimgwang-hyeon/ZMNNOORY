@@ -301,7 +301,7 @@ const hostLabel = computed(() => {
   return label;
 });
 
-
+//필수 emit과 props들
 const emit_Result = defineEmits<{
   (e:'emit_gameResult' , value : string) : void
   (e:'emit_cropImages', value:ImagePayload[]):void
@@ -312,6 +312,8 @@ const emit_Result = defineEmits<{
 const props = defineProps<{
   isTest : boolean
 }>()
+
+
 
 function formatParticipantLabel(identity: string): string {
   // 게스트들의 라벨: identity 그대로, 내 닉네임이면 (나) 붙이기

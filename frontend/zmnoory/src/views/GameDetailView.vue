@@ -162,7 +162,8 @@ let member: MyMember | null = null
 
 onMounted(async () => {
   await gamestore.getGameDetail(gameId.value)
-
+  const loader = loadGameById(gameId.value)
+  console.log("loader ", loader);
   if (accountStore.member_me == null && accountStore.isLoggedIn) {
     member = await accountStore.getMyDetail()
   } else {
