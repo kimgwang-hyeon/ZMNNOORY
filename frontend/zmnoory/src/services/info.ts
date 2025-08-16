@@ -22,6 +22,7 @@ export interface VideoList {
   id: number;
   participationId: number;
   memberNickname: string;
+  memberEmail: string,
   memberProfileImageUrl: string;
   gameTitle: string;
   title: string;
@@ -276,6 +277,7 @@ export const blankVideo: VideoList = {
   id: 0,
   participationId: 0,
   memberNickname: '추가 예정',
+  memberEmail: 'test@test.com',
   memberProfileImageUrl: '',
   gameTitle: '게임',
   title: '추가 예정',
@@ -283,5 +285,5 @@ export const blankVideo: VideoList = {
   isPublic: true,
   videoUrl: '',
   thumbnailUrl: blankThumbnail,
-  createdAt: '2025-07-01T12:00:00Z'
+  createdAt: '2025-07-01T12:00:00Z',
 }
