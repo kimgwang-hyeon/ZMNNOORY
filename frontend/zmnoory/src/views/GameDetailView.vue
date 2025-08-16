@@ -414,7 +414,7 @@ hr {
 :deep(.exit-btn) {
   position: absolute;
   top: 12px;
-  right: 12px;
+  right: 25px;
   width: 44px;
   height: 44px;
   border-radius: 9999px;
@@ -430,6 +430,7 @@ hr {
   -webkit-backdrop-filter: blur(6px);
   cursor: pointer;
   transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, opacity 140ms ease;
+  z-index : 100;
 }
 :deep(.exit-btn:hover) {
   transform: translateY(-1px) scale(1.05);

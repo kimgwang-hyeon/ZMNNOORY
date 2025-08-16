@@ -301,17 +301,17 @@ const hostLabel = computed(() => {
   return label;
 });
 
-//필수 emit과 props들
-const emit_Result = defineEmits<{
-  (e:'emit_gameResult' , value : string) : void
-  (e:'emit_cropImages', value:ImagePayload[]):void
-  (e:'emit_video', value:string):void
-  (e: 'emit_videoBlob', value:Blob) : void
-}>()
+// //필수 emit과 props들
+// const emit_Result = defineEmits<{
+//   (e:'emit_gameResult' , value : string) : void
+//   (e:'emit_cropImages', value:ImagePayload[]):void
+//   (e:'emit_video', value:string):void
+//   (e: 'emit_videoBlob', value:Blob) : void
+// }>()
 
-const props = defineProps<{
-  isTest : boolean
-}>()
+// const props = defineProps<{
+//   isTest : boolean
+// }>()
 
 
 
@@ -646,7 +646,7 @@ const getProgressBarClass = () => {
 
 // 컴포넌트 마운트 시 서버 주도형 상태를 사용 (로컬 사이클 비활성화)
 import { onMounted, onUnmounted } from "vue";
-import type { ImagePayload } from "@/services/info";
+// import type { ImagePayload } from "@/services/info";
 onMounted(() => {
   // 서버에서 stage_changed 수신 시 아래 watch에서 동기화됨
 });
