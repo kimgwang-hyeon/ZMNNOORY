@@ -10,7 +10,7 @@
         <img :src="video.memberProfileImageUrl ? video.memberProfileImageUrl : baseProfile" alt="작성자 프로필 이미지">
         <div style="display: flex; flex-direction: column; gap: 2px;">
           <span class="uploader-nickname">{{ video.memberNickname }}</span>
-          <span class="uploader-id">{{ video.participationId }}번 업로더</span>
+          <span class="uploader-id">{{ video.memberEmail }}</span>
         </div>
 
         <div
