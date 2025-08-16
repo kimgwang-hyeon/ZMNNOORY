@@ -5,6 +5,7 @@ export interface Video {
   id: number;
   participationId: number;
   memberNickname: string,
+  memberEmail: string,
   memberProfileImageUrl: string,
   gameTitle: string,
   title: string;
