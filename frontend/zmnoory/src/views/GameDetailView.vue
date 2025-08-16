@@ -140,6 +140,7 @@ const gameId = computed(() => Number(props.id))
 
 const GameComponent = computed(() => {
   const loader = loadGameById(gameId.value)
+  console.log("로드 ",loader)
   return loader ? defineAsyncComponent({ loader }) : null
 })
 
@@ -161,7 +162,8 @@ let member: MyMember | null = null
 
 onMounted(async () => {
   await gamestore.getGameDetail(gameId.value)
-
+  const loader = loadGameById(gameId.value)
+  console.log("loader ", loader);
   if (accountStore.member_me == null && accountStore.isLoggedIn) {
     member = await accountStore.getMyDetail()
   } else {
@@ -412,7 +414,7 @@ hr {
 :deep(.exit-btn) {
   position: absolute;
   top: 12px;
-  right: 12px;
+  right: 25px;
   width: 44px;
   height: 44px;
   border-radius: 9999px;
@@ -428,6 +430,7 @@ hr {
   -webkit-backdrop-filter: blur(6px);
   cursor: pointer;
   transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, opacity 140ms ease;
+  z-index : 100;
 }
 :deep(.exit-btn:hover) {
   transform: translateY(-1px) scale(1.05);

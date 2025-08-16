@@ -5,6 +5,7 @@ const modules = import.meta.glob('./**/*GameComponent.vue') as Record<
   string,
   () => Promise<{ default: Component }>
 >
+console.log("게임 컴포넌트 모듈 파일들 : ", modules);
 
 /**
  * 서버의 id(0,1,2,...) → 로컬 Game.vue 파일 경로
@@ -14,7 +15,7 @@ const modules = import.meta.glob('./**/*GameComponent.vue') as Record<
 export const ID_TO_PATH = {
   1: './emoji/EmojiGameComponent.vue',
   2: './famousline/FamouslineGameComponent.vue',
-  // 2: './tetris/Game.vue',
+  3: './guess-expression/GuessExpressionGameComponent.vue',
   // ...
 } as const
 
