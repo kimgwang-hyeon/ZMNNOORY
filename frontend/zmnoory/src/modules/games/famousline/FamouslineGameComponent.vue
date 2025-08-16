@@ -122,6 +122,7 @@ let playerStore: Float32Array | null = null
 let playerStartMs = 0
 let playerTotalSec = 0
 
+
 let ac: AudioContext | null = null
 let src: MediaElementAudioSourceNode | null = null
 let an: AnalyserNode | null = null
@@ -131,6 +132,14 @@ let audioCtx: AudioContext | null = null
 let analyser: AnalyserNode | null = null
 let sourceNode: MediaStreamAudioSourceNode | null = null
 let rafId: number | null = null
+
+
+const Info_VideoClips : VideoClipInfo[] = [
+  {
+      src: '/clips/clip_takeEverything.mp4',
+      line: '꼭 그렇게 다 가져가야만 속이 후련했냐!'
+  }
+]
 
 // Hysteresis 기반 VAD(말하기 감지) 파라미터
 const THRESHOLD_ON  = 4  // 말하기 시작 임계치 (정규화)
@@ -173,12 +182,7 @@ const ref_gifSrc = ref(gifBase)
 
 const ref_isSpeaking = ref(false);
 
-const Info_VideoClips : VideoClipInfo[] = [
-  {
-      src: '/clips/clip_takeEverything.mp4',
-      line: '꼭 그렇게 다 가져가야만 속이 후련했냐!'
-  }
-]
+const ref_showPlayerOverlay = ref(false)   // ✅ 플레이어 파형 
 
 // 레벨/말하기 상태
 const levelPct = ref(0)     // 0.0 ~ 1.0
@@ -235,8 +239,17 @@ async function onStop(){
   stopBarsMeter();
   await MediaUtils.finishRecord(mediaRecorder!);
   MediaUtils.connectBase64URL(ref_recordedVideoURL, ref_recordVideoBlob);
+
+  drawOverviewAll(playerTotalSec)
 }
 
+//리셋함수
+function resetWaveComparison() {
+  playerStore = null
+  playerTotalSec = 0
+  ref_showPlayerOverlay.value = false
+  drawOverviewAll(0) // 원본만 표시
+}
 
 function startCountdown(second : number = 3){
   ref_countdown.value = second;
@@ -347,7 +360,8 @@ async function startReferenceWave() {
     g.fillRect(W - COL, midY + h - Math.max(1, Math.round(1*dpr)), COL, Math.max(1, Math.round(1*dpr)))
 
     accumulateOverview(amp, clip)
-      drawOverview(clip.currentTime)
+      // drawOverview(clip.currentTime)
+      drawOverviewAll(clip.currentTime)
 
     rafId2 = requestAnimationFrame(draw)
   }
@@ -402,7 +416,7 @@ async function startBarsMeter(stream: MediaStream) {
     const level100 = Math.round(levelPct * 100)  // 0~100 범위 정수
 
     if(level100 >= THRESHOLD_ON){
-      console.log("speak!", level100);
+      // console.log("speak!", level100);
       ref_isSpeaking.value = true;
     }
     else{
@@ -476,7 +490,8 @@ function setupOverviewCanvas() {
   // 기존 데이터를 새 폭으로 리샘플(없으면 신규)
   if (!waveStore) {
     waveStore = new Float32Array(O_cols)
-  } else if (waveStore.length !== O_cols) {
+  } 
+  else if (waveStore.length !== O_cols) {
     const old = waveStore
     const next = new Float32Array(O_cols)
     for (let x = 0; x < O_cols; x++) {
@@ -489,8 +504,22 @@ function setupOverviewCanvas() {
     }
     waveStore = next
   }
-  drawOverview(0) // 초기화
+  // drawOverview(0) // 초기화
+  drawOverviewAll(0);
 }
+
+function resampleArray(src: Float32Array, newLen: number) {
+  const out = new Float32Array(newLen)
+  for (let x=0; x<newLen; x++){
+    const t = x/(newLen-1)
+    const ox = t*(src.length-1)
+    const i0 = Math.floor(ox), i1 = Math.min(src.length-1, i0+1)
+    const a = ox - i0
+    out[x] = src[i0]*(1-a) + src[i1]*a
+  }
+  return out
+}
+
 
 function accumulateOverview(amp: number, clip: HTMLVideoElement) {
   if (!waveStore || !O_cols || !clipDuration) return
@@ -555,21 +584,26 @@ function getRectEvenIfHidden(el: HTMLElement): DOMRect {
 
 /** 녹음 시작 시 호출: 플레이어 오버레이 초기화 */
 function initPlayerOverlay(totalSec: number) {
-  if (!ref_overviewWave.value) return
+  // if (!ref_overviewWave.value) return
   if (!O_cols) setupOverviewCanvas()         // 폭 계산이 아직이면 세팅
   playerTotalSec = Math.max(0.01, totalSec)
   playerStartMs = performance.now()
   playerStore = new Float32Array(O_cols)     // 0으로 초기화
+  ref_showPlayerOverlay.value = true
 }
-
 
 /** 실시간 RMS(0..1)를 현재 진행도에 매핑해서 누적(피크-홀드) */
 function accumulatePlayerOverlay(amp01: number) {
   if (!playerStore || !O_cols || playerTotalSec <= 0) return
+
   const elapsed = (performance.now() - playerStartMs) / 1000
+
   const t = Math.min(1, elapsed / playerTotalSec)
+
   const x = Math.max(0, Math.min(O_cols - 1, Math.floor(t * (O_cols - 1))))
+
   playerStore[x] = Math.max(playerStore[x], Math.max(0, Math.min(1, amp01)))
+
   drawOverviewAll(elapsed)   // 매 프레임 리렌더
 }
 
@@ -591,6 +625,10 @@ function smoothArray(src: Float32Array, passes = 1): Float32Array {
   return out
 }
 
+
+// 안전 클램프
+const clamp01 = (x:number) => Math.max(0, Math.min(1, x))
+const PLAYER_DRAW_SCALE = 2.5
 
 /** 개요(원본 + 플레이어 오버레이 + 진행 커서) 그리기 */
 function drawOverviewAll(playerElapsedSec: number) {
@@ -626,30 +664,35 @@ function drawOverviewAll(playerElapsedSec: number) {
   }
 
   // 3) 플레이어 오버레이(라인)
-  if (playerStore) {
+  if (ref_showPlayerOverlay.value && playerStore) {
      const smoothed = smoothArray(playerStore, 1)
-
       // 대칭 폴리곤 경로 구성
       g.beginPath()
       g.moveTo(0, midY)
       for (let x = 0; x < O_cols; x++) {
           const v = smoothed[x] || 0                  // 0..1
-          const h = Math.max(1, Math.round(v * (O_H/2)))
+
+          const vv = clamp01(v * PLAYER_DRAW_SCALE)   // 배율 시키기 (일부러 보정하는 거)
+
+          const h = Math.max(1, Math.round(vv * (O_H/2)))
+
           g.lineTo(x, midY - h)                       // 위쪽 라인
-        }
-        for (let x = O_cols - 1; x >= 0; x--) {
-          const v = smoothed[x] || 0
-          const h = Math.max(1, Math.round(v * (O_H/2)))
-          g.lineTo(x, midY + h)                       // 아래쪽 라인
-        }
-          g.closePath()
-          // 겹침 시 시인성 좋은 색감(원본 위에 반투명 핫핑크)
+      }
+      for (let x = O_cols - 1; x >= 0; x--) {
+        const v = smoothed[x] || 0
+
+        const vv = clamp01(v * PLAYER_DRAW_SCALE) // 배율 시키기 (일부러 보정하는 거)
+
+        const h = Math.max(1, Math.round(vv * (O_H/2)))
+        g.lineTo(x, midY + h)                       // 아래쪽 라인
+      }
+        g.closePath()
+        // 겹침 시 시인성 좋은 색감(원본 위에 반투명 핫핑크)
         g.save()
         g.globalAlpha = 0.75
         g.fillStyle = '#ff2bbf'
         g.fill()
         g.restore()
-
         // 테두리 얇게 그어주면 윤곽 또렷
         g.lineWidth = Math.max(1, Math.round((window.devicePixelRatio||1)))
         g.strokeStyle = '#ff2bbf'
@@ -657,7 +700,7 @@ function drawOverviewAll(playerElapsedSec: number) {
   }
 
   // 4) 진행 커서 (플레이어 기준)
-  if (playerTotalSec > 0) {
+  if (playerTotalSec > 0 && playerElapsedSec >= 0 && playerElapsedSec <= playerTotalSec) {
       const t = Math.min(1, playerElapsedSec / playerTotalSec)
       const cx = Math.floor(t * (O_W - 1))
       g.fillStyle = 'rgba(255,255,255,0.06)'
