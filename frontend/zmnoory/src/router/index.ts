@@ -5,13 +5,14 @@ import SignupView from "../views/SignupView.vue";
 import MainView from "../views/MainView.vue";
 import OnboardingView from "../views/OnboardingView.vue";
 import VideoRoomView from "../views/catchface/VideoRoomView.vue";
+import ControlPanelView from "../views/ControlPanelView.vue";
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: "/",
-      name: "onboarding", 
+      name: "onboarding",
       component: OnboardingView,
     },
     {
@@ -82,6 +83,12 @@ export const router = createRouter({
       component: () => import("@/views/MyPageView.vue"),
     },
     {
+      path: "/control-panel",
+      name: "control-panel",
+      component: ControlPanelView,
+      meta: { requiresAuth: true },
+    },
+    {
       path: "/videos/:id",
       name: "VideoDetail",
       // GameDetailView.vue 파일을 동적으로 불러옵니다.
@@ -98,21 +105,23 @@ export const router = createRouter({
     {
       path: "/guess-expression",
       name: "GuessExpression",
-      component: () => import("@/modules/games/guess-expression/GuessExpressionGameComponent.vue"),
+      component: () =>
+        import(
+          "@/modules/games/guess-expression/GuessExpressionGameComponent.vue"
+        ),
     },
   ],
 });
 
 router.beforeEach((to) => {
-  const token = sessionStorage.getItem('accessToken')
+  const token = sessionStorage.getItem("accessToken");
   if (to.meta.requiresAuth && !token) {
     // 게임 관련 페이지일 때 알람 표시
-    if (to.name === 'games' || to.name === 'GameDetail') {
-      alert('게임을 하려면 로그인이 필요합니다.')
+    if (to.name === "games" || to.name === "GameDetail") {
+      alert("게임을 하려면 로그인이 필요합니다.");
     }
-    return { name: 'login', query: { redirect: to.fullPath } }
+    return { name: "login", query: { redirect: to.fullPath } };
   }
-})
-
+});
 
 export default router;
