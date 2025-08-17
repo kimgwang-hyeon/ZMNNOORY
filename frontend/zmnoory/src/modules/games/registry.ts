@@ -15,7 +15,7 @@ console.log("게임 컴포넌트 모듈 파일들 : ", modules);
 export const ID_TO_PATH = {
   102: './emoji/EmojiGameComponent.vue',
   152: './famousline/FamouslineGameComponent.vue',
-  302: './guess-expression/GuessExpressionGameComponent.vue',
+  153: './guess-expression/GuessExpressionGameComponent.vue',
   // ...
 } as const
 
