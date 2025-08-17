@@ -119,15 +119,12 @@ async function uploadToS3(blob:Blob, presigned_url:string, contentType:string) :
       const videoId = await participationStore.rewardResponse?.videoId
       console.log(participationStore.rewardResponse)
 
-      emit('refresh')
-      emit('close')
-
       videoStore.uploadImages({
         videoId : videoId!,
         images : props.imageCrops
       })
       
-      emit("emit_uploadfinish", true);
+      emit("emit_uploadfinish", videoId);
     
   }
 </script>

@@ -141,7 +141,7 @@
   }
 
   .difficulty {
-    color: #A0A0A0;
+    color: #2E2E2E;
     font-family: Inter;
     font-size: 14px;
     font-style: normal;
@@ -151,7 +151,7 @@
   }
 
   .datatype {
-    color: #A0A0A0;
+    color: #2E2E2E;
     font-family: Inter;
     font-size: 14px;
     font-style: normal;

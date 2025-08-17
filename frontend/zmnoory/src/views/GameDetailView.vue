@@ -78,8 +78,6 @@
           :image-crops="imageCrops!"
           :video-blob="ref_videoBlob!"
           @emit_uploadfinish="handleUploadFinish"
-          @refresh="handleUploadFinish"
-          @close="handleUploadFinish"
         />
 
     </div>
@@ -115,6 +113,18 @@
     </div>
   </div>
 
+  <!-- 업로드 완료 안내 모달 -->
+  <div v-if="showUploadCompleteModal" class="overlay">
+    <div class="result-modal">
+      <h1>커뮤니티에 영상이 업로드 되었습니다!</h1>
+      <p>확인하시겠어요?</p>
+      <div class="button-group row-2">
+        <BaseButton class="confirm-btn" @click-event="goToVideoDetail">확인</BaseButton>
+        <BaseButton class="cancel-btn" @click-event="goToGameList">취소</BaseButton>
+      </div>
+    </div>
+  </div>
+
   <SiteFooter />
 </template>
 
@@ -125,12 +135,14 @@ import BaseButton from '@/common/components/shared/BaseButton.vue'
 import VideoModal from '@/common/modals/VideoModal.vue'
 
 import { ref, computed, onMounted, defineAsyncComponent } from 'vue'
+import { useRouter } from 'vue-router'
 import { useGameStore } from '@/store/Games'
 import { useAccountStore } from '@/store/Accounts'
 import { useParticipationStore } from '@/store/Participations'
 import { loadGameById } from '@/modules/games/registry'
 import type { ImagePayload, MyMember } from '@/services/info'
 
+const router = useRouter()
 const gamestore = useGameStore()
 const accountStore = useAccountStore()
 const participationStore = useParticipationStore()
@@ -157,6 +169,8 @@ const ref_videoURL = ref<string>('')
 const ref_showResultModal = ref<boolean>(false)
 const ref_videoBlob = ref<Blob>()
 const ref_isTest = ref<boolean>(true)
+const showUploadCompleteModal = ref<boolean>(false)
+const uploadedVideoId = ref<number | null>(null)
 
 let member: MyMember | null = null
 
@@ -216,8 +230,10 @@ async function upload() {
   thumbnailObjectKey.value = publicurl?.thumbnailObjectKey!
 }
 
-function handleUploadFinish() {
+function handleUploadFinish(videoId: number) {
   isUpload.value = false
+  uploadedVideoId.value = videoId
+  showUploadCompleteModal.value = true
 }
 
 function onResultModalExit() {
@@ -237,6 +253,16 @@ function onDownloadVideo() {
 function onGameExit() {
   showGame.value = false
   gameResult.value = null
+}
+
+function goToVideoDetail() {
+  if (uploadedVideoId.value) {
+    router.push({ name: 'VideoDetail', params: { id: uploadedVideoId.value } })
+  }
+}
+
+function goToGameList() {
+  router.push({ name: 'games' })
 }
 </script>
 
@@ -502,9 +528,15 @@ hr {
   gap: 25px;
   justify-content: center;
 }
+.button-group.row-2 {
+  display: flex;
+  gap: 25px;
+  justify-content: center;
+}
 .upload-btn,
 .download-btn,
-.cancel-btn {
+.cancel-btn,
+.confirm-btn {
   flex: 1;
 }
 
