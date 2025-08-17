@@ -43,7 +43,7 @@
           <span class="nav-text">데이터 요청 관리</span>
         </li>
         <li class="nav-item control-panel-item" @click="goToControlPanel">
-          <span class="nav-text">📊 Control Panel</span>
+          <span class="nav-text">Control Panel</span>
         </li>
       </ul>
     </nav>
@@ -76,6 +76,12 @@
             <div class="card-info">
               <h3>데이터 요청 관리</h3>
               <p>{{ allDataRequests.length }}개의 요청</p>
+            </div>
+          </div>
+          <div class="overview-card" @click="goToControlPanel">
+            <div class="card-info">
+              <h3>Control Panel</h3>
+              <p>시스템 제어 패널</p>
             </div>
           </div>
         </div>
@@ -174,7 +180,7 @@ const loadOverviewData = async () => {
   flex-direction: column;
   position: sticky;
   top: 0;
-  height: 400px;
+  height: 500px;
   z-index: 100;
   border-radius: 8px;
 }
@@ -255,7 +261,7 @@ const loadOverviewData = async () => {
   overflow-y: auto;
   background: white;
   border-radius: 8px;
-  min-height: 400px;
+  min-height: 500px;
 }
 
 /* 개요 페이지 */
