@@ -93,13 +93,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import type {
-  Game,
-  Product,
-  GiftCard,
-  DataRequest,
-  DataRequestStatus,
-} from "@/services/info";
+import type { Game, Product, GiftCard, DataRequest } from "@/services/info";
 import { useGameStore } from "@/store/Games";
 import { useProductStore } from "@/store/Products";
 import { useGiftCardStore } from "@/store/GiftCards";
