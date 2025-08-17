@@ -5,22 +5,45 @@
       <div class="sidebar-header">
         <h2 class="admin-title">관리자 대시보드</h2>
       </div>
-      
+
       <ul class="nav-menu">
-        <li class="nav-item" :class="{ active: currentPage === 'overview' }" @click="setCurrentPage('overview')">
+        <li
+          class="nav-item"
+          :class="{ active: currentPage === 'overview' }"
+          @click="setCurrentPage('overview')"
+        >
           <span class="nav-text">대시보드 개요</span>
         </li>
-        <li class="nav-item" :class="{ active: currentPage === 'games' }" @click="setCurrentPage('games')">
+        <li
+          class="nav-item"
+          :class="{ active: currentPage === 'games' }"
+          @click="setCurrentPage('games')"
+        >
           <span class="nav-text">게임 관리</span>
         </li>
-        <li class="nav-item" :class="{ active: currentPage === 'products' }" @click="setCurrentPage('products')">
+        <li
+          class="nav-item"
+          :class="{ active: currentPage === 'products' }"
+          @click="setCurrentPage('products')"
+        >
           <span class="nav-text">상품 관리</span>
         </li>
-        <li class="nav-item" :class="{ active: currentPage === 'giftcards' }" @click="setCurrentPage('giftcards')">
+        <li
+          class="nav-item"
+          :class="{ active: currentPage === 'giftcards' }"
+          @click="setCurrentPage('giftcards')"
+        >
           <span class="nav-text">기프티콘 관리</span>
         </li>
-        <li class="nav-item" :class="{ active: currentPage === 'data-requests' }" @click="setCurrentPage('data-requests')">
+        <li
+          class="nav-item"
+          :class="{ active: currentPage === 'data-requests' }"
+          @click="setCurrentPage('data-requests')"
+        >
           <span class="nav-text">데이터 요청 관리</span>
+        </li>
+        <li class="nav-item control-panel-item" @click="goToControlPanel">
+          <span class="nav-text">📊 Control Panel</span>
         </li>
       </ul>
     </nav>
@@ -81,9 +104,10 @@ import { useGameStore } from "@/store/Games";
 import { useProductStore } from "@/store/Products";
 import { useGiftCardStore } from "@/store/GiftCards";
 import { useDataRequestStore } from "@/store/DataRequests";
-import GameModal from "@/common/modals/GameModal.vue";
-import ProductModal from "@/common/modals/ProductModal.vue";
-import GiftCardRegisterModal from "@/common/modals/GiftCardRegisterModal.vue";
+import GameManagement from "@/common/components/admin/GameManagement.vue";
+import ProductManagement from "@/common/components/admin/ProductManagement.vue";
+import GiftCardManagement from "@/common/components/admin/GiftCardManagement.vue";
+import DataRequestManagement from "@/common/components/admin/DataRequestManagement.vue";
 
 const router = useRouter();
 const gameStore = useGameStore();
@@ -97,42 +121,43 @@ const goToControlPanel = () => {
 };
 
 // 페이지 상태
-const currentPage = ref('overview')
+const currentPage = ref("overview");
 
 // 개요 페이지용 데이터
-const games = ref<Game[]>([])
-const products = ref<Product[]>([])
-const allGiftCards = ref<GiftCard[]>([])
-const allDataRequests = ref<DataRequest[]>([])
+const games = ref<Game[]>([]);
+const products = ref<Product[]>([]);
+const allGiftCards = ref<GiftCard[]>([]);
+const allDataRequests = ref<DataRequest[]>([]);
 
 onMounted(() => {
-  loadOverviewData()
-})
+  loadOverviewData();
+});
 
 // 페이지 전환
 const setCurrentPage = (page: string) => {
-  currentPage.value = page
-}
+  currentPage.value = page;
+};
 
 // 개요 데이터 로드
 const loadOverviewData = async () => {
   try {
-    const isLocalDev = window.location.hostname === 'localhost'
-    
+    const isLocalDev = window.location.hostname === "localhost";
+
     // 병렬로 모든 데이터 로드
-    const [gamesData, productsData, giftCardsData, dataRequestsData] = await Promise.all([
-      gameStore.getAllGames(isLocalDev),
-      productStore.getProductList(isLocalDev),
-      giftCardStore.getAllGiftCards(isLocalDev),
-      dataRequestStore.getAllDataRequests(undefined, isLocalDev)
-    ])
-    
-    games.value = gamesData
-    products.value = productsData
-    allGiftCards.value = giftCardsData
-    allDataRequests.value = dataRequestsData
+    const [gamesData, productsData, giftCardsData, dataRequestsData] =
+      await Promise.all([
+        gameStore.getAllGames(isLocalDev),
+        productStore.getProductList(isLocalDev),
+        giftCardStore.getAllGiftCards(isLocalDev),
+        dataRequestStore.getAllDataRequests(undefined, isLocalDev),
+      ]);
+
+    games.value = gamesData;
+    products.value = productsData;
+    allGiftCards.value = giftCardsData;
+    allDataRequests.value = dataRequestsData;
   } catch (error) {
-    console.error('개요 데이터 로드 실패:', error)
+    console.error("개요 데이터 로드 실패:", error);
   }
 };
 </script>
@@ -218,6 +243,17 @@ const loadOverviewData = async () => {
   font-weight: 500;
 }
 
+.control-panel-item {
+  margin-top: 20px;
+  border-top: 1px solid #34495e;
+  padding-top: 20px;
+}
+
+.control-panel-item:hover {
+  background: #34495e;
+  border-left-color: #667eea;
+}
+
 /* 오른쪽 메인 콘텐츠 */
 .admin-content {
   flex: 1;
@@ -288,11 +324,11 @@ const loadOverviewData = async () => {
   .admin-sidebar {
     width: 240px;
   }
-  
+
   .overview-page {
     padding: 20px 25px;
   }
-  
+
   .overview-grid {
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 20px;
@@ -303,15 +339,15 @@ const loadOverviewData = async () => {
   .admin-sidebar {
     width: 200px;
   }
-  
+
   .nav-text {
     font-size: 12px;
   }
-  
+
   .admin-title {
     font-size: 16px;
   }
-  
+
   .overview-grid {
     grid-template-columns: 1fr;
   }
