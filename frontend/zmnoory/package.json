@@ -10,8 +10,12 @@
     "signaling": "node signaling-server.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.864.0",
+    "@aws-sdk/s3-request-presigner": "^3.864.0",
     "@headlessui/vue": "^1.7.23",
+    "aws-sdk-js-v3": "^0.0.2",
     "axios": "^1.11.0",
+    "chart.js": "^4.5.0",
     "face-api.js": "^0.22.2",
     "headlessui": "^0.0.0",
     "jose": "^6.0.12",
@@ -20,6 +24,7 @@
     "pinia": "^3.0.3",
     "three": "^0.178.0",
     "vue": "^3.5.17",
+    "vue-chartjs": "^5.3.2",
     "vue-router": "^4.5.1",
     "ws": "^8.18.3",
     "zod": "^4.0.14"
