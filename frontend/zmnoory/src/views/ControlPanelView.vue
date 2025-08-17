@@ -319,15 +319,6 @@ import ImagePreview from "@/common/components/analytics/ImagePreview.vue";
 import FileGrid from "@/common/components/analytics/FileGrid.vue";
 import FileList from "@/common/components/analytics/FileList.vue";
 
-// AWS Configuration (임시)
-const AWS_CONFIG = {
-  accessKeyId: "***REMOVED***",
-  secretAccessKey: "***REMOVED***",
-  region: "ap-northeast-2",
-  s3Bucket: "zmnnoory-media",
-  cloudFrontDistributionId: "your-cloudfront-distribution-id",
-};
-
 const activeMenu = ref("analytics");
 
 // S3 데이터 분석 상태
@@ -463,22 +454,6 @@ const switchEmotion = (emotion: string) => {
   selectedEmotion.value = emotion;
 };
 
-// 감정별로 필터링된 파일 목록 가져오기
-const getFilteredFiles = async (type: "videos" | "images") => {
-  if (selectedEmotion.value === "all") {
-    return type === "videos"
-      ? fileTypeStats.value?.videos || []
-      : fileTypeStats.value?.images || [];
-  }
-
-  // 선택된 감정에 맞는 파일들만 필터링
-  const emotionFiles = await s3AnalyticsService.getFilesByEmotion(
-    selectedEmotion.value
-  );
-  const targetType = type === "videos" ? "video" : "image";
-  return emotionFiles.filter((file) => file.type === targetType);
-};
-
 // 감정 라벨을 한국어로 변환
 const getEmotionLabel = (emotion: string): string => {
   const emotionLabels: Record<string, string> = {
@@ -554,58 +529,6 @@ const closeImagePreview = () => {
 // 파일 선택 처리
 const handleFileSelect = (file: S3FileInfo) => {
   selectedFileForDetail.value = file;
-};
-
-// AWS 관련 함수들
-const getAwsConfig = () => {
-  return AWS_CONFIG;
-};
-
-const getAwsCredentials = () => {
-  return {
-    accessKeyId: AWS_CONFIG.accessKeyId,
-    secretAccessKey: AWS_CONFIG.secretAccessKey,
-    region: AWS_CONFIG.region,
-  };
-};
-
-const getS3Config = () => {
-  return {
-    bucket: AWS_CONFIG.s3Bucket,
-    region: AWS_CONFIG.region,
-  };
-};
-
-const getCloudFrontConfig = () => {
-  return {
-    distributionId: AWS_CONFIG.cloudFrontDistributionId,
-    region: AWS_CONFIG.region,
-  };
-};
-
-// AWS 작업 함수들
-const copyAwsConfig = () => {
-  const configText = JSON.stringify(AWS_CONFIG, null, 2);
-  navigator.clipboard
-    .writeText(configText)
-    .then(() => {
-      alert("AWS 설정이 클립보드에 복사되었습니다.");
-    })
-    .catch(() => {
-      alert("클립보드 복사에 실패했습니다.");
-    });
-};
-
-const showAwsCredentials = () => {
-  const credentials = getAwsCredentials();
-  alert(
-    `AWS 자격 증명:\nAccess Key ID: ${credentials.accessKeyId}\nSecret Access Key: ${credentials.secretAccessKey}\nRegion: ${credentials.region}`
-  );
-};
-
-const showS3Config = () => {
-  const s3Config = getS3Config();
-  alert(`S3 설정:\nBucket: ${s3Config.bucket}\nRegion: ${s3Config.region}`);
 };
 
 onMounted(async () => {
