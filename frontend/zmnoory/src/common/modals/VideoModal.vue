@@ -42,7 +42,7 @@ import axios from 'axios'
   }>()
 
 const emit = defineEmits<{
-  (e: 'emit_uploadfinish', value: boolean): void
+  (e: 'emit_uploadfinish', value: number): void
   (e: 'close'): void
   (e: 'refresh'): void
 }>()
@@ -124,7 +124,7 @@ async function uploadToS3(blob:Blob, presigned_url:string, contentType:string) :
         images : props.imageCrops
       })
       
-      emit("emit_uploadfinish", videoId);
+      emit("emit_uploadfinish", videoId!);
     
   }
 </script>
