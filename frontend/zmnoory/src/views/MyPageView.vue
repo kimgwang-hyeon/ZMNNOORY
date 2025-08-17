@@ -5,8 +5,8 @@
       <div class="main-content-wrapper">
         <AppHeader></AppHeader>
       </div>
-      <div class="mypage-container">
-      <aside class="decorative-sidebar">
+      <div class="mypage-container" :class="{ 'admin-layout': userInfo?.role === 'ADMIN' }">
+      <aside v-if="userInfo?.role !== 'ADMIN'" class="decorative-sidebar">
         
         <div class="profile-image-wrapper">
           <img :src="previewUrl || userInfo?.profileImageUrl || testProfileImage" alt="프로필 이미지" class="profile-picture" />
@@ -42,21 +42,21 @@
       </aside>
 
       <main class="main-content">
-        <UserProfile 
-          :user="userInfo" 
-          :video-count="videoCount" 
-          :selected-photo="selectedPhoto"
-          @update:isEditing="isEditing = $event" 
-          @photo-uploaded="clearPhotoSelection"
-          @photo-cancelled="clearPhotoSelection"
-        />
+        <!-- 관리자인 경우 관리자 패널만 표시 -->
+        <AdminPanel v-if="userInfo?.role === 'ADMIN'" />
+        
+        <!-- 일반 사용자인 경우 기본 프로필과 기능들 표시 -->
+        <template v-else>
+          <UserProfile 
+            :user="userInfo" 
+            :video-count="videoCount" 
+            :selected-photo="selectedPhoto"
+            @update:isEditing="isEditing = $event" 
+            @photo-uploaded="clearPhotoSelection"
+            @photo-cancelled="clearPhotoSelection"
+          />
 
-        <template v-if="!isEditing">
-          <!-- 관리자인 경우 관리자 패널 표시 -->
-          <AdminPanel v-if="userInfo?.role === 'ADMIN'" />
-          
-          <!-- 일반 사용자 기본 기능 -->
-          <template v-else>
+          <template v-if="!isEditing">
             <section class="accordion-section">
               <div class="accordion-header" @click="isVideosExpanded = !isVideosExpanded">
                 <span class="arrow" :class="{ 'expanded': isVideosExpanded }">▶</span>
@@ -246,6 +246,15 @@ const handleGiftCardUpdated = async () => {
   box-sizing: border-box;
   gap: 70px; /* 사이드바와 콘텐츠 사이 간격 */
 }
+.admin-layout {
+  justify-content: center !important;
+}
+
+.admin-layout .main-content {
+  max-width: 1200px;
+  width: 100%;
+}
+
 .decorative-sidebar {
   position: relative;
   width: 203px;

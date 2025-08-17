@@ -71,14 +71,14 @@ export interface CreateProductPayload {
 
 export interface GiftCard {
   id: number
-  giftCardNumber: string
-  pinNumber: string
-  status: 'ASSIGNED' | 'USED' | 'EXPIRED'
+  giftCardImage: string
   productTitle: string
+  productPrice: number
   productThumbnail: string
-  expiryDate: string
-  qrCodeUrl?: string
-  purchasedAt: string
+  createdAt: string
+  isPurchased: boolean
+  purchasedBy: string | null
+  purchasedAt: string | null
 }
 
 export type Gender = 'MALE' | 'FEMALE'

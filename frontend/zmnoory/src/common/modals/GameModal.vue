@@ -23,17 +23,21 @@
       </label>
     </div>
 
-    <BaseButton class="base-button" @click="submitGame">게임 추가</BaseButton>
+    <BaseButton class="base-button" @click="submitGame">{{ props.game ? '게임 수정' : '게임 추가' }}</BaseButton>
   </div>
 </template>
 
 <script setup lang="ts">
   import BaseInput from '../components/shared/BaseInput.vue'
   import VerticalPicker from '../components/shared/VerticalPicker.vue'
-  import { ref } from 'vue'
-  import type { GameRegisterPayload } from '@/services/info'
+  import { ref, watch } from 'vue'
+  import type { GameRegisterPayload, Game } from '@/services/info'
   import { useGameStore } from '@/store/Games'
 import BaseButton from '../components/shared/BaseButton.vue'
+
+  const props = defineProps<{
+    game?: Game | null
+  }>()
 
   const emit = defineEmits<{
     (e: 'close'): void
@@ -52,6 +56,51 @@ import BaseButton from '../components/shared/BaseButton.vue'
   const thumbnail = ref<File | null>(null)
   const requireDataType = ref('')
 
+  // 한글 난이도를 영어로 변환하는 함수
+  const convertDifficultyToEnglish = (koreanDifficulty: string): string => {
+    const difficultyMap: Record<string, string> = {
+      '쉬움': 'EASY',
+      '보통': 'MEDIUM', 
+      '어려움': 'HARD',
+      '매우 어려움': 'VERY_HARD',
+      // 이미 영어인 경우 그대로 반환
+      'EASY': 'EASY',
+      'MEDIUM': 'MEDIUM',
+      'HARD': 'HARD',
+      'VERY_HARD': 'VERY_HARD'
+    }
+    return difficultyMap[koreanDifficulty] || 'EASY'
+  }
+
+  // 폼 데이터 초기화 함수
+  const initializeFormData = () => {
+    if (props.game) {
+      title.value = props.game.title
+      desc.value = props.game.description
+      explain.value = props.game.explanation || ''
+      // 난이도는 영어로 변환해서 저장
+      difficulty.value = convertDifficultyToEnglish(props.game.difficulty)
+      point.value = props.game.point.toString()
+      requireDataType.value = props.game.requiredDataType || ''
+      fileName.value = '기존 썸네일'
+    } else {
+      // 등록 모드일 때는 모든 필드 초기화
+      title.value = ''
+      desc.value = ''
+      explain.value = ''
+      difficulty.value = 'EASY'
+      point.value = ''
+      requireDataType.value = ''
+      fileName.value = ''
+      thumbnail.value = null
+    }
+  }
+
+  // props.game이 변경될 때마다 폼 데이터 업데이트 (즉시 실행 포함)
+  watch(() => props.game, () => {
+    initializeFormData()
+  }, { immediate: true })
+
   const handleFileChange = (e: Event) => {
     const target = e.target as HTMLInputElement
     const file = target.files?.[0]
@@ -62,36 +111,72 @@ import BaseButton from '../components/shared/BaseButton.vue'
   }
 
   const submitGame = async () => {
-    if (!thumbnail.value) {
+    // 수정 모드일 때는 새 썸네일 없어도 됨
+    if (!props.game && !thumbnail.value) {
       alert('썸네일 이미지를 업로드해주세요')
       return
     }
 
-    const reader = new FileReader()
-    reader.onload = async () => {
-      const base64Thumbnail = reader.result as string
+    const processGameData = async (base64Thumbnail?: string) => {
+      let payload: GameRegisterPayload
 
-      const payload: GameRegisterPayload = {
-        title: title.value,
-        description: desc.value,
-        explanation: explain.value,
-        difficulty: difficulty.value,
-        point: Number(point.value) ?? 0,
-        thumbnail: base64Thumbnail,
-        requiredDataType: requireDataType.value,
+      if (props.game && !base64Thumbnail) {
+        // 수정 모드이고 새 썸네일이 없는 경우: 기존 썸네일 유지
+        payload = {
+          title: title.value,
+          description: desc.value,
+          explanation: explain.value,
+          difficulty: difficulty.value,
+          point: Number(point.value) ?? 0,
+          thumbnail: props.game.thumbnail,
+          requiredDataType: requireDataType.value,
+        }
+      } else {
+        // 등록 모드이거나 새 썸네일이 있는 경우
+        payload = {
+          title: title.value,
+          description: desc.value,
+          explanation: explain.value,
+          difficulty: difficulty.value,
+          point: Number(point.value) ?? 0,
+          thumbnail: base64Thumbnail || '',
+          requiredDataType: requireDataType.value,
+        }
       }
 
       try {
-        await gameStore.gameRegister(payload)
-        emit('success')   // ✅ 부모에 성공 알림
-        emit('close')     // ✅ 모달 닫기
-      } catch (err) {
+        const isLocalDev = window.location.hostname === 'localhost'
+        if (props.game) {
+          // 수정 모드
+          await gameStore.gameUpdate(props.game.id, payload, isLocalDev)
+          alert('게임이 성공적으로 수정되었습니다!')
+        } else {
+          // 등록 모드
+          await gameStore.gameRegister(payload, isLocalDev)
+          alert('게임이 성공적으로 등록되었습니다!')
+        }
+        emit('success')
+        emit('close')
+      } catch (err: any) {
         console.error(err)
-        alert('등록 중 오류가 발생했습니다.')
+        const errorMessage = err?.response?.data?.body?.data?.thumbnail || 
+                           err?.response?.data?.message || 
+                           err?.message || 
+                           '처리 중 오류가 발생했습니다.'
+        alert(`게임 ${props.game ? '수정' : '등록'} 실패: ${errorMessage}`)
       }
     }
 
-    reader.readAsDataURL(thumbnail.value)  // File → base64 문자열로 변환
+    if (thumbnail.value) {
+      const reader = new FileReader()
+      reader.onload = async () => {
+        const base64Thumbnail = reader.result as string
+        await processGameData(base64Thumbnail)
+      }
+      reader.readAsDataURL(thumbnail.value)
+    } else {
+      await processGameData()
+    }
   }
 </script>
 
