@@ -18,17 +18,21 @@
       </label>
     </div>
 
-    <BaseButton class="base-button" @click="submitProduct">상품 추가</BaseButton>
+    <BaseButton class="base-button" @click="submitProduct">{{ props.product ? '상품 수정' : '상품 추가' }}</BaseButton>
   </div>
 </template>
 
 <script setup lang="ts">
   import BaseInput from '../components/shared/BaseInput.vue'
-  import { ref } from 'vue'
-  import type { CreateProductPayload } from '@/services/info'
+  import { ref, watch } from 'vue'
+  import type { CreateProductPayload, Product } from '@/services/info'
   import { useProductStore } from '@/store/Products'
   import VerticalPicker from '../components/shared/VerticalPicker.vue';
 import BaseButton from '../components/shared/BaseButton.vue';
+
+  const props = defineProps<{
+    product?: Product | null
+  }>()
 
   const emit = defineEmits<{
     (e: 'close'): void
@@ -43,6 +47,43 @@ import BaseButton from '../components/shared/BaseButton.vue';
   const category = ref('CAFE')  // 기본값을 첫 번째 옵션으로 설정
   const price = ref('')
   const thumbnail = ref<File | null>(null)
+
+  // 한글 카테고리를 영어로 변환하는 함수
+  const convertCategoryToEnglish = (koreanCategory: string): string => {
+    const categoryMap: Record<string, string> = {
+      '카페': 'CAFE',
+      '음식': 'FOOD',
+      '선물': 'GIFT',
+      // 이미 영어인 경우 그대로 반환
+      'CAFE': 'CAFE',
+      'FOOD': 'FOOD',
+      'GIFT': 'GIFT'
+    }
+    return categoryMap[koreanCategory] || 'CAFE'
+  }
+
+  // 폼 데이터 초기화 함수
+  const initializeFormData = () => {
+    if (props.product) {
+      title.value = props.product.title
+      // 카테고리는 영어로 변환해서 저장
+      category.value = convertCategoryToEnglish(props.product.category)
+      price.value = props.product.price.toString()
+      fileName.value = '기존 썸네일'
+    } else {
+      // 등록 모드일 때는 모든 필드 초기화
+      title.value = ''
+      category.value = 'CAFE'
+      price.value = ''
+      fileName.value = ''
+      thumbnail.value = null
+    }
+  }
+
+  // props.product가 변경될 때마다 폼 데이터 업데이트 (즉시 실행 포함)
+  watch(() => props.product, () => {
+    initializeFormData()
+  }, { immediate: true })
 
   const handleFileChange = (e: Event) => {
     const target = e.target as HTMLInputElement
@@ -67,37 +108,67 @@ import BaseButton from '../components/shared/BaseButton.vue';
       alert('올바른 가격을 입력해주세요')
       return
     }
-    if (!thumbnail.value) {
+    // 수정 모드일 때는 새 썸네일 없어도 됨
+    if (!props.product && !thumbnail.value) {
       alert('썸네일 이미지를 업로드해주세요')
       return
     }
 
-    const reader = new FileReader()
-    reader.onload = async () => {
-      const base64Thumbnail = reader.result as string
+    const processProductData = async (base64Thumbnail?: string) => {
+      let payload: CreateProductPayload
 
-      const payload: CreateProductPayload = {
-        title: title.value,
-        category: category.value,
-        price: Number(price.value) ?? 0,
-        thumbnail: base64Thumbnail,
+      if (props.product && !base64Thumbnail) {
+        // 수정 모드이고 새 썸네일이 없는 경우: 썸네일 제외하고 전송
+        payload = {
+          title: title.value,
+          category: category.value,
+          price: Number(price.value) ?? 0,
+          thumbnail: props.product.thumbnail // 기존 썸네일 유지
+        }
+      } else {
+        // 등록 모드이거나 새 썸네일이 있는 경우
+        payload = {
+          title: title.value,
+          category: category.value,
+          price: Number(price.value) ?? 0,
+          thumbnail: base64Thumbnail || '',
+        }
       }
 
       console.log('전송할 payload:', payload)
 
       try {
-        await productStore.createProduct(payload)
-        alert('상품이 성공적으로 등록되었습니다!')
-        emit('success')   // ✅ 부모에 성공 알림
-        emit('close')     // ✅ 모달 닫기
+        if (props.product) {
+          // 수정 모드
+          await productStore.updateProduct(props.product.id, payload)
+          alert('상품이 성공적으로 수정되었습니다!')
+        } else {
+          // 등록 모드
+          await productStore.createProduct(payload)
+          alert('상품이 성공적으로 등록되었습니다!')
+        }
+        emit('success')
+        emit('close')
       } catch (err: any) {
-        console.error('상품 등록 에러:', err)
-        const errorMessage = err?.response?.data?.message || err?.message || '등록 중 오류가 발생했습니다.'
-        alert(`상품 등록 실패: ${errorMessage}`)
+        console.error('상품 처리 에러:', err)
+        const errorMessage = err?.response?.data?.body?.data?.thumbnail || 
+                           err?.response?.data?.message || 
+                           err?.message || 
+                           '처리 중 오류가 발생했습니다.'
+        alert(`상품 ${props.product ? '수정' : '등록'} 실패: ${errorMessage}`)
       }
     }
 
-    reader.readAsDataURL(thumbnail.value)  // File → base64 문자열로 변환
+    if (thumbnail.value) {
+      const reader = new FileReader()
+      reader.onload = async () => {
+        const base64Thumbnail = reader.result as string
+        await processProductData(base64Thumbnail)
+      }
+      reader.readAsDataURL(thumbnail.value)
+    } else {
+      await processProductData()
+    }
   }
 </script>
 

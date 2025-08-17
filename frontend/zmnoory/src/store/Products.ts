@@ -69,7 +69,7 @@ export const useProductStore = defineStore('product', () => {
   }
 
   // 상품 수정
-  const updateProduct = async(id: number, payload: Product, isTest?: boolean): Promise<void> => {
+  const updateProduct = async(id: number, payload: CreateProductPayload, isTest?: boolean): Promise<void> => {
     const connect_url = isTest ? LOCAL_URL : API_URL
     try {
       const res = await axios.put(`${connect_url}/api/products/${id}`, payload)
