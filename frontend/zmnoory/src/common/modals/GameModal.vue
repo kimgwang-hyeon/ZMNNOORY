@@ -81,7 +81,7 @@ import BaseButton from '../components/shared/BaseButton.vue'
       // 난이도는 영어로 변환해서 저장
       difficulty.value = convertDifficultyToEnglish(props.game.difficulty)
       point.value = props.game.point.toString()
-      requireDataType.value = props.game.requiredDataType || ''
+      requireDataType.value = props.game.requireDataType || ''
       fileName.value = '기존 썸네일'
     } else {
       // 등록 모드일 때는 모든 필드 초기화

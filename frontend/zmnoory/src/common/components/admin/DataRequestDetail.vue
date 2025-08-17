@@ -76,7 +76,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import type { DataRequest, DataRequestStatus } from '@/services/info'
+import type { DataRequest } from '@/services/info'
 import { useDataRequestStore } from '@/store/DataRequests'
 
 const props = defineProps<{
