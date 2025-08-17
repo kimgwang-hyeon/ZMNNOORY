@@ -29,7 +29,7 @@
 
 <style scoped>
   .video-card-wrapper {
-    width: 452px;
+    width:100%;
     height: 340px;
     display: flex;
     flex-direction: column;
@@ -48,7 +48,7 @@
   }
 
   .video-card {
-    width: 452px;
+    width : 100%;
     height: 260px;
     flex-shrink: 0;
     border-radius: 15px;
