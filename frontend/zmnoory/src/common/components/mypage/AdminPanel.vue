@@ -68,21 +68,33 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import type { Game, Product, GiftCard, DataRequest } from '@/services/info'
-import { useGameStore } from '@/store/Games'
-import { useProductStore } from '@/store/Products'
-import { useGiftCardStore } from '@/store/GiftCards'
-import { useDataRequestStore } from '@/store/DataRequests'
-import GameManagement from '@/common/components/admin/GameManagement.vue'
-import ProductManagement from '@/common/components/admin/ProductManagement.vue'
-import GiftCardManagement from '@/common/components/admin/GiftCardManagement.vue'
-import DataRequestManagement from '@/common/components/admin/DataRequestManagement.vue'
+import { ref, onMounted } from "vue";
+import { useRouter } from "vue-router";
+import type {
+  Game,
+  Product,
+  GiftCard,
+  DataRequest,
+  DataRequestStatus,
+} from "@/services/info";
+import { useGameStore } from "@/store/Games";
+import { useProductStore } from "@/store/Products";
+import { useGiftCardStore } from "@/store/GiftCards";
+import { useDataRequestStore } from "@/store/DataRequests";
+import GameModal from "@/common/modals/GameModal.vue";
+import ProductModal from "@/common/modals/ProductModal.vue";
+import GiftCardRegisterModal from "@/common/modals/GiftCardRegisterModal.vue";
 
-const gameStore = useGameStore()
-const productStore = useProductStore()
-const giftCardStore = useGiftCardStore()
-const dataRequestStore = useDataRequestStore()
+const router = useRouter();
+const gameStore = useGameStore();
+const productStore = useProductStore();
+const giftCardStore = useGiftCardStore();
+const dataRequestStore = useDataRequestStore();
+
+// Control Panel 이동 함수
+const goToControlPanel = () => {
+  router.push("/control-panel");
+};
 
 // 페이지 상태
 const currentPage = ref('overview')
@@ -122,7 +134,7 @@ const loadOverviewData = async () => {
   } catch (error) {
     console.error('개요 데이터 로드 실패:', error)
   }
-}
+};
 </script>
 
 <style scoped>
@@ -151,6 +163,14 @@ const loadOverviewData = async () => {
 .sidebar-header {
   padding: 20px;
   border-bottom: 1px solid #34495e;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  padding: 0 20px;
 }
 
 .admin-title {
