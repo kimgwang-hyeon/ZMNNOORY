@@ -46,7 +46,8 @@ const giftCardImage = ref<string | null>(null)
 
 onMounted(async () => {
   try {
-    products.value = await productStore.getProductList(true)
+    const isLocalDev = window.location.hostname === 'localhost'
+    products.value = await productStore.getProductList(isLocalDev)
   } catch (error) {
     console.error('상품 목록 로드 실패:', error)
   }
@@ -79,7 +80,8 @@ const submitGiftCard = async () => {
       giftCardImage: giftCardImage.value,
     };
 
-    await giftStore.register(payload, true);
+    const isLocalDev = window.location.hostname === 'localhost'
+    await giftStore.register(payload, isLocalDev);
 
     alert('기프티콘이 성공적으로 등록되었습니다!')
     emit('success')
