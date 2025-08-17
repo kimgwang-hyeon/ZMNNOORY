@@ -29,12 +29,14 @@
 					@search="onSearch"
 				></SearchView>
 			</div>
+			<div class="actions">
+			<button v-if="isAdmin" class="product-create" @click="showModal = true">상품 추가하기</button>
+			</div>
 
 			<section class="grid">
 				<ProductCard v-for="product in filteredProducts" :key="product.id" :product="product" />
 			</section>
 
-			<button v-if="isAdmin" class="product-create" @click="showModal = true">상품 추가하기</button>
 			<div v-if="showModal" class="modal-overlay">
 				<ProductModal @close="showModal = false" @success="handleProductAdded" />
 			</div>
@@ -69,6 +71,7 @@
 	import { useProductStore } from '@/store/Products'
 	import SiteFooter from '@/common/components/shared/SiteFooter.vue'
 
+
 	const showModal = ref<boolean>(false)
   const isAdmin = ref<boolean>(false)
 
@@ -78,7 +81,7 @@
 	// 실시간 업데이트를 위해 computed 사용
 	const user = computed(() => accountStore.member_me)
 	const filteredProducts = ref<Product[] | null>(null)
-	
+
 	const reloadProduct = async () => {
 		await productStore.getProductList()
 		filteredProducts.value = productStore.product_list ?? []
@@ -285,22 +288,44 @@
 		margin: 60px auto;
 	}
 
-	.product-create {
-    color: #2e2e2e;
-    text-align: center;
-    font-family: Inter;
-    font-size: 15px;
-    font-style: normal;
-    font-weight: 400;
-    line-height: normal;
-    border: 1px solid #2e2e2e;
-    background-color: #FBF5F0;
-    width: 130px;
-    height: 40px;
-    border-radius: 20px;
-    margin: 30px 0 0 1150px;
-    cursor: pointer;
+
+			/* 우측 정렬 컨테이너 */
+		.actions {
+		width: 100%;
+		max-width: 1200px;    /* .container와 동일 기준 */
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		margin: 8px auto 24px; /* 살짝 위아래 간격 */
+		padding: 0 0;          /* 필요 시 0~8px 정도 */
+		}
+
+
+		/* 버튼 자체 스타일: 고정 마진 제거 */
+		.product-create {
+		color: #2e2e2e;
+		text-align: center;
+		font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, 'Noto Sans KR', Arial, sans-serif;
+		font-size: 15px;
+		font-weight: 500;
+		border: 1px solid #2e2e2e;
+		background-color: #FBF5F0;
+		width: 130px;
+		height: 40px;
+		border-radius: 20px;
+		cursor: pointer;
+
+		/* ❌ 기존 margin 제거 */
+		margin: 0;
+		}
+
+/* 반응형에서도 우측 정렬 유지 (옵션) */
+@media (max-width: 600px) {
+  .actions {
+    justify-content: flex-end; /* 필요시 center로 바꿔도 OK */
   }
+}
+
 
   .modal-overlay {
     position: fixed;
