@@ -8,7 +8,7 @@
 
       <div class="modal-body">
         <div class="giftcard-image">
-          <img :src="giftcard.productThumbnail" :alt="giftcard.productTitle" />
+          <img :src="giftcard.giftCardImage" :alt="giftcard.productTitle" />
         </div>
       </div>
 

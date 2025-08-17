@@ -29,7 +29,7 @@
           @click="game.id === 0 ? $event.preventDefault() : null"
           v-reveal
           :style="{ transitionDelay: (i * 90) + 'ms' }"
-          class="card-reveal"
+          class="card-reveal card-link"
         >
           <GameCard
             :game="game"
@@ -161,8 +161,8 @@
 
 
   .game-list {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 21px;
     margin-top: 30px;
   }
@@ -350,6 +350,13 @@
   .blank-game:hover {
     text-decoration: none !important;
   }
+
+  /* 링크가 그리드 셀 전체를 차지하도록 */
+  .card-link {
+    display: block;
+    width: 100%;
+    text-decoration: none;
+  }
 </style>
 
 <script setup lang="ts">
@@ -522,8 +529,8 @@
 
 
   .game-list {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 21px;
     margin-top: 30px;
   }
