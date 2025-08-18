@@ -389,18 +389,8 @@ const detect = async () => {
 
 
     if (result) {
-      // console.log('감지됨:', result.detection)
-      const resizeResult = faceapi.resizeResults(result, dims)
-       let box = resizeResult!.detection.box;
-       detectctx!.clearRect(0,0, detectcanvas.width, detectcanvas.height)
-
-      detectctx!.strokeStyle = 'red'
-      detectctx!.lineWidth = 3
-      detectctx!.strokeRect(box.x, box.y, box.width, box.height)
-    // // 예: 텍스트도 표시 가능
-      detectctx!.font = '20px'
-     detectctx!.fillStyle = 'red'
-     detectctx!.fillText('이 사람!', box.x, box.y - 10)
+      console.log('감지됨:', result.detection)
+      //detectionBox()
 
       expressions = result.expressions
       dirtycheck = true;
@@ -447,6 +437,20 @@ function startCountdown(count : number){
     }
   }, 1000)
 }
+
+// function detectionBox(){
+//       //   const resizeResult = faceapi.resizeResults(result, dims)
+//     //    let box = resizeResult!.detection.box;
+//     //    detectctx!.clearRect(0,0, detectcanvas.width, detectcanvas.height)
+
+//     //   detectctx!.strokeStyle = 'red'
+//     //   detectctx!.lineWidth = 3
+//     //   detectctx!.strokeRect(box.x, box.y, box.width, box.height)
+//     // // // 예: 텍스트도 표시 가능
+//     //   detectctx!.font = '20px'
+//     //  detectctx!.fillStyle = 'red'
+//     //  detectctx!.fillText('이 사람!', box.x, box.y - 10)
+// }
 
 function updateTime(){
   var typeTime = GameUtils.updateTime(gameManager.overTime);
