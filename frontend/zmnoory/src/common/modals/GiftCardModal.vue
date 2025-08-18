@@ -93,15 +93,22 @@ defineEmits<{
 
 .giftcard-image {
   width: 100%;
-  height: 200px;
+  height: auto;
+  min-height: 300px;
+  max-height: 500px;
   margin-bottom: 20px;
   border-radius: 8px;
   overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .giftcard-image img {
-  width: 100%;
-  height: 100%;
+  max-width: 100%;
+  max-height: 500px;
+  width: auto;
+  height: auto;
   object-fit: contain;
 }
 
